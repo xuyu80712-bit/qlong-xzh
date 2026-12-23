@@ -26,6 +26,7 @@ _EXPORTS = {
     "SignalMonitorService": "src.services.signalMonitorService",
     "TDXClient": "src.data.tdx_client",
     "TDXPoolDataSource": "src.data.pool",
+    "TSPLocalDataSource": "src.data.tsp_local",
     "score_pool": "src.data.pool",
     "backtest_pool": "src.data.pool",
     "score_board": "src.data.pool",
