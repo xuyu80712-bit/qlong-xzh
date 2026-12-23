@@ -1,0 +1,204 @@
+# QLONG-XZH 股票量化研究系统
+
+用 pandas 做日线级别的回测、评分、公式解析和快照管理，并提供 HTTP 接口。
+计算内核只使用 pandas / numpy。
+
+## 功能一览
+
+| 模块 | 做什么 | 状态 |
+|---|---|---|
+| 滚动样本外回测 `src/backtest/rolling.py` | 按信号模拟持仓，把数据切成互不重叠的样本外区间逐段评估 | 可用 |
+| 评分引擎 `src/scoring/engine.py` | 4 个因子在股票池横截面上做百分位排名后加权 | 可用（市值因子需要提供 `market_cap` 或 `shares` 列） |
+| 公式解析 `src/core/dsl_parser.py` | 语法解析 + 函数白名单 + 在 DataFrame 上求值；中文术语可转成表达式 | 可用 |
+| 快照管理 `src/core/snapshot_mgr.py` | 按 `as_of` 时点筛选数据后分块存储，加载时核对校验和 | 可用 |
+| 事件总线 / 插件管理器 `src/core/` | 发布订阅；按模块名或文件路径加载插件，自动发现 `src/plugins` 下的插件 | 可用 |
+| 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、TDX 数据源（占位） | 前 4 个可用，TDX 未接入 |
+| HTTP 接口 `src/services/api.py` | 公式解析、回测、评分、插件列表、信号查询 | 可用 |
+| 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 未配置前端工程，未编译验证 |
+| 通知（飞书、企业微信等） | — | 规划中 |
+
+## 安装与测试
+
+要求 Python 3.11+。
+
+```bash
+pip install -r requirements.txt      # pandas、numpy、pytest
+pip install fastapi uvicorn          # 可选：运行 HTTP 接口
+python -m pytest                     # 在项目根目录运行
+```
+
+所有示例都在项目根目录执行。
+
+## 快速开始
+
+### 1. 滚动回测
+
+数据用 `DatetimeIndex`（交易日）的 DataFrame，至少有 `close` 列；信号与数据索引对齐，1 = 持有多头，0 = 空仓，-1 = 卖出。
+当日仓位取前一交易日的信号，在当日收盘价成交，计入手续费。
+
+```python
+import numpy as np
+import pandas as pd
+from src.backtest.rolling import RollingBacktestEngine, RollingBacktestParams
+
+dates = pd.date_range("2024-01-02", periods=300, freq="B")
+data = pd.DataFrame({"close": np.linspace(3000, 3300, 300)}, index=dates)
+signals = (data["close"] > data["close"].rolling(20).mean()).astype(int)
+
+engine = RollingBacktestEngine(RollingBacktestParams(sample_out_sizes=[60], rolling_window=60))
+results = engine.run(data, signals, initial_capital=100_000, transaction_cost=0.001)
+print(len(results), "段")                      # (300 - 60) / 60 = 4 段
+r = results[0]
+print(r.start_date.date(), r.end_date.date(), r.total_return, r.sharpe_ratio, r.max_drawdown, r.trades[0])
+print(engine.aggregate_results()["by_sample_out"]["60"])
+```
+
+- `sample_out_sizes`：每段样本外的交易日数；`rolling_window`：第一段起点之前的交易日数。
+- `win_rate` 是盈利的闭合交易笔数占比；区间内没有闭合交易时为 `None`。
+- `run_walk_forward(data, signal_func, param_grid)`：每段先用此前的数据在参数表里选参数，再在紧随其后的样本外区间评估。
+- 数据不足、索引不是日期、信号取值不合法时直接抛出 `ValueError`，不会跳过任何一段。
+
+### 2. 股票池评分
+
+数据是长表：`DatetimeIndex` + `stock`、`close` 列，可选 `volume`、`market_cap`（或 `shares`）。
+只用不晚于 `as_of` 的数据。
+
+```python
+import pandas as pd
+from src.scoring.engine import ScoringEngine
+
+dates = pd.date_range("2024-01-02", periods=40, freq="B")
+rows = []
+for code, drift, shares in (("A", 0.5, 1e9), ("B", -0.2, 2e10)):
+    for i, d in enumerate(dates[:40]):
+        rows.append({"stock": code, "date": d, "close": 10 + drift * i, "volume": 1e6, "shares": shares})
+stock_data = pd.DataFrame(rows).set_index("date")
+
+for res in ScoringEngine().score_universe(stock_data, ["A", "B", "C"], dates[39]):
+    print(res.universe_id, res.score, res.percentile, res.factor_errors)
+```
+
+- 因子：`momentum`（20 日收益）、`volatility`（20 日波动，越低越好）、`volume_ratio`（近 5 日 / 前 15 日均量）、`market_cap`。
+- 因子算不出来时写进 `factor_errors`，不用 0 代替；可用因子少于 2 个（或股票池里能排名的股票不足 2 只）时 `score` 为 `None` 并给出原因。
+- `res.to_dict()` 输出 8 字段契约：`universe_id`、`normalization_version`、`score_unavailable`、`score_unavailable_reason`、`valid_sample_n`、`as_of`、`universe_membership`、`benchmark_scope`。
+
+### 3. 公式解析与求值
+
+```python
+import numpy as np
+import pandas as pd
+from src.core.dsl_parser import DSLContext, NaturalLanguageDSLParser, evaluate, list_functions, parse_dsl
+
+data = pd.DataFrame({"close": np.linspace(3000, 3300, 300)},
+                    index=pd.date_range("2024-01-02", periods=300, freq="B"))
+
+parsed = parse_dsl("close.pct_change() > 0.05")
+print(parsed.is_valid, parsed.expression, parsed.variable_names)
+print(evaluate(parsed, data).sum())            # 满足条件的天数
+print(parse_dsl("a +").is_valid)               # False
+print(parse_dsl("close / open", DSLContext({"close": ""})).errors)   # ['未知变量：open']
+print(list_functions())                        # 支持的函数
+
+nl = NaturalLanguageDSLParser()
+print(nl.parse("动量 + 波动率").expression)      # ((close / close.shift(20)) - 1) + close.pct_change().rolling_std(20)
+print(nl.parse("今天天气不错").is_valid)        # False
+```
+
+- 支持的写法：四则运算、`^`、比较、`and` / `or` / `not`、函数调用 `ma(close, 5)`、方法调用 `close.shift(1)`、`if_then_else(条件, 1, 0)`。
+- 只能使用 `list_functions()` 中的函数，不使用 `eval`。
+- `evaluate` 返回与数据等长的 `Series`；数据里没有表达式中的变量时抛出 `ValueError`。
+
+### 4. 快照
+
+```python
+import numpy as np
+import pandas as pd
+from src.core.snapshot_mgr import FileSnapshotStore, SnapshotManager
+
+dates = pd.date_range("2024-01-02", periods=300, freq="B")
+data = pd.DataFrame({"close": np.linspace(3000, 3300, 300)}, index=dates)
+sm = SnapshotManager(FileSnapshotStore("snapshots"))
+meta = sm.create_snapshot(data, source="demo", as_of=dates[199], chunk_size=100)
+print(meta.row_count, len(meta.chunk_ids))                       # 200 行，2 块
+print(len(sm.load_snapshot(meta.key)))                           # 200
+print(sm.get_snapshot_at("demo", dates[199]).key == meta.key)     # True
+```
+
+- 只保留索引不晚于 `as_of` 的行；列只能是数值、布尔或字符串，时间放在索引里。
+- 加载时逐块核对校验和，内容被改动会抛出 `SnapshotChecksumError`；查询不存在的快照抛出 `SnapshotNotFoundError`。
+
+### 5. 插件与事件总线
+
+```python
+import asyncio
+
+import numpy as np
+import pandas as pd
+from src.core.event_bus import EventBus, EventType
+from src.core.plugin_manager import discover_plugins
+from src.plugins.market_stage_detector import MarketStageDetectorPlugin
+
+pm = discover_plugins()
+print(sorted(pm.plugins))     # lazy_load_factor, market_stage_detector, momentum_factor, multi_disk_snapshot, tdx_local
+
+async def demo():
+    got = []
+    bus = EventBus()
+    bus.subscribe(EventType.SIGNAL_GENERATED, lambda e: got.append(e.payload))
+    await bus.publish(EventType.SIGNAL_GENERATED, {"stock": "600000"})
+    print(got)
+
+    detector = pm.get_plugin("market_stage_detector")
+    market = pd.DataFrame({"close": np.linspace(3000, 3300, 80), "limit_up": 80, "limit_down": 20,
+                           "up_count": 3500, "down_count": 1500},
+                          index=pd.date_range("2024-01-02", periods=80, freq="B"))
+    stage = await detector.detect_market_stage(market, market.index[-1])
+    print(stage.stage_name, stage.net_score)
+
+asyncio.run(demo())
+```
+
+- 处理函数出错时，事件总线在调用完全部处理函数后抛出 `EventBusError`。
+- `pm.unload_plugin("momentum_factor")` 卸载插件；`PluginManager().load_plugin("src.plugins.momentum_factor")` 或传入 `.py` 路径单独加载。
+- 市场阶段检测需要 `close`、`limit_up`、`limit_down`、`up_count`、`down_count` 五列（`volume` 可选），缺少时抛出 `ValueError`；结果为 `BULLISH` / `BEARISH` / `RANGE`。
+
+## HTTP 接口
+
+```bash
+uvicorn src.services.api:app --port 8000
+```
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 健康检查 |
+| GET | `/api/plugins` | 已加载的插件 |
+| GET | `/api/signals` | 最近收到的信号 |
+| POST | `/api/dsl/parse` | `{"expression": "...", "variables": ["close"]}`（`variables` 可省略） |
+| POST | `/api/backtest` | `{"dates": [...], "close": [...], "signals": [...], "sample_out_sizes": [60], "rolling_window": 60}` |
+| POST | `/api/scoring` | `{"rows": [{"date", "stock", "close", ...}], "universe": [...], "as_of": "2024-12-31"}` |
+
+参数不合法时返回 400，并在 `detail` 中写明原因。
+
+## 目录结构
+
+```
+src/
+  backtest/rolling.py        滚动回测
+  core/dsl_parser.py         公式解析与求值
+  core/event_bus.py          事件总线
+  core/plugin_manager.py     插件管理器
+  core/snapshot_mgr.py       快照管理
+  plugins/                   动量因子、市场阶段、惰性因子、多盘快照、TDX 数据源
+  scoring/engine.py          评分引擎
+  services/api.py           HTTP 接口
+  services/signalMonitorService.py  信号监控
+  frontend/                  React 组件与接口调用封装
+tests/                       pytest 测试
+docs/                        设计、审核、整改文档
+```
+
+## 规划中
+
+- 接入通达信本地数据源（`src/plugins/tdx_local.py` 目前取数一律抛出 `NotImplementedError`）
+- 前端工程配置与界面联调
+- 飞书、企业微信通知

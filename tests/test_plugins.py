@@ -1,0 +1,141 @@
+import asyncio
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.plugins.lazy_load_factor import FactorComputationError, LazyLoadFactorPlugin
+from src.plugins.market_stage_detector import MarketStageDetectorPlugin, classify
+from src.plugins.momentum_factor import MomentumFactor
+from src.plugins.multi_disk_snapshot import MultiDiskSnapshotPlugin
+from src.plugins.tdx_local import TDXLocalDataSource
+
+IDX = pd.date_range("2024-01-01", periods=80, freq="B")
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def market(trend: float) -> pd.DataFrame:
+    bull = trend > 0
+    return pd.DataFrame({
+        "close": np.linspace(100, 100 + trend * 30, 80),
+        "volume": np.full(80, 1000.0),
+        "limit_up": np.full(80, 90.0 if bull else 10.0),
+        "limit_down": np.full(80, 10.0 if bull else 90.0),
+        "up_count": np.full(80, 3500.0 if bull else 500.0),
+        "down_count": np.full(80, 500.0 if bull else 3500.0),
+    }, index=IDX)
+
+
+# ---------------------------------------------------------------- 市场阶段
+def test_bull_and_bear_data_are_distinguished():
+    det = MarketStageDetectorPlugin()
+    bull = run(det.detect_market_stage(market(1), IDX[-1]))
+    bear = run(det.detect_market_stage(market(-1), IDX[-1]))
+    assert bull.stage_name == "BULLISH" and bull.net_score > 0.5
+    assert bear.stage_name == "BEARISH" and bear.net_score < -0.5
+    assert bull.confidence == pytest.approx(abs(bull.net_score))
+
+
+def test_stage_uses_the_as_of_row_and_timestamp():
+    df = market(1).copy()
+    df.loc[IDX[-1], "close"] = 130.0
+    stage = run(MarketStageDetectorPlugin().detect_market_stage(df, IDX[-1]))
+    assert stage.indicators["index_close"] == 130.0
+    assert stage.timestamp == IDX[-1].to_pydatetime()
+
+
+def test_stage_errors_are_explicit():
+    det = MarketStageDetectorPlugin()
+    with pytest.raises(ValueError, match="不在数据范围"):
+        run(det.detect_market_stage(market(1), IDX[-1] + pd.Timedelta(days=30)))
+    with pytest.raises(ValueError, match="缺少必需的输入列"):
+        run(det.detect_market_stage(market(1).drop(columns=["limit_up", "limit_down"]), IDX[-1]))
+    stage = run(det.detect_market_stage(market(1).drop(columns=["volume"]), IDX[-1]))
+    assert stage.missing_inputs == ("volume",)
+
+
+def test_classify_ignores_unavailable_inputs():
+    base = {"close_vs_ma20": 0.05, "limit_ratio": 0.9, "up_down_ratio": 0.8, "close_vs_ma60": 0.05}
+    assert classify(base, has_volume=False)[0] == "BULLISH"
+    bear = {"close_vs_ma20": -0.05, "limit_ratio": 0.1, "up_down_ratio": 0.2, "close_vs_ma60": -0.05}
+    assert classify(bear, has_volume=False)[0] == "BEARISH"
+    assert classify({**base, "volume_vs_ma20": -0.5}, has_volume=True)[0] == "BULLISH"
+
+
+# ---------------------------------------------------------------- 惰性因子
+def test_lazy_factor_supports_sync_and_async_and_caches():
+    lp = LazyLoadFactorPlugin()
+    data = pd.DataFrame({"close": np.linspace(100, 130, 80)}, index=IDX)
+    lp.register_factor("m", "20 日动量", lambda d, c: d["close"].iloc[-1] / d["close"].iloc[-21] - 1)
+
+    async def a_mom(d, c):
+        return 42
+
+    lp.register_factor("a", "异步", a_mom)
+    assert run(lp.compute_lazy_factor("m", data)) == pytest.approx(np.linspace(100, 130, 80)[-1] / np.linspace(100, 130, 80)[-21] - 1)
+    assert run(lp.compute_lazy_factor("a", data)) == 42.0
+    assert len(lp._compute_cache) == 2
+
+
+def test_lazy_factor_errors():
+    lp = LazyLoadFactorPlugin()
+    with pytest.raises(ValueError):
+        lp.register_factor("x")
+    with pytest.raises(KeyError):
+        run(lp.compute_lazy_factor("ghost", pd.DataFrame({"a": [1]})))
+    lp.register_factor("bad", "会出错", lambda d, c: 1 / 0)
+    with pytest.raises(FactorComputationError):
+        run(lp.compute_lazy_factor("bad", pd.DataFrame({"a": [1]})))
+    lp.register_factor("nan", "非有限", lambda d, c: float("nan"))
+    with pytest.raises(FactorComputationError):
+        run(lp.compute_lazy_factor("nan", pd.DataFrame({"a": [1]})))
+
+
+# ---------------------------------------------------------------- 多盘快照
+def test_multi_disk_merge_restores_original_data():
+    mp = MultiDiskSnapshotPlugin()
+    df = pd.DataFrame({"v": range(25)})
+    key = run(mp.create_multi_disk_snapshot(df, "s", disk_count=2, chunk_size=10, as_of=datetime(2024, 1, 1)))[0].snapshot_key
+    merged = run(mp.merge_disk_snapshots(key))
+    assert len(merged) == 25 and list(merged["v"]) == list(range(25))
+    assert mp.get_snapshot_summary(key)["rows_per_disk"] == {"disk_0": 15, "disk_1": 10}
+
+
+def test_multi_disk_no_fixed_limit_and_errors():
+    mp = MultiDiskSnapshotPlugin()
+    run(mp.create_multi_disk_snapshot(pd.DataFrame({"v": range(150)}), "big", disk_count=2, chunk_size=10, as_of=datetime(2024, 1, 1)))
+    run(mp.create_multi_disk_snapshot(pd.DataFrame({"v": range(5)}), "many", disk_count=12, chunk_size=10, as_of=datetime(2024, 1, 1)))
+    with pytest.raises(ValueError):
+        run(mp.create_multi_disk_snapshot(pd.DataFrame({"v": range(5)}), "many", disk_count=12, chunk_size=10, as_of=datetime(2024, 1, 1)))
+    with pytest.raises(ValueError):
+        run(mp.create_multi_disk_snapshot(pd.DataFrame({"v": range(5)}), "x", disk_count=0, chunk_size=10, as_of=datetime(2024, 1, 1)))
+    with pytest.raises(KeyError):
+        mp.get_snapshot_summary("nope")
+
+
+# ---------------------------------------------------------------- 动量因子 / TDX
+def test_momentum_factor_has_no_future_column_and_uses_dsl():
+    mf = MomentumFactor(window=2)
+    out = mf.compute(pd.DataFrame({"close": [1.0, 2.0, 4.0, 8.0]}))
+    assert list(out.columns) == ["momentum"]
+    assert out["momentum"].iloc[2:].tolist() == pytest.approx([3.0, 3.0])
+    assert "close.shift(20)" in mf.natural_language_to_dsl("动量")
+    with pytest.raises(ValueError):
+        mf.from_dsl("a +")
+    with pytest.raises(ValueError):
+        mf.natural_language_to_dsl("随便写点")
+    with pytest.raises(ValueError):
+        MomentumFactor(window=0)
+
+
+def test_tdx_plugin_is_explicitly_not_connected():
+    ds = TDXLocalDataSource("C:/tdx")
+    assert ds.metadata["connected"] is False
+    with pytest.raises(NotImplementedError):
+        ds.load_snapshot("2024-01-01")
+    with pytest.raises(NotImplementedError):
+        ds.get_snapshot_info("2024-01-01")

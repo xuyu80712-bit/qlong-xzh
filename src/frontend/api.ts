@@ -1,0 +1,79 @@
+/** 后端接口调用（后端：uvicorn src.services.api:app --port 8000） */
+
+const BASE = import.meta.env?.VITE_API_BASE ?? '/api';
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({}));
+    throw new Error(detail.detail ?? `请求失败：${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) throw new Error(`请求失败：${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export interface ParsedDsl {
+  original: string;
+  expression: string;
+  is_valid: boolean;
+  errors: string[];
+  variables: string[];
+  functions: string[];
+}
+
+export interface BacktestResult {
+  start_date: string;
+  end_date: string;
+  sample_out_days: number;
+  total_return: number;
+  sharpe_ratio: number;
+  max_drawdown: number;
+  win_rate: number | null;
+  n_trades: number;
+  confidence_interval: [number, number];
+}
+
+export interface ScoringResult {
+  universe_id: string;
+  score: number | null;
+  percentile: number | null;
+  score_unavailable: boolean;
+  score_unavailable_reason: string | null;
+  factor_scores: Record<string, number>;
+  factor_errors: Record<string, string>;
+}
+
+export const api = {
+  parseDsl: (expression: string, variables?: string[]) =>
+    post<ParsedDsl>('/dsl/parse', { expression, variables }),
+  runBacktest: (body: {
+    dates: string[];
+    close: number[];
+    signals: number[];
+    sample_out_sizes?: number[];
+    rolling_window?: number;
+  }) =>
+    post<{ count: number; by_sample_out: Record<string, unknown>; results: BacktestResult[] }>('/backtest', body),
+  runScoring: (rows: unknown[], universe: string[], asOf: string) =>
+    post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, asOf }),
+  listPlugins: () => get<{ name: string; version: string; class: string }[]>('/plugins'),
+  getSignals: (limit = 20) =>
+    get<{ total: number; summary: Record<string, unknown>; signals: SignalRecord[] }>(`/signals?limit=${limit}`),
+};
+
+export interface SignalRecord {
+  stock: string;
+  signal_type: string;
+  score: number;
+  factors: Record<string, number>;
+  timestamp: string;
+}
