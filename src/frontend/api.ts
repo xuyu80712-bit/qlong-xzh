@@ -64,6 +64,25 @@ export interface ScreeningResult {
   market_cap?: number | null;
 }
 
+export interface BacktestFold {
+  start_date: string;
+  end_date: string;
+  sample_out_days: number;
+  total_return: number;
+  sharpe_ratio: number;
+  max_drawdown: number;
+  win_rate: number | null;
+  n_trades: number;
+}
+
+export interface BacktestStockResult {
+  code: string;
+  name: string;
+  ok: boolean;
+  error: string | null;
+  folds: BacktestFold[];
+}
+
 export const api = {
   parseDsl: (expression: string, variables?: string[]) =>
     post<ParsedDsl>('/dsl/parse', { expression, variables }),
@@ -75,6 +94,17 @@ export const api = {
     rolling_window?: number;
   }) =>
     post<{ count: number; by_sample_out: Record<string, unknown>; results: BacktestResult[] }>('/backtest', body),
+  runBacktestPool: (body: {
+    scope: 'board' | 'codes';
+    board?: string;
+    codes?: string[];
+    signal_window?: number;
+    rolling_window?: number;
+    sample_out_sizes?: number[];
+    initial_capital?: number;
+    transaction_cost?: number;
+  }) =>
+    post<{ total: number; results: BacktestStockResult[] }>('/backtest/run', body),
   runScoring: (rows: unknown[], universe: string[], asOf: string) =>
     post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, asOf }),
   screenStocks: (body: { query: string; scope: 'market' | 'board'; board?: string; page_size?: number }) =>

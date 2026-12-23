@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import BacktestPage from './components/BacktestPage';
 import StockScreeningPage from './components/StockScreeningPage';
 import './theme.css';
 
@@ -26,6 +27,17 @@ function Placeholder({ name }: { name: string }) {
 
 const App = () => {
   const [active, setActive] = useState('screening');
+
+  const renderPage = () => {
+    switch (active) {
+      case 'screening':
+        return <StockScreeningPage />;
+      case 'backtest':
+        return <BacktestPage />;
+      default:
+        return <Placeholder name={NAV_ITEMS.find(([id]) => id === active)![1]} />;
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -62,9 +74,7 @@ const App = () => {
           </div>
         </div>
 
-        <div className="content">
-          {active === 'screening' ? <StockScreeningPage /> : <Placeholder name={NAV_ITEMS.find(([id]) => id === active)![1]} />}
-        </div>
+        <div className="content">{renderPage()}</div>
       </div>
     </div>
   );

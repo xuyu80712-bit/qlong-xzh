@@ -71,6 +71,18 @@ class ScreeningRequest(BaseModel):
     page_size: int = Field(20, description="返回条数（market 模式）")
 
 
+class BacktestRunRequest(BaseModel):
+    scope: str = Field("board", description="board=板块成分股回测，codes=指定代码列表回测")
+    board: Optional[str] = Field(None, description="scope=board 时的板块名称或代码")
+    codes: Optional[List[str]] = Field(None, description="scope=codes 时的股票代码列表")
+    signal_window: int = Field(20, description="均线窗口（信号：收盘价 > N 日均线则持有）")
+    rolling_window: int = Field(60, description="样本内窗口（交易日）")
+    sample_out_sizes: List[int] = Field([60], description="样本外长度（可多个）")
+    initial_capital: float = 100_000.0
+    transaction_cost: float = 0.001
+    want_num: int = Field(250, description="每只股票拉取的历史 K 线数量")
+
+
 @app.get("/api/health")
 def health() -> Dict[str, str]:
     return {"status": "ok"}
@@ -162,3 +174,53 @@ def screening(req: ScreeningRequest) -> Dict[str, Any]:
         raise
     except Exception as e:
         raise HTTPException(502, f"选股失败：{e}") from e
+
+
+@app.post("/api/backtest/run")
+def backtest_run(req: BacktestRunRequest) -> Dict[str, Any]:
+    """板块/代码池回测：拉 K 线 → 均线信号 → 滚动样本外回测"""
+    from src.data.pool import TDXPoolDataSource, backtest_board, backtest_pool, default_ma_signal
+
+    signal_fn = lambda kline: default_ma_signal(kline, req.signal_window)  # noqa: E731
+    name_map: Dict[str, str] = {}
+    try:
+        if req.scope == "board":
+            if not req.board:
+                raise HTTPException(400, "scope=board 时需要提供 board")
+            cons = TDXPoolDataSource().get_board_constituents(req.board)
+            name_map = {c["code"]: c["name"] for c in cons}
+            pool_results = backtest_board(
+                req.board, signal_fn=signal_fn, rolling_window=req.rolling_window,
+                sample_out_sizes=req.sample_out_sizes, initial_capital=req.initial_capital,
+                transaction_cost=req.transaction_cost, want_num=req.want_num)
+        else:
+            if not req.codes:
+                raise HTTPException(400, "scope=codes 时需要提供 codes")
+            name_map = {c: c for c in req.codes}
+            pool_results = backtest_pool(
+                req.codes, signal_fn=signal_fn, rolling_window=req.rolling_window,
+                sample_out_sizes=req.sample_out_sizes, initial_capital=req.initial_capital,
+                transaction_cost=req.transaction_cost, want_num=req.want_num)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(502, f"回测失败：{e}") from e
+
+    results = []
+    for r in pool_results:
+        folds = []
+        if r.ok and r.results:
+            for f in r.results:
+                folds.append({
+                    "start_date": f.start_date.date().isoformat(),
+                    "end_date": f.end_date.date().isoformat(),
+                    "sample_out_days": f.sample_out_days,
+                    "total_return": f.total_return,
+                    "sharpe_ratio": f.sharpe_ratio,
+                    "max_drawdown": f.max_drawdown,
+                    "win_rate": f.win_rate,
+                    "n_trades": len(f.trades),
+                })
+        results.append({"code": r.code, "name": name_map.get(r.code, r.code),
+                        "ok": r.ok, "error": r.error, "folds": folds})
+    return {"total": len(results), "results": results}
