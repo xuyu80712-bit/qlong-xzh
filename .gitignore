@@ -7,3 +7,12 @@ snapshots/
 node_modules/
 dist/
 .env
+# 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
+.openclaw/
+AGENTS.md
+HEARTBEAT.md
+IDENTITY.md
+SOUL.md
+TOOLS.md
+USER.md
+todo-app/
