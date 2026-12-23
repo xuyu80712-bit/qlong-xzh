@@ -1,0 +1,28 @@
+{
+  "mainline": {
+    "screener_keywords": ["涨停", "首板", "连板"],
+    "limit_up_min": 2,
+    "top_sectors": 5,
+    "limit_up_weight": 0.6,
+    "policy_weight": 0.4,
+    "policy_keywords": {
+      "机器人": ["机器人", "人形机器人"],
+      "新能源": ["光伏", "储能", "锂电"],
+      "人工智能": ["AI", "算力", "芯片"]
+    }
+  },
+  "scoring": {
+    "weights": { "mainline": 0.4, "technical": 0.25, "funds": 0.25, "safety": 0.1 },
+    "price_min": 5.0,
+    "price_max": 25.0,
+    "pe_max": 80.0
+  },
+  "risk": {
+    "technical_min": 0.0,
+    "funds_min": 0.0
+  },
+  "output": {
+    "top_n": 20,
+    "dir": "var/strategy"
+  }
+}
