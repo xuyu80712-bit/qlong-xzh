@@ -120,6 +120,15 @@ export interface AlertItem {
   triggered?: boolean;
 }
 
+export interface Settings {
+  stock_list: string;
+  screening_enabled: boolean;
+  email_notify: boolean;
+  tushare_token: string;
+  tickflow_key: string;
+  mx_apikey: string;
+}
+
 export const api = {
   parseDsl: (expression: string, variables?: string[]) =>
     post<ParsedDsl>('/dsl/parse', { expression, variables }),
@@ -160,6 +169,9 @@ export const api = {
   addAlert: (body: { code: string; name?: string; direction: string; threshold: number }) =>
     post<AlertItem>('/alerts', body),
   deleteAlert: (id: string) => del<{ deleted: string }>(`/alerts/${id}`),
+  sendChat: (message: string) => post<{ reply: string }>('/chat', { message }),
+  getSettings: () => get<Settings>('/settings'),
+  updateSettings: (body: Partial<Settings>) => post<Settings>('/settings', body),
 };
 
 export interface SignalRecord {

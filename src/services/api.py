@@ -9,6 +9,9 @@ GET  /api/plugins       列出可用插件
 GET/POST/DELETE /api/portfolio  持仓（本地存储 + 实时行情）
 GET/POST/DELETE /api/alerts     提醒（价格突破/跌破）
 """
+import json
+import os
+import re
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -68,6 +71,32 @@ def _quote_price(code: str) -> Optional[float]:
         return float(close) if close else None
     except Exception:
         return None
+
+
+_SETTINGS_PATH = "var/settings.json"
+_DEFAULT_SETTINGS: Dict[str, Any] = {
+    "stock_list": "600519,300750,002594",
+    "screening_enabled": False,
+    "email_notify": True,
+    "tushare_token": "",
+    "tickflow_key": "",
+    "mx_apikey": "",
+}
+
+
+def _load_settings() -> Dict[str, Any]:
+    try:
+        with open(_SETTINGS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        return {**_DEFAULT_SETTINGS, **data}
+    except (OSError, json.JSONDecodeError):
+        return dict(_DEFAULT_SETTINGS)
+
+
+def _save_settings(data: Dict[str, Any]) -> None:
+    os.makedirs(os.path.dirname(_SETTINGS_PATH), exist_ok=True)
+    with open(_SETTINGS_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
 
 
 class DslRequest(BaseModel):
@@ -137,6 +166,19 @@ class AlertRequest(BaseModel):
     name: str = Field("", description="名称（可留空）")
     direction: str = Field("above", description="above=突破价，below=跌破价")
     threshold: float = Field(..., gt=0, description="触发价")
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., description="用户问题")
+
+
+class SettingsUpdate(BaseModel):
+    stock_list: Optional[str] = None
+    screening_enabled: Optional[bool] = None
+    email_notify: Optional[bool] = None
+    tushare_token: Optional[str] = None
+    tickflow_key: Optional[str] = None
+    mx_apikey: Optional[str] = None
 
 
 @app.get("/api/health")
@@ -384,3 +426,58 @@ def add_alert(req: AlertRequest) -> Dict[str, Any]:
 def delete_alert(alert_id: str) -> Dict[str, Any]:
     _alerts_store.delete("id", alert_id)
     return {"deleted": alert_id}
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest) -> Dict[str, Any]:
+    """数据驱动的智能问答：识别消息中的股票代码，返回真实行情摘要"""
+    codes = re.findall(r"\b(\d{6})\b", req.message)
+    if not codes:
+        return {"reply": "我可以帮你查个股行情。请发送股票代码（如 600519 贵州茅台），"
+                         "我会返回最新价、估值和近期走势。"}
+    lines = []
+    for code in codes[:5]:
+        try:
+            q = _get_tdx_client().quotes(code, setcode=_setcode_for(code))
+            name = q.get("BaseInfo", {}).get("Name") or code
+            close = q.get("HQInfo", {}).get("Close")
+            ext = q.get("ExtInfo", {})
+            pe = ext.get("SYL")
+            zsz = ext.get("ZSZ")
+            trend = None
+            try:
+                k = _get_tdx_client().kline(code, setcode=_setcode_for(code), period="4", want_num=21)
+                if len(k) >= 21:
+                    trend = float(k["close"].iloc[-1] / k["close"].iloc[-21] - 1)
+            except Exception:
+                pass
+            parts = [f"{name}（{code}）"]
+            if close is not None:
+                parts.append(f"最新价 {float(close):.2f}")
+            if pe is not None:
+                parts.append(f"市盈率 {float(pe):.2f}")
+            if zsz is not None:
+                parts.append(f"总市值 {float(zsz) / 1e8:.0f} 亿")
+            if trend is not None:
+                parts.append(f"20 日 {trend:+.1%}")
+            lines.append(" · ".join(parts))
+        except Exception as e:
+            lines.append(f"{code}：取数失败（{e}）")
+    return {"reply": "\n".join(lines)}
+
+
+@app.get("/api/settings")
+def get_settings() -> Dict[str, Any]:
+    return _load_settings()
+
+
+@app.post("/api/settings")
+def update_settings(req: SettingsUpdate) -> Dict[str, Any]:
+    s = _load_settings()
+    for field in ("stock_list", "screening_enabled", "email_notify",
+                  "tushare_token", "tickflow_key", "mx_apikey"):
+        value = getattr(req, field)
+        if value is not None:
+            s[field] = value
+    _save_settings(s)
+    return s
