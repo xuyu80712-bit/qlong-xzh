@@ -6,7 +6,10 @@ POST /api/backtest      滚动回测
 POST /api/scoring       股票池评分
 POST /api/screening     选股（自然语言条件 / 板块成分股评分）
 GET  /api/plugins       列出可用插件
+GET/POST/DELETE /api/portfolio  持仓（本地存储 + 实时行情）
+GET/POST/DELETE /api/alerts     提醒（价格突破/跌破）
 """
+import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -21,10 +24,13 @@ from src.core.plugin_manager import discover_plugins
 from src.data.tdx_client import TDXClient
 from src.scoring.engine import ScoringEngine
 from src.services.signalMonitorService import SignalMonitorService
+from src.services.store import JsonStore
 
 app = FastAPI(title="QLONG-XZH API", version="0.2.0")
 _signal_hub = SignalMonitorService()
 _tdx_client: Optional[TDXClient] = None
+_portfolio_store = JsonStore("var/portfolio.json")
+_alerts_store = JsonStore("var/alerts.json")
 
 
 def _get_tdx_client() -> TDXClient:
@@ -41,6 +47,27 @@ def _classify_signal(score: float) -> str:
     if score >= 0.5:
         return "hold"
     return "sell"
+
+
+def _setcode_for(code: str) -> str:
+    """按代码前缀推断市场代码"""
+    if code.startswith("6"):
+        return "1"   # 沪市
+    if code.startswith(("0", "3")):
+        return "0"   # 深市
+    if code.startswith(("4", "8")):
+        return "2"   # 北交所
+    return "1"
+
+
+def _quote_price(code: str) -> Optional[float]:
+    """取最新价（失败返回 None）"""
+    try:
+        q = _get_tdx_client().quotes(code, setcode=_setcode_for(code))
+        close = q.get("HQInfo", {}).get("Close")
+        return float(close) if close else None
+    except Exception:
+        return None
 
 
 class DslRequest(BaseModel):
@@ -96,6 +123,20 @@ class DecisionsRequest(BaseModel):
     board: Optional[str] = Field(None, description="板块名称或代码（与 codes 二选一）")
     codes: Optional[List[str]] = Field(None, description="股票代码列表（与 board 二选一）")
     top_n: int = Field(50, description="最多返回的信号数量（按分数降序）")
+
+
+class PositionRequest(BaseModel):
+    code: str = Field(..., description="股票代码")
+    name: str = Field("", description="名称（可留空，用代码代替）")
+    quantity: int = Field(..., gt=0, description="持仓数量（股）")
+    cost: float = Field(..., gt=0, description="成本价")
+
+
+class AlertRequest(BaseModel):
+    code: str = Field(..., description="股票代码")
+    name: str = Field("", description="名称（可留空）")
+    direction: str = Field("above", description="above=突破价，below=跌破价")
+    threshold: float = Field(..., gt=0, description="触发价")
 
 
 @app.get("/api/health")
@@ -278,3 +319,68 @@ def decisions(req: DecisionsRequest) -> Dict[str, Any]:
             "factor_errors": s.factor_errors,
         })
     return {"as_of": r.as_of.isoformat(), "total": len(signals), "signals": signals[:req.top_n]}
+
+
+@app.get("/api/portfolio")
+def get_portfolio() -> Dict[str, Any]:
+    """持仓列表 + 实时行情 + 盈亏"""
+    positions = _portfolio_store.all()
+    items = []
+    total_cost = total_value = 0.0
+    for p in positions:
+        price = _quote_price(p["code"])
+        qty = int(p["quantity"])
+        cost = float(p["cost"])
+        value = price * qty if price is not None else None
+        pnl = (price - cost) * qty if price is not None else None
+        if value is not None:
+            total_value += value
+        total_cost += cost * qty
+        items.append({**p, "price": price, "value": value, "pnl": pnl})
+    return {"total": len(items), "positions": items,
+            "total_cost": total_cost, "total_value": total_value,
+            "total_pnl": total_value - total_cost}
+
+
+@app.post("/api/portfolio")
+def add_position(req: PositionRequest) -> Dict[str, Any]:
+    """新增或更新持仓（按代码）"""
+    item = {"code": req.code, "name": req.name or req.code,
+            "quantity": req.quantity, "cost": req.cost}
+    return _portfolio_store.upsert(item, "code")
+
+
+@app.delete("/api/portfolio/{code}")
+def delete_position(code: str) -> Dict[str, Any]:
+    _portfolio_store.delete("code", code)
+    return {"deleted": code}
+
+
+@app.get("/api/alerts")
+def get_alerts() -> Dict[str, Any]:
+    """提醒列表 + 实时价 + 是否触发"""
+    alerts = _alerts_store.all()
+    items = []
+    for a in alerts:
+        price = _quote_price(a["code"])
+        threshold = float(a["threshold"])
+        triggered = False
+        if price is not None:
+            triggered = (price >= threshold) if a.get("direction") == "above" else (price <= threshold)
+        items.append({**a, "price": price, "triggered": triggered})
+    return {"total": len(items), "alerts": items}
+
+
+@app.post("/api/alerts")
+def add_alert(req: AlertRequest) -> Dict[str, Any]:
+    if req.direction not in ("above", "below"):
+        raise HTTPException(400, "direction 必须是 above 或 below")
+    item = {"id": uuid.uuid4().hex[:8], "code": req.code, "name": req.name or req.code,
+            "direction": req.direction, "threshold": req.threshold}
+    return _alerts_store.upsert(item, "id")
+
+
+@app.delete("/api/alerts/{alert_id}")
+def delete_alert(alert_id: str) -> Dict[str, Any]:
+    _alerts_store.delete("id", alert_id)
+    return {"deleted": alert_id}

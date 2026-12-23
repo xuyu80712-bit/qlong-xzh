@@ -21,6 +21,12 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function del<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`请求失败：${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 export interface ParsedDsl {
   original: string;
   expression: string;
@@ -94,6 +100,26 @@ export interface DecisionSignal {
   factor_errors: Record<string, string>;
 }
 
+export interface Position {
+  code: string;
+  name: string;
+  quantity: number;
+  cost: number;
+  price?: number | null;
+  value?: number | null;
+  pnl?: number | null;
+}
+
+export interface AlertItem {
+  id: string;
+  code: string;
+  name: string;
+  direction: 'above' | 'below';
+  threshold: number;
+  price?: number | null;
+  triggered?: boolean;
+}
+
 export const api = {
   parseDsl: (expression: string, variables?: string[]) =>
     post<ParsedDsl>('/dsl/parse', { expression, variables }),
@@ -125,6 +151,15 @@ export const api = {
   listPlugins: () => get<{ name: string; version: string; class: string }[]>('/plugins'),
   getSignals: (limit = 20) =>
     get<{ total: number; summary: Record<string, unknown>; signals: SignalRecord[] }>(`/signals?limit=${limit}`),
+  getPortfolio: () =>
+    get<{ total: number; positions: Position[]; total_cost: number; total_value: number; total_pnl: number }>('/portfolio'),
+  addPosition: (body: { code: string; name?: string; quantity: number; cost: number }) =>
+    post<Position>('/portfolio', body),
+  deletePosition: (code: string) => del<{ deleted: string }>(`/portfolio/${code}`),
+  getAlerts: () => get<{ total: number; alerts: AlertItem[] }>('/alerts'),
+  addAlert: (body: { code: string; name?: string; direction: string; threshold: number }) =>
+    post<AlertItem>('/alerts', body),
+  deleteAlert: (id: string) => del<{ deleted: string }>(`/alerts/${id}`),
 };
 
 export interface SignalRecord {

@@ -7,6 +7,7 @@ snapshots/
 node_modules/
 dist/
 .env
+var/
 # 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
 .openclaw/
 AGENTS.md
