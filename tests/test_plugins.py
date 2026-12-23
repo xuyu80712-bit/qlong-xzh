@@ -132,13 +132,40 @@ def test_momentum_factor_has_no_future_column_and_uses_dsl():
         MomentumFactor(window=0)
 
 
-def test_tdx_plugin_is_explicitly_not_connected():
-    ds = TDXLocalDataSource("C:/tdx")
+def test_tdx_plugin_delegates_to_client():
+    calls = {}
+
+    class FakeClient:
+        configured = True
+
+        def kline(self, code, setcode="1", period="4", want_num=250, adjust="1"):
+            calls["kline"] = (code, setcode, period, want_num, adjust)
+            return pd.DataFrame()
+
+        def quotes(self, code, setcode="1"):
+            calls["quotes"] = (code, setcode)
+            return {"ok": True}
+
+        def f10(self, entry, code, **kwargs):
+            calls["f10"] = (entry, code)
+            return {}
+
+    ds = TDXLocalDataSource(client=FakeClient())
+    assert ds.metadata["type"] == "data_source" and ds.metadata["connected"] is True
+    ds.get_kline("600519", want_num=100, adjust="0")
+    assert calls["kline"] == ("600519", "1", "4", 100, "0")
+    ds.get_quotes("600519")
+    assert calls["quotes"] == ("600519", "1")
+    ds.f10("TdxSharePCCW.tdxf10_gg_gsgk", "600519")
+    assert calls["f10"][0] == "TdxSharePCCW.tdxf10_gg_gsgk"
+
+
+def test_tdx_plugin_without_key_is_not_connected(monkeypatch):
+    import src.data.tdx_client as tc
+    monkeypatch.setattr(tc, "_load_env", lambda *a, **k: None)
+    monkeypatch.delenv("TDX_API_KEY", raising=False)
+    ds = TDXLocalDataSource(api_key=None)
     assert ds.metadata["connected"] is False
-    with pytest.raises(NotImplementedError):
-        ds.load_snapshot("2024-01-01")
-    with pytest.raises(NotImplementedError):
-        ds.get_snapshot_info("2024-01-01")
 
 
 # ---------------------------------------------------------------- 通知插件

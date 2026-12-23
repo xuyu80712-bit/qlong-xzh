@@ -12,7 +12,7 @@
 | 公式解析 `src/core/dsl_parser.py` | 语法解析 + 函数白名单 + 在 DataFrame 上求值；中文术语可转成表达式 | 可用 |
 | 快照管理 `src/core/snapshot_mgr.py` | 按 `as_of` 时点筛选数据后分块存储，加载时核对校验和 | 可用 |
 | 事件总线 / 插件管理器 `src/core/` | 发布订阅；按模块名或文件路径加载插件，自动发现 `src/plugins` 下的插件 | 可用 |
-| 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、通知、TDX 数据源（占位） | 前 5 个可用，TDX 未接入 |
+| 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、通知、TDX 数据源 | 全部可用（TDX 需配置 API Key） |
 | HTTP 接口 `src/services/api.py` | 公式解析、回测、评分、插件列表、信号查询 | 可用 |
 | 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 已配置 vite 工程并通过编译 |
 | 通知 `src/plugins/notifier.py` | 飞书/企业微信群机器人 webhook | 可用（需配置 webhook 地址） |
@@ -188,6 +188,7 @@ src/
   core/event_bus.py          事件总线
   core/plugin_manager.py     插件管理器
   core/snapshot_mgr.py       快照管理
+  data/tdx_client.py         通达信数据服务客户端
   plugins/                   动量因子、市场阶段、惰性因子、多盘快照、通知、TDX 数据源
   scoring/engine.py          评分引擎
   services/api.py           HTTP 接口
@@ -240,9 +241,29 @@ EmailNotifier().send("回测完成", "总收益 +3.2%")
 
 未配置凭据时两种方式都会抛出 `ValueError`，不会静默丢弃消息。
 
+## 数据源（通达信）
+
+`src/data/tdx_client.py` 封装通达信 MCP 数据服务，`src/plugins/tdx_local.py` 把它做成插件。
+API Key 放在 `.env` 的 `TDX_API_KEY`（已 gitignore），或构造时显式传入。
+
+```python
+from src.data.tdx_client import TDXClient
+from src.backtest.rolling import RollingBacktestEngine, RollingBacktestParams
+
+client = TDXClient()                       # 从 .env 读取 TDX_API_KEY
+kline = client.kline("600519", setcode="1", period="4", want_num=250)   # 日 K 线 → DataFrame
+quotes = client.quotes("600519", setcode="1")                            # 实时行情（含十档盘口/财务）
+
+signals = (kline["close"] > kline["close"].rolling(20).mean()).astype(int)
+results = RollingBacktestEngine(RollingBacktestParams([60], 60)).run(kline, signals)
+```
+
+- `kline()` 返回 `DatetimeIndex` 的 DataFrame，列 `open/high/low/close/volume/amount`，可直接喂给回测/评分。
+- `quotes()` 返回实时快照，`BspInfo` 是十档盘口（L2 档位数据，交易时段才有值）。
+- `f10(entry, code, ...)` 查询 F10 深度资料（财务报表、股东、资金流向等，接口名见 `tdx_api_data` 说明）。
+
 ## 规划中
 
-- 接入通达信数据源：行情/K线/F10 已通过通达信数据服务验证可用，运行时自动取数还需配置数据服务的 API Key（非邮件授权码）
-- 运行时数据接入层：把行情源（东方财富、通达信等）的输出转成系统要求的输入格式
+- 其余数据源（东方财富等）接入：通达信已封装为 `TDXLocalDataSource`，其他源可参照接入
 - 前端组件与后端联调
 
