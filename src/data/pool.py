@@ -1,0 +1,128 @@
+"""通达信股票池批量取数 + 回测 / 评分入口
+
+把一批股票从通达信拉取 K 线（和实时行情），喂给回测与评分引擎。
+
+- backtest_pool：对每只股票单独回测（各自按信号模拟持仓）
+- score_pool：构建横截面长表，对股票池统一评分
+"""
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Callable, Dict, List, Optional, Union
+
+import pandas as pd
+
+from src.backtest.rolling import BacktestResult, RollingBacktestEngine, RollingBacktestParams
+from src.data.tdx_client import TDXClient
+from src.scoring.engine import ScoringEngine, ScoringResult
+
+logger = logging.getLogger(__name__)
+
+SetcodeSpec = Union[str, Dict[str, str]]
+
+
+def default_ma_signal(kline: pd.DataFrame, window: int = 20) -> pd.Series:
+    """默认策略：收盘价高于 window 日均线则持有"""
+    return (kline["close"] > kline["close"].rolling(window).mean()).astype(int)
+
+
+class TDXPoolDataSource:
+    """批量取通达信行情，并转成回测 / 评分需要的格式"""
+
+    def __init__(self, client: Optional[TDXClient] = None):
+        self.client = client or TDXClient()
+
+    # ------------------------------------------------------------ 取数
+    @staticmethod
+    def _setcode_for(code: str, setcode: SetcodeSpec) -> str:
+        return setcode.get(code, "1") if isinstance(setcode, dict) else setcode
+
+    def fetch_kline(self, code: str, setcode: SetcodeSpec = "1", period: str = "4",
+                    want_num: int = 250, adjust: str = "1") -> pd.DataFrame:
+        return self.client.kline(code, setcode=self._setcode_for(code, setcode),
+                                 period=period, want_num=want_num, adjust=adjust)
+
+    def fetch_pool_kline(self, codes: List[str], setcode: SetcodeSpec = "1", period: str = "4",
+                         want_num: int = 250, adjust: str = "1") -> Dict[str, pd.DataFrame]:
+        return {code: self.fetch_kline(code, setcode, period, want_num, adjust) for code in codes}
+
+    def fetch_quotes(self, code: str, setcode: SetcodeSpec = "1") -> dict:
+        return self.client.quotes(code, setcode=self._setcode_for(code, setcode))
+
+    # ------------------------------------------------------------ 转格式
+    def build_scoring_frame(self, codes: List[str], setcode: SetcodeSpec = "1",
+                            want_num: int = 60, adjust: str = "1") -> pd.DataFrame:
+        """构建评分长表：DatetimeIndex + stock、close、volume、market_cap（总市值，来自实时行情）"""
+        market_cap: Dict[str, Optional[float]] = {}
+        for code in codes:
+            try:
+                q = self.fetch_quotes(code, setcode)
+                zsz = q.get("ExtInfo", {}).get("ZSZ")
+                market_cap[code] = float(zsz) if zsz else None
+            except Exception as e:
+                logger.warning("取 %s 总市值失败，market_cap 因子将不可用: %s", code, e)
+                market_cap[code] = None
+
+        rows = []
+        for code in codes:
+            kline = self.fetch_kline(code, setcode, "4", want_num, adjust)
+            for date, r in kline.iterrows():
+                row = {"stock": code, "date": date, "close": float(r["close"]), "volume": float(r["volume"])}
+                if market_cap[code] is not None:
+                    row["market_cap"] = market_cap[code]
+                rows.append(row)
+        return pd.DataFrame(rows).set_index("date")
+
+
+# ---------------------------------------------------------------- 评分入口
+@dataclass
+class PoolScoringResult:
+    as_of: datetime
+    results: List[ScoringResult]
+
+    def ranked(self) -> List[ScoringResult]:
+        """按综合分从高到低排序（无法评分的排在末尾）"""
+        return sorted(self.results, key=lambda r: (r.score is None, -(r.score or 0.0)))
+
+
+def score_pool(codes: List[str], setcode: SetcodeSpec = "1", as_of: Optional[datetime] = None,
+               want_num: int = 60, adjust: str = "1", engine: Optional[ScoringEngine] = None,
+               client: Optional[TDXClient] = None) -> PoolScoringResult:
+    """从通达信批量取数，对股票池评分。as_of 默认取最新交易日"""
+    ds = TDXPoolDataSource(client)
+    frame = ds.build_scoring_frame(codes, setcode=setcode, want_num=want_num, adjust=adjust)
+    as_of = pd.Timestamp(as_of) if as_of else frame.index.max()
+    results = (engine or ScoringEngine()).score_universe(frame, codes, as_of)
+    return PoolScoringResult(as_of=as_of.to_pydatetime(), results=results)
+
+
+# ---------------------------------------------------------------- 回测入口
+@dataclass
+class PoolBacktestResult:
+    code: str
+    results: Optional[List[BacktestResult]] = None
+    error: Optional[str] = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+
+def backtest_pool(codes: List[str], setcode: SetcodeSpec = "1", signal_fn: Callable[[pd.DataFrame], pd.Series] = default_ma_signal,
+                  rolling_window: int = 60, sample_out_sizes: List[int] = (60,),
+                  initial_capital: float = 100_000.0, transaction_cost: float = 0.001,
+                  want_num: int = 250, adjust: str = "1", client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
+    """从通达信批量取数，对每只股票独立回测。单只失败不影响其他股票，错误写入结果"""
+    ds = TDXPoolDataSource(client)
+    engine = RollingBacktestEngine(RollingBacktestParams(list(sample_out_sizes), rolling_window))
+    out: List[PoolBacktestResult] = []
+    for code in codes:
+        try:
+            kline = ds.fetch_kline(code, setcode, "4", want_num, adjust)
+            signals = signal_fn(kline)
+            results = engine.run(kline, signals, initial_capital, transaction_cost)
+            out.append(PoolBacktestResult(code=code, results=results))
+        except Exception as e:
+            logger.warning("回测 %s 失败: %s", code, e)
+            out.append(PoolBacktestResult(code=code, error=f"{type(e).__name__}: {e}"))
+    return out

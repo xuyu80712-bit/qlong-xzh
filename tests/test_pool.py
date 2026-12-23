@@ -1,0 +1,76 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.data.pool import TDXPoolDataSource, backtest_pool, score_pool
+
+
+def make_kline(n=80, drift=0.5):
+    idx = pd.date_range("2024-01-01", periods=n, freq="B")
+    return pd.DataFrame({"open": np.linspace(10, 10 + drift * n, n),
+                         "high": np.linspace(10.1, 10.1 + drift * n, n),
+                         "low": np.linspace(9.9, 9.9 + drift * n, n),
+                         "close": np.linspace(10, 10 + drift * n, n),
+                         "volume": np.full(n, 1e6), "amount": np.full(n, 1e7)}, index=idx)
+
+
+class FakeClient:
+    configured = True
+
+    def __init__(self):
+        self.caps = {"A": 1e11, "B": 2e11}
+
+    def kline(self, code, setcode="1", period="4", want_num=250, adjust="1"):
+        drift = {"A": 0.5, "B": -0.05}[code]   # 均保持正价格
+        return make_kline(drift=drift)
+
+    def quotes(self, code, setcode="1"):
+        return {"ExtInfo": {"ZSZ": self.caps[code]}}
+
+
+@pytest.fixture
+def fake():
+    return FakeClient()
+
+
+def test_fetch_pool_kline_returns_dict(fake):
+    ds = TDXPoolDataSource(fake)
+    klines = ds.fetch_pool_kline(["A", "B"])
+    assert set(klines) == {"A", "B"}
+    assert all("close" in df.columns for df in klines.values())
+
+
+def test_build_scoring_frame_is_long_format(fake):
+    ds = TDXPoolDataSource(fake)
+    frame = ds.build_scoring_frame(["A", "B"])
+    assert list(frame.columns) == ["stock", "close", "volume", "market_cap"]
+    assert isinstance(frame.index, pd.DatetimeIndex)
+    assert set(frame["stock"]) == {"A", "B"}
+    assert frame.loc[frame["stock"] == "A", "market_cap"].iloc[0] == 1e11
+
+
+def test_score_pool_ranks_two_stocks(fake):
+    result = score_pool(["A", "B"], engine=None, client=fake)
+    by_code = {r.universe_id: r for r in result.results}
+    assert set(by_code) == {"A", "B"}
+    assert all(r.is_valid for r in result.results)
+    assert by_code["A"].factor_scores["market_cap"] == 1e11
+    assert by_code["A"].factor_scores["momentum"] > by_code["B"].factor_scores["momentum"]  # 上涨 > 下跌
+    assert len(result.ranked()) == 2 and result.ranked()[0].score >= result.ranked()[1].score
+
+
+def test_backtest_pool_returns_one_result_per_code(fake):
+    results = backtest_pool(["A", "B"], signal_fn=lambda k: (k["close"] > k["close"].rolling(20).mean()).astype(int),
+                            rolling_window=30, sample_out_sizes=[30], client=fake)
+    assert [r.code for r in results] == ["A", "B"]
+    assert all(r.ok for r in results)
+    assert all(len(r.results) == 1 for r in results)
+    assert results[0].results[0].total_return != 0.0
+
+
+def test_backtest_pool_collects_error_without_aborting(fake):
+    def boom(k):
+        raise ValueError("bad signal")
+
+    results = backtest_pool(["A"], signal_fn=boom, rolling_window=30, sample_out_sizes=[30], client=fake)
+    assert results[0].ok is False and "bad signal" in results[0].error

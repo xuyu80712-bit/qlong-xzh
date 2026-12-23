@@ -24,6 +24,10 @@ _EXPORTS = {
     "RollingBacktestParams": "src.backtest.rolling",
     "ScoringEngine": "src.scoring.engine",
     "SignalMonitorService": "src.services.signalMonitorService",
+    "TDXClient": "src.data.tdx_client",
+    "TDXPoolDataSource": "src.data.pool",
+    "score_pool": "src.data.pool",
+    "backtest_pool": "src.data.pool",
 }
 
 __all__ = list(_EXPORTS)

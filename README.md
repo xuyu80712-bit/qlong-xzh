@@ -262,6 +262,30 @@ results = RollingBacktestEngine(RollingBacktestParams([60], 60)).run(kline, sign
 - `quotes()` 返回实时快照，`BspInfo` 是十档盘口（L2 档位数据，交易时段才有值）。
 - `f10(entry, code, ...)` 查询 F10 深度资料（财务报表、股东、资金流向等，接口名见 `tdx_api_data` 说明）。
 
+### 股票池批量回测 / 评分
+
+`src/data/pool.py` 提供两个入口，从通达信批量拉取股票池数据后直接跑：
+
+```python
+from src.data.pool import backtest_pool, score_pool
+
+codes = ["600519", "601318", "601398"]          # 贵州茅台 / 中国平安 / 工商银行
+
+# 评分：拉 K 线 + 总市值，构建横截面长表后评分
+r = score_pool(codes)
+for s in r.ranked():
+    print(s.universe_id, s.score, s.factor_scores.get("market_cap"))
+
+# 回测：每只股票按信号独立回测（默认 20 日均线策略）
+for res in backtest_pool(codes, rolling_window=60, sample_out_sizes=[60]):
+    print(res.code, [x.total_return for x in res.results] if res.ok else res.error)
+```
+
+- `score_pool` 返回 `PoolScoringResult`，`.ranked()` 按综合分从高到低排序，无法评分的排在末尾。
+- `backtest_pool` 返回 `PoolBacktestResult` 列表，单只失败不中断其他股票，错误写进 `.error`。
+- `setcode` 可传单个市场代码，或 `{"600519": "1", "000001": "0"}` 这类逐只指定。
+- 自定义信号：`backtest_pool(codes, signal_fn=lambda kline: (kline["close"] > kline["close"].rolling(30).mean()).astype(int))`。
+
 ## 规划中
 
 - 其余数据源（东方财富等）接入：通达信已封装为 `TDXLocalDataSource`，其他源可参照接入
