@@ -4,6 +4,7 @@ HTTP 接口（FastAPI）。启动：uvicorn src.services.api:app --port 8000
 POST /api/dsl/parse     解析表达式（可选提供变量列表做校验）
 POST /api/backtest      滚动回测
 POST /api/scoring       股票池评分
+POST /api/screening     选股（自然语言条件 / 板块成分股评分）
 GET  /api/plugins       列出可用插件
 """
 from datetime import datetime
@@ -17,11 +18,20 @@ from src.backtest.rolling import RollingBacktestEngine, RollingBacktestParams
 from src.core.dsl_parser import DSLContext, parse_dsl
 from src.core.event_bus import EventType
 from src.core.plugin_manager import discover_plugins
+from src.data.tdx_client import TDXClient
 from src.scoring.engine import ScoringEngine
 from src.services.signalMonitorService import SignalMonitorService
 
 app = FastAPI(title="QLONG-XZH API", version="0.2.0")
 _signal_hub = SignalMonitorService()
+_tdx_client: Optional[TDXClient] = None
+
+
+def _get_tdx_client() -> TDXClient:
+    global _tdx_client
+    if _tdx_client is None:
+        _tdx_client = TDXClient()
+    return _tdx_client
 
 
 class DslRequest(BaseModel):
@@ -52,6 +62,13 @@ class ScoringRequest(BaseModel):
     rows: List[ScoringRow]
     universe: List[str]
     as_of: str
+
+
+class ScreeningRequest(BaseModel):
+    query: str = Field("主力净流入", description="自然语言选股条件，如 '涨停'、'主力净流入'、'MACD金叉'")
+    scope: str = Field("market", description="market=条件选股，board=板块成分股评分")
+    board: Optional[str] = Field(None, description="scope=board 时的板块名称或代码，如 '白酒' 或 880766")
+    page_size: int = Field(20, description="返回条数（market 模式）")
 
 
 @app.get("/api/health")
@@ -113,3 +130,35 @@ def scoring(req: ScoringRequest) -> Dict[str, Any]:
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     return {"count": len(results), "results": [r.to_dict() for r in results]}
+
+
+@app.post("/api/screening")
+def screening(req: ScreeningRequest) -> Dict[str, Any]:
+    """选股：scope=market 走通达信自然语言选股；scope=board 对板块成分股评分排序"""
+    try:
+        if req.scope == "board":
+            if not req.board:
+                raise HTTPException(400, "scope=board 时需要提供 board")
+            from src.data.pool import TDXPoolDataSource, score_board
+            ds = TDXPoolDataSource()
+            name_map = {c["code"]: c["name"] for c in ds.get_board_constituents(req.board)}
+            r = score_board(req.board)
+            results = []
+            for s in r.ranked():
+                cap = s.factor_scores.get("market_cap")
+                results.append({
+                    "code": s.universe_id,
+                    "name": name_map.get(s.universe_id, s.universe_id),
+                    "price": None, "change": None, "sector": None, "market": None,
+                    "score": s.score, "percentile": s.percentile,
+                    "market_cap": cap,
+                })
+            return {"total": len(results), "results": results, "as_of": r.as_of.isoformat()}
+        results = _get_tdx_client().screen_stocks(req.query, req.page_size)
+        for r in results:
+            r.update({"score": None, "percentile": None, "market_cap": None})
+        return {"total": len(results), "results": results}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(502, f"选股失败：{e}") from e

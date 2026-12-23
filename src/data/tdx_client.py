@@ -75,6 +75,13 @@ def _parse_sse(text: str) -> List[dict]:
     return out
 
 
+def _to_float(value: Any) -> Optional[float]:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 _BOARD_RE = re.compile(r"【(\d+)】([^\n]*)\n\s*类型:\s*板块代码\s*\|\s*setcode:\s*(\d+)")
 
 
@@ -251,6 +258,23 @@ class TDXClient:
         if not out:
             raise ValueError(f"板块 {board_name!r} 没有筛选到成分股")
         return out[:max_constituents] if max_constituents else out
+
+    def screen_stocks(self, query: str, page_size: int = 20) -> List[Dict[str, Any]]:
+        """自然语言选股（tdx_screener）→ [{code, name, price, change, market, sector}]"""
+        data = self.call("tdx_screener", {"message": query, "pageNo": "1", "pageSize": str(page_size)})
+        if not isinstance(data, dict) or not data.get("data"):
+            return []
+        out = []
+        for r in data["data"]:
+            out.append({
+                "code": str(r.get("sec_code", "")),
+                "name": str(r.get("sec_name", "")).replace(" ", ""),
+                "price": _to_float(r.get("now_price")),
+                "change": _to_float(r.get("chg0#")),
+                "market": int(r.get("market", 0) or 0),
+                "sector": str(r.get("所属通达信行业", "")).strip("@"),
+            })
+        return out
 
 
 def get_client() -> TDXClient:

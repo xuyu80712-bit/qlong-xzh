@@ -52,6 +52,18 @@ export interface ScoringResult {
   factor_errors: Record<string, string>;
 }
 
+export interface ScreeningResult {
+  code: string;
+  name: string;
+  price?: number | null;
+  change?: number | null;
+  sector?: string | null;
+  market?: number | null;
+  score?: number | null;
+  percentile?: number | null;
+  market_cap?: number | null;
+}
+
 export const api = {
   parseDsl: (expression: string, variables?: string[]) =>
     post<ParsedDsl>('/dsl/parse', { expression, variables }),
@@ -65,6 +77,8 @@ export const api = {
     post<{ count: number; by_sample_out: Record<string, unknown>; results: BacktestResult[] }>('/backtest', body),
   runScoring: (rows: unknown[], universe: string[], asOf: string) =>
     post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, asOf }),
+  screenStocks: (body: { query: string; scope: 'market' | 'board'; board?: string; page_size?: number }) =>
+    post<{ total: number; results: ScreeningResult[]; as_of?: string }>('/screening', body),
   listPlugins: () => get<{ name: string; version: string; class: string }[]>('/plugins'),
   getSignals: (limit = 20) =>
     get<{ total: number; summary: Record<string, unknown>; signals: SignalRecord[] }>(`/signals?limit=${limit}`),

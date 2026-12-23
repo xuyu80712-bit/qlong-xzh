@@ -176,6 +176,7 @@ uvicorn src.services.api:app --port 8000
 | POST | `/api/dsl/parse` | `{"expression": "...", "variables": ["close"]}`（`variables` 可省略） |
 | POST | `/api/backtest` | `{"dates": [...], "close": [...], "signals": [...], "sample_out_sizes": [60], "rolling_window": 60}` |
 | POST | `/api/scoring` | `{"rows": [{"date", "stock", "close", ...}], "universe": [...], "as_of": "2024-12-31"}` |
+| POST | `/api/screening` | 选股：`{"scope": "market", "query": "主力净流入"}` 或 `{"scope": "board", "board": "白酒"}` |
 
 参数不合法时返回 400，并在 `detail` 中写明原因。
 
