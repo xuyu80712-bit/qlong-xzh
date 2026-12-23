@@ -139,3 +139,21 @@ def test_tdx_plugin_is_explicitly_not_connected():
         ds.load_snapshot("2024-01-01")
     with pytest.raises(NotImplementedError):
         ds.get_snapshot_info("2024-01-01")
+
+
+# ---------------------------------------------------------------- 通知插件
+def test_notifier_payload_formats():
+    from src.plugins.notifier import NotifierPlugin
+    feishu = NotifierPlugin(channel="feishu")._payload("hi")
+    assert feishu == {"msg_type": "text", "content": {"text": "hi"}}
+    wecom = NotifierPlugin(channel="wecom")._payload("hi")
+    assert wecom == {"msgtype": "text", "text": {"content": "hi"}}
+
+
+def test_notifier_requires_webhook_and_valid_channel():
+    from src.plugins.notifier import NotifierPlugin
+    with pytest.raises(ValueError):
+        NotifierPlugin().send("hi")          # 未配置 webhook
+    with pytest.raises(ValueError):
+        NotifierPlugin(channel="slack")      # 未知渠道
+    assert NotifierPlugin().configured is False

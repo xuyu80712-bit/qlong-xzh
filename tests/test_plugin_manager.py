@@ -38,10 +38,11 @@ def test_load_both_previously_broken_plugins():
     assert pm.load_plugin("src.plugins.momentum_factor").name == "momentum_factor"
 
 
-def test_discover_all_five_plugins():
+def test_discover_all_six_plugins():
     pm = discover_plugins()
     assert sorted(pm.plugins) == [
-        "lazy_load_factor", "market_stage_detector", "momentum_factor", "multi_disk_snapshot", "tdx_local"]
+        "lazy_load_factor", "market_stage_detector", "momentum_factor", "multi_disk_snapshot",
+        "notifier", "tdx_local"]
 
 
 def test_missing_module_raises(tmp_path):

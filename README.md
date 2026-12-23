@@ -12,10 +12,10 @@
 | 公式解析 `src/core/dsl_parser.py` | 语法解析 + 函数白名单 + 在 DataFrame 上求值；中文术语可转成表达式 | 可用 |
 | 快照管理 `src/core/snapshot_mgr.py` | 按 `as_of` 时点筛选数据后分块存储，加载时核对校验和 | 可用 |
 | 事件总线 / 插件管理器 `src/core/` | 发布订阅；按模块名或文件路径加载插件，自动发现 `src/plugins` 下的插件 | 可用 |
-| 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、TDX 数据源（占位） | 前 4 个可用，TDX 未接入 |
+| 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、通知、TDX 数据源（占位） | 前 5 个可用，TDX 未接入 |
 | HTTP 接口 `src/services/api.py` | 公式解析、回测、评分、插件列表、信号查询 | 可用 |
-| 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 未配置前端工程，未编译验证 |
-| 通知（飞书、企业微信等） | — | 规划中 |
+| 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 已配置 vite 工程，未编译验证 |
+| 通知 `src/plugins/notifier.py` | 飞书/企业微信群机器人 webhook | 可用（需配置 webhook 地址） |
 
 ## 安装与测试
 
@@ -139,7 +139,7 @@ from src.core.plugin_manager import discover_plugins
 from src.plugins.market_stage_detector import MarketStageDetectorPlugin
 
 pm = discover_plugins()
-print(sorted(pm.plugins))     # lazy_load_factor, market_stage_detector, momentum_factor, multi_disk_snapshot, tdx_local
+print(sorted(pm.plugins))     # lazy_load_factor, market_stage_detector, momentum_factor, multi_disk_snapshot, notifier, tdx_local
 
 async def demo():
     got = []
@@ -188,7 +188,7 @@ src/
   core/event_bus.py          事件总线
   core/plugin_manager.py     插件管理器
   core/snapshot_mgr.py       快照管理
-  plugins/                   动量因子、市场阶段、惰性因子、多盘快照、TDX 数据源
+  plugins/                   动量因子、市场阶段、惰性因子、多盘快照、通知、TDX 数据源
   scoring/engine.py          评分引擎
   services/api.py           HTTP 接口
   services/signalMonitorService.py  信号监控
@@ -197,8 +197,32 @@ tests/                       pytest 测试
 docs/                        设计、审核、整改文档
 ```
 
+## 前端
+
+`src/frontend/` 下是 React + TypeScript 组件，通过 HTTP 接口调用后端。已配置 vite 工程：
+
+```bash
+cd src/frontend
+npm install
+npm run dev          # 开发服务器，/api 代理到 http://127.0.0.1:8000
+```
+
+## 通知
+
+`src/plugins/notifier.py` 支持把消息发到飞书或企业微信的群机器人 webhook：
+
+```python
+from src.plugins.notifier import NotifierPlugin
+
+notifier = NotifierPlugin(webhook_url="https://open.feishu.cn/...", channel="feishu")
+notifier.send("回测完成，总收益 +3.2%")
+```
+
+未配置 `webhook_url` 时 `send()` 会抛出 `ValueError`，不会静默丢弃消息。
+
 ## 规划中
 
 - 接入通达信本地数据源（`src/plugins/tdx_local.py` 目前取数一律抛出 `NotImplementedError`）
-- 前端工程配置与界面联调
-- 飞书、企业微信通知
+- 运行时数据接入层：把行情源（东方财富、TDX 等）的输出转成系统要求的输入格式
+- 前端组件与后端联调
+
