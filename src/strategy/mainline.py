@@ -1,10 +1,13 @@
 """主线识别：三层（政策/行业/个股）动态主线池
 
-个股层用选股接口抓涨停/首板/连板，按「所属通达信行业」聚合出强势板块；
-政策层用配置里的关键词 → 板块映射兜底（新闻源不稳定时可用）。
+个股层用选股接口抓涨停/首板/连板；「涨停」这类通用查询不带行业字段，
+故对每只涨停股补一次公司基本资料查询，取其「通达信研究行业」作为板块归属；
+政策层用配置里的关键词 → 板块映射加成。
 """
 from collections import defaultdict
 from typing import Any, Dict, List, Tuple
+
+_GSGK_ENTRY = "TdxSharePCCW.tdxf10_gg_gsgk"
 
 
 def _f(value: Any):
@@ -12,6 +15,23 @@ def _f(value: Any):
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _industry(client, code: str, cache: Dict[str, str]) -> str:
+    """查单只股票的「通达信研究行业」，失败返回空串"""
+    if code in cache:
+        return cache[code]
+    industry = ""
+    try:
+        d = client.call("tdx_api_data", {"entry": _GSGK_ENTRY, "fixedTag": "0", "code": code})
+        tables = d.get("response", {}).get("transformed", {}).get("tables", [])
+        rows = tables[0].get("rows", []) if tables else []
+        if rows:
+            industry = str(rows[0].get("通达信研究行业", "") or "").strip()
+    except Exception:
+        industry = ""
+    cache[code] = industry
+    return industry
 
 
 def identify_mainlines(client, cfg: Dict[str, Any]) -> Tuple[List[Tuple[str, float]], List[Dict[str, Any]]]:
@@ -27,7 +47,7 @@ def identify_mainlines(client, cfg: Dict[str, Any]) -> Tuple[List[Tuple[str, flo
             if not code or code in seen:
                 continue
             seen.add(code)
-            sector = str(r.get("所属通达信行业", "")).strip("@") or "未分类"
+            sector = str(r.get("所属通达信行业", "")).strip("@").strip()
             stocks.append({
                 "code": code,
                 "name": str(r.get("sec_name", "")).replace(" ", ""),
@@ -36,6 +56,12 @@ def identify_mainlines(client, cfg: Dict[str, Any]) -> Tuple[List[Tuple[str, flo
                 "sector": sector,
                 "kind": kw,
             })
+
+    # 通用选股接口不返回行业 → 逐只补「通达信研究行业」
+    industry_cache: Dict[str, str] = {}
+    for s in stocks:
+        if not s["sector"]:
+            s["sector"] = _industry(client, s["code"], industry_cache) or "未分类"
 
     by_sector: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for s in stocks:
