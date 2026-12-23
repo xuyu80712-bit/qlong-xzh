@@ -308,6 +308,29 @@ for s in r.ranked()[:5]:
 - `max_constituents` 限制成分股数量，`score_board` / `backtest_board` 同样支持，适合只处理市值/涨幅靠前的 N 只。
 - `score_board` / `backtest_board` 内部先解析成分股，再复用 `score_pool` / `backtest_pool`。
 
+### 一键端到端分析
+
+命令行一步完成「拉板块 → 评分 → 回测 → 报告（可选发邮件）」：
+
+```bash
+python -m src.cli 白酒 --max 10
+python -m src.cli 白酒 --max 10 --email you@qq.com
+python -m src.cli 880766 --sample-out 60 120
+```
+
+或作为库调用：
+
+```python
+from src.services.pipeline import run_analysis
+
+report = run_analysis("白酒", max_constituents=10, email_to="you@qq.com")
+print(report.to_markdown())
+```
+
+- `--max`：最多分析多少只成分股
+- `--rolling-window` / `--sample-out`：回测窗口与样本外长度
+- `--email`：把报告发到邮箱（用 `.env` 里的 SMTP 配置；失败只告警，不中断）
+
 ## 规划中
 
 - 其余数据源（东方财富等）接入：通达信已封装为 `TDXLocalDataSource`，其他源可参照接入

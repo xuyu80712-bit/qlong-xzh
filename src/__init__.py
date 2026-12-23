@@ -30,6 +30,7 @@ _EXPORTS = {
     "backtest_pool": "src.data.pool",
     "score_board": "src.data.pool",
     "backtest_board": "src.data.pool",
+    "run_analysis": "src.services.pipeline",
 }
 
 __all__ = list(_EXPORTS)
