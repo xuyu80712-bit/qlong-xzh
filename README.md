@@ -304,7 +304,7 @@ for s in r.ranked()[:5]:
 ```
 
 - `get_board_constituents` 返回 `[{code, name, market, setcode}]`，`setcode` 已按成分股所属市场（沪/深）解析好。
-- 板块名称解析走 `tdx_lookup_stock`，如「白酒」会解析为 881135；部分行业板块（881xxx）通过该接口不直接返回成分股，可改用对应概念板块代码（880xxx）。
+- 板块**名称**（如「白酒」）走选股接口，行业板块、概念板块都能取到；板块**代码**（纯数字，如 880766）走 board_detail 接口，概念板块精确、部分行业板块（881xxx）返回空时改用名称。
 - `score_board` / `backtest_board` 内部先解析成分股，再复用 `score_pool` / `backtest_pool`。
 
 ## 规划中

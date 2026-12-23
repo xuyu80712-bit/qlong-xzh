@@ -218,6 +218,22 @@ class TDXClient:
             raise ValueError(f"没有找到板块 {name!r}，可尝试直接传板块代码（如 881135）")
         return boards[0]
 
+    def screener_constituents(self, board_name: str, page_size: int = 100) -> List[Dict[str, str]]:
+        """按板块名称用选股接口取成分股（行业板块 881xxx 用此方式，board_detail 取不到）→ [{code, name, market, setcode}]"""
+        data = self.call("tdx_screener", {"message": f"{board_name}板块成分股", "pageNo": "1", "pageSize": str(page_size)})
+        if not isinstance(data, dict) or not data.get("data"):
+            raise ValueError(f"板块 {board_name!r} 没有筛选到成分股")
+        out = []
+        for r in data["data"]:
+            market = int(r.get("market", 0))
+            out.append({
+                "code": str(r.get("sec_code")),
+                "name": str(r.get("sec_name", "")).replace(" ", ""),
+                "market": market,
+                "setcode": self._MARKET_TO_SETCODE.get(market, "1"),
+            })
+        return out
+
 
 def get_client() -> TDXClient:
     return TDXClient()

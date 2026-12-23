@@ -51,11 +51,14 @@ class TDXPoolDataSource:
 
     # ------------------------------------------------------------ 板块成分股
     def get_board_constituents(self, board: str) -> List[Dict[str, str]]:
-        """板块名称或板块代码 → 成分股列表 [{code, name, market, setcode}]"""
+        """板块名称或板块代码 → 成分股列表 [{code, name, market, setcode}]
+
+        - 板块代码（纯数字，如 880766）走 board_detail 接口（概念板块精确）
+        - 板块名称（如"白酒"）走选股接口，行业板块（881xxx）也能取到
+        """
         if board.isdigit():
             return self.client.board_constituents(board)
-        info = self.client.lookup_board(board)
-        return self.client.board_constituents(info["code"])
+        return self.client.screener_constituents(board)
 
     # ------------------------------------------------------------ 转格式
     def build_scoring_frame(self, codes: List[str], setcode: SetcodeSpec = "1",

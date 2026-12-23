@@ -80,15 +80,17 @@ def test_backtest_pool_collects_error_without_aborting(fake):
 class BoardFakeClient:
     configured = True
 
-    def lookup_board(self, name):
-        return {"code": "881135", "name": name, "setcode": "1"}
+    _CONSTITUENTS = [
+        {"code": "600519", "name": "贵州茅台", "market": 1, "setcode": "1"},
+        {"code": "000858", "name": "五粮液", "market": 0, "setcode": "0"},
+    ]
+
+    def screener_constituents(self, name):
+        return list(self._CONSTITUENTS)
 
     def board_constituents(self, code):
         assert code == "881135"
-        return [
-            {"code": "600519", "name": "贵州茅台", "market": 1, "setcode": "1"},
-            {"code": "000858", "name": "五粮液", "market": 0, "setcode": "0"},
-        ]
+        return list(self._CONSTITUENTS)
 
     def kline(self, code, setcode="1", period="4", want_num=250, adjust="1"):
         drift = {"600519": 0.5, "000858": -0.05}[code]
@@ -105,8 +107,8 @@ def board_fake():
 
 def test_get_board_constituents_by_name_and_code(board_fake):
     ds = TDXPoolDataSource(board_fake)
-    by_name = ds.get_board_constituents("白酒")
-    by_code = ds.get_board_constituents("881135")
+    by_name = ds.get_board_constituents("白酒")       # 名称 → 选股接口
+    by_code = ds.get_board_constituents("881135")     # 代码 → board_detail 接口
     assert [c["code"] for c in by_name] == ["600519", "000858"]
     assert by_code == by_name
     assert by_name[0]["setcode"] == "1" and by_name[1]["setcode"] == "0"
