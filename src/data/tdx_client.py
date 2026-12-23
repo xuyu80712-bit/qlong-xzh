@@ -8,6 +8,7 @@ API Key 配置在项目根目录 .env 的 TDX_API_KEY（已 gitignore）。
 import json
 import logging
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -72,6 +73,15 @@ def _parse_sse(text: str) -> List[dict]:
             except json.JSONDecodeError:
                 pass
     return out
+
+
+_BOARD_RE = re.compile(r"【(\d+)】([^\n]*)\n\s*类型:\s*板块代码\s*\|\s*setcode:\s*(\d+)")
+
+
+def _parse_boards(text: str) -> List[Dict[str, str]]:
+    """从 tdx_lookup_stock 的文本结果里提取板块代码"""
+    return [{"code": m.group(1), "name": m.group(2).strip(), "setcode": m.group(3)}
+            for m in _BOARD_RE.finditer(text)]
 
 
 class TDXClient:
@@ -141,7 +151,8 @@ class TDXClient:
         content = first.get("result", {}).get("content", [])
         texts = [c.get("text", "") for c in content if c.get("type") == "text"]
         joined = "\n".join(texts)
-        return _extract_json_object(joined) if joined.strip().startswith(("【", "{")) else joined
+        parsed = _extract_json_object(joined)
+        return parsed if parsed is not None else joined
 
     # ---------------------------------------------------------- 常用查询
     def kline(self, code: str, setcode: str = "1", period: str = "4",
@@ -172,6 +183,40 @@ class TDXClient:
     def f10(self, entry: str, code: str, **kwargs) -> dict:
         """F10 深度资料（tdx_api_data）"""
         return self.call("tdx_api_data", {"entry": entry, "code": code, **kwargs})
+
+    # ---------------------------------------------------------- 板块成分股
+    BOARD_ENTRY = "TdxSharePCCW.skef10_bk_cpbd_jczl"
+    _MARKET_TO_SETCODE = {0: "0", 1: "1", 2: "2"}
+
+    def board_constituents(self, board_code: str) -> List[Dict[str, str]]:
+        """板块成分股 → [{code, name, market, setcode}]"""
+        data = self.call("tdx_api_data", {"entry": self.BOARD_ENTRY, "branch": "002", "code": board_code})
+        if not isinstance(data, dict):
+            raise ValueError(f"没有取到板块 {board_code} 的成分股")
+        tables = data.get("response", {}).get("transformed", {}).get("tables", [])
+        rows = tables[0].get("rows", []) if tables else []
+        if not rows:
+            raise ValueError(f"板块 {board_code} 没有返回成分股（部分行业板块如 881xxx 通过该接口不直接给成分股，可改用概念板块 880xxx 代码）")
+        out = []
+        for r in rows:
+            market = int(r.get("市场", 0))
+            out.append({
+                "code": str(r.get("证券代码")),
+                "name": str(r.get("证券简称", "")),
+                "market": market,
+                "setcode": self._MARKET_TO_SETCODE.get(market, "1"),
+            })
+        return out
+
+    def lookup_board(self, name: str) -> Dict[str, str]:
+        """板块名称 → {code, name, setcode}（未找到时抛出 ValueError）"""
+        text = self.call("tdx_lookup_stock", {"query": name, "range": "AG"})
+        if not isinstance(text, str):
+            raise ValueError(f"查找板块 {name!r} 失败")
+        boards = _parse_boards(text)
+        if not boards:
+            raise ValueError(f"没有找到板块 {name!r}，可尝试直接传板块代码（如 881135）")
+        return boards[0]
 
 
 def get_client() -> TDXClient:

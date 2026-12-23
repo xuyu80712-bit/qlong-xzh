@@ -28,6 +28,8 @@ _EXPORTS = {
     "TDXPoolDataSource": "src.data.pool",
     "score_pool": "src.data.pool",
     "backtest_pool": "src.data.pool",
+    "score_board": "src.data.pool",
+    "backtest_board": "src.data.pool",
 }
 
 __all__ = list(_EXPORTS)

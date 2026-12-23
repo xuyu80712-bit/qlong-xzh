@@ -49,6 +49,14 @@ class TDXPoolDataSource:
     def fetch_quotes(self, code: str, setcode: SetcodeSpec = "1") -> dict:
         return self.client.quotes(code, setcode=self._setcode_for(code, setcode))
 
+    # ------------------------------------------------------------ 板块成分股
+    def get_board_constituents(self, board: str) -> List[Dict[str, str]]:
+        """板块名称或板块代码 → 成分股列表 [{code, name, market, setcode}]"""
+        if board.isdigit():
+            return self.client.board_constituents(board)
+        info = self.client.lookup_board(board)
+        return self.client.board_constituents(info["code"])
+
     # ------------------------------------------------------------ 转格式
     def build_scoring_frame(self, codes: List[str], setcode: SetcodeSpec = "1",
                             want_num: int = 60, adjust: str = "1") -> pd.DataFrame:
@@ -126,3 +134,29 @@ def backtest_pool(codes: List[str], setcode: SetcodeSpec = "1", signal_fn: Calla
             logger.warning("回测 %s 失败: %s", code, e)
             out.append(PoolBacktestResult(code=code, error=f"{type(e).__name__}: {e}"))
     return out
+
+
+# ---------------------------------------------------------------- 板块入口
+def score_board(board: str, as_of: Optional[datetime] = None, want_num: int = 60, adjust: str = "1",
+                engine: Optional[ScoringEngine] = None, client: Optional[TDXClient] = None) -> PoolScoringResult:
+    """对某个通达信板块的成分股批量评分。board 可传板块名称（如"白酒"）或板块代码（如 881135）"""
+    ds = TDXPoolDataSource(client)
+    cons = ds.get_board_constituents(board)
+    codes = [c["code"] for c in cons]
+    setcode = {c["code"]: c["setcode"] for c in cons}
+    return score_pool(codes, setcode=setcode, as_of=as_of, want_num=want_num, adjust=adjust,
+                      engine=engine, client=ds.client)
+
+
+def backtest_board(board: str, signal_fn: Callable[[pd.DataFrame], pd.Series] = default_ma_signal,
+                   rolling_window: int = 60, sample_out_sizes: List[int] = (60,),
+                   initial_capital: float = 100_000.0, transaction_cost: float = 0.001,
+                   want_num: int = 250, adjust: str = "1", client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
+    """对某个通达信板块的成分股批量回测。board 可传板块名称或板块代码"""
+    ds = TDXPoolDataSource(client)
+    cons = ds.get_board_constituents(board)
+    codes = [c["code"] for c in cons]
+    setcode = {c["code"]: c["setcode"] for c in cons}
+    return backtest_pool(codes, setcode=setcode, signal_fn=signal_fn, rolling_window=rolling_window,
+                         sample_out_sizes=sample_out_sizes, initial_capital=initial_capital,
+                         transaction_cost=transaction_cost, want_num=want_num, adjust=adjust, client=ds.client)

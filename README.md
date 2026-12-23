@@ -286,6 +286,27 @@ for res in backtest_pool(codes, rolling_window=60, sample_out_sizes=[60]):
 - `setcode` 可传单个市场代码，或 `{"600519": "1", "000001": "0"}` 这类逐只指定。
 - 自定义信号：`backtest_pool(codes, signal_fn=lambda kline: (kline["close"] > kline["close"].rolling(30).mean()).astype(int))`。
 
+### 板块成分股
+
+从通达信板块拉成分股，再直接评分或回测：
+
+```python
+from src.data.pool import backtest_board, score_board, TDXPoolDataSource
+
+# 板块名称或板块代码均可（概念板块 880xxx 可直接取到成分股）
+ds = TDXPoolDataSource()
+cons = ds.get_board_constituents("880766")        # 生物医药概念板块
+print(len(cons), [(c["code"], c["name"]) for c in cons[:3]])
+
+r = score_board("880766")                          # 对整个板块成分股评分
+for s in r.ranked()[:5]:
+    print(s.universe_id, s.score)
+```
+
+- `get_board_constituents` 返回 `[{code, name, market, setcode}]`，`setcode` 已按成分股所属市场（沪/深）解析好。
+- 板块名称解析走 `tdx_lookup_stock`，如「白酒」会解析为 881135；部分行业板块（881xxx）通过该接口不直接返回成分股，可改用对应概念板块代码（880xxx）。
+- `score_board` / `backtest_board` 内部先解析成分股，再复用 `score_pool` / `backtest_pool`。
+
 ## 规划中
 
 - 其余数据源（东方财富等）接入：通达信已封装为 `TDXLocalDataSource`，其他源可参照接入
