@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import BacktestPage from './components/BacktestPage';
+import DecisionSignalsPage from './components/DecisionSignalsPage';
 import StockScreeningPage from './components/StockScreeningPage';
 import './theme.css';
 
@@ -34,6 +35,8 @@ const App = () => {
         return <StockScreeningPage />;
       case 'backtest':
         return <BacktestPage />;
+      case 'signals':
+        return <DecisionSignalsPage />;
       default:
         return <Placeholder name={NAV_ITEMS.find(([id]) => id === active)![1]} />;
     }

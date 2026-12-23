@@ -34,6 +34,15 @@ def _get_tdx_client() -> TDXClient:
     return _tdx_client
 
 
+def _classify_signal(score: float) -> str:
+    """综合分 → 买卖信号"""
+    if score >= 0.7:
+        return "buy"
+    if score >= 0.5:
+        return "hold"
+    return "sell"
+
+
 class DslRequest(BaseModel):
     expression: str
     variables: Optional[List[str]] = None
@@ -81,6 +90,12 @@ class BacktestRunRequest(BaseModel):
     initial_capital: float = 100_000.0
     transaction_cost: float = 0.001
     want_num: int = Field(250, description="每只股票拉取的历史 K 线数量")
+
+
+class DecisionsRequest(BaseModel):
+    board: Optional[str] = Field(None, description="板块名称或代码（与 codes 二选一）")
+    codes: Optional[List[str]] = Field(None, description="股票代码列表（与 board 二选一）")
+    top_n: int = Field(50, description="最多返回的信号数量（按分数降序）")
 
 
 @app.get("/api/health")
@@ -224,3 +239,42 @@ def backtest_run(req: BacktestRunRequest) -> Dict[str, Any]:
         results.append({"code": r.code, "name": name_map.get(r.code, r.code),
                         "ok": r.ok, "error": r.error, "folds": folds})
     return {"total": len(results), "results": results}
+
+
+@app.post("/api/signals/decisions")
+def decisions(req: DecisionsRequest) -> Dict[str, Any]:
+    """决策信号：对板块/代码池评分，按分数分类为买入/持有/卖出"""
+    from src.data.pool import TDXPoolDataSource, score_pool
+    try:
+        if req.board:
+            ds = TDXPoolDataSource()
+            cons = ds.get_board_constituents(req.board)
+            name_map = {c["code"]: c["name"] for c in cons}
+            codes = [c["code"] for c in cons]
+            setcode = {c["code"]: c["setcode"] for c in cons}
+            r = score_pool(codes, setcode=setcode, client=ds.client)
+        elif req.codes:
+            name_map = {c: c for c in req.codes}
+            r = score_pool(req.codes)
+        else:
+            raise HTTPException(400, "需要提供 board 或 codes")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(502, f"决策信号生成失败：{e}") from e
+
+    signals = []
+    for s in r.ranked():
+        if s.score is None:
+            continue
+        signals.append({
+            "code": s.universe_id,
+            "name": name_map.get(s.universe_id, s.universe_id),
+            "signal": _classify_signal(s.score),
+            "score": s.score,
+            "percentile": s.percentile,
+            "market_cap": s.factor_scores.get("market_cap"),
+            "factors": s.factor_scores,
+            "factor_errors": s.factor_errors,
+        })
+    return {"as_of": r.as_of.isoformat(), "total": len(signals), "signals": signals[:req.top_n]}

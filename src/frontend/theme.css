@@ -116,3 +116,11 @@ tr:last-child td { border-bottom: none; }
 .empty {
   padding: 40px 0; text-align: center; color: var(--muted); font-size: 13px;
 }
+
+/* 信号列表 */
+.signal { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--panel2); }
+.signal:last-child { border-bottom: none; }
+.signal .code { font-weight: 600; color: #fff; width: 70px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.signal .name { color: var(--text); flex: 1; }
+.signal .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+

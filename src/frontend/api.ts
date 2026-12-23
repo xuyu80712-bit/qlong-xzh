@@ -83,6 +83,17 @@ export interface BacktestStockResult {
   folds: BacktestFold[];
 }
 
+export interface DecisionSignal {
+  code: string;
+  name: string;
+  signal: 'buy' | 'hold' | 'sell';
+  score: number;
+  percentile: number | null;
+  market_cap?: number | null;
+  factors: Record<string, number>;
+  factor_errors: Record<string, string>;
+}
+
 export const api = {
   parseDsl: (expression: string, variables?: string[]) =>
     post<ParsedDsl>('/dsl/parse', { expression, variables }),
@@ -105,6 +116,8 @@ export const api = {
     transaction_cost?: number;
   }) =>
     post<{ total: number; results: BacktestStockResult[] }>('/backtest/run', body),
+  getDecisions: (body: { board?: string; codes?: string[]; top_n?: number }) =>
+    post<{ as_of: string; total: number; signals: DecisionSignal[] }>('/signals/decisions', body),
   runScoring: (rows: unknown[], universe: string[], asOf: string) =>
     post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, asOf }),
   screenStocks: (body: { query: string; scope: 'market' | 'board'; board?: string; page_size?: number }) =>
