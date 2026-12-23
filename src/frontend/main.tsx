@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import AlertsPage from './components/AlertsPage';
 import BacktestPage from './components/BacktestPage';
+import ChatPage from './components/ChatPage';
+import DataCenterPage from './components/DataCenterPage';
 import DecisionSignalsPage from './components/DecisionSignalsPage';
+import PortfolioPage from './components/PortfolioPage';
+import SettingsPage from './components/SettingsPage';
 import StockScreeningPage from './components/StockScreeningPage';
 import './theme.css';
 
@@ -16,31 +21,20 @@ const NAV_ITEMS: [string, string][] = [
   ['settings', '设置'],
 ];
 
-function Placeholder({ name }: { name: string }) {
-  return (
-    <div>
-      <div className="page-title">{name}</div>
-      <div className="page-desc">该面板尚未实现</div>
-      <div className="card"><div className="empty">敬请期待</div></div>
-    </div>
-  );
-}
+const PAGES: Record<string, React.FC> = {
+  screening: StockScreeningPage,
+  backtest: BacktestPage,
+  signals: DecisionSignalsPage,
+  portfolio: PortfolioPage,
+  data: DataCenterPage,
+  alerts: AlertsPage,
+  chat: ChatPage,
+  settings: SettingsPage,
+};
 
 const App = () => {
   const [active, setActive] = useState('screening');
-
-  const renderPage = () => {
-    switch (active) {
-      case 'screening':
-        return <StockScreeningPage />;
-      case 'backtest':
-        return <BacktestPage />;
-      case 'signals':
-        return <DecisionSignalsPage />;
-      default:
-        return <Placeholder name={NAV_ITEMS.find(([id]) => id === active)![1]} />;
-    }
-  };
+  const Page = PAGES[active] ?? StockScreeningPage;
 
   return (
     <div className="app-shell">
@@ -77,7 +71,7 @@ const App = () => {
           </div>
         </div>
 
-        <div className="content">{renderPage()}</div>
+        <div className="content"><Page /></div>
       </div>
     </div>
   );
