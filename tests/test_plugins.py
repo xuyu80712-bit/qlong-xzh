@@ -157,3 +157,16 @@ def test_notifier_requires_webhook_and_valid_channel():
     with pytest.raises(ValueError):
         NotifierPlugin(channel="slack")      # 未知渠道
     assert NotifierPlugin().configured is False
+
+
+def test_email_notifier_config_and_requires_credentials(monkeypatch):
+    import src.plugins.email_notifier as en
+    n = en.EmailNotifier(smtp_host="smtp.qq.com", smtp_port=465,
+                         username="a@qq.com", password="code", to="a@qq.com")
+    assert n.configured is True
+    assert n.smtp_host == "smtp.qq.com" and n.smtp_port == 465 and n.to == "a@qq.com"
+    monkeypatch.setattr(en, "_load_env", lambda *a, **k: None)   # 屏蔽 .env 读取
+    monkeypatch.delenv("SMTP_USER", raising=False)
+    monkeypatch.delenv("SMTP_PASS", raising=False)
+    with pytest.raises(ValueError):
+        en.EmailNotifier().send("subject", "body")

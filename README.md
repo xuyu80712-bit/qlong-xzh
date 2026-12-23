@@ -209,7 +209,9 @@ npm run dev          # 开发服务器，/api 代理到 http://127.0.0.1:8000
 
 ## 通知
 
-`src/plugins/notifier.py` 支持把消息发到飞书或企业微信的群机器人 webhook：
+两种方式，都放在 `src/plugins/` 下：
+
+**群机器人 webhook（飞书/企业微信）**：
 
 ```python
 from src.plugins.notifier import NotifierPlugin
@@ -218,11 +220,29 @@ notifier = NotifierPlugin(webhook_url="https://open.feishu.cn/...", channel="fei
 notifier.send("回测完成，总收益 +3.2%")
 ```
 
-未配置 `webhook_url` 时 `send()` 会抛出 `ValueError`，不会静默丢弃消息。
+**邮件（默认适配 QQ 邮箱 SMTP）**：
+
+凭据放在项目根目录的 `.env` 文件（已加入 `.gitignore`，不会提交到仓库）：
+
+```ini
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_USER=你的@qq.com
+SMTP_PASS=你的授权码
+SMTP_TO=收件人
+```
+
+```python
+from src.plugins.email_notifier import EmailNotifier
+
+EmailNotifier().send("回测完成", "总收益 +3.2%")
+```
+
+未配置凭据时两种方式都会抛出 `ValueError`，不会静默丢弃消息。
 
 ## 规划中
 
-- 接入通达信本地数据源（`src/plugins/tdx_local.py` 目前取数一律抛出 `NotImplementedError`）
-- 运行时数据接入层：把行情源（东方财富、TDX 等）的输出转成系统要求的输入格式
+- 接入通达信数据源：行情/K线/F10 已通过通达信数据服务验证可用，运行时自动取数还需配置数据服务的 API Key（非邮件授权码）
+- 运行时数据接入层：把行情源（东方财富、通达信等）的输出转成系统要求的输入格式
 - 前端组件与后端联调
 
