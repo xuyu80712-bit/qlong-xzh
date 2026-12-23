@@ -14,7 +14,7 @@
 | 事件总线 / 插件管理器 `src/core/` | 发布订阅；按模块名或文件路径加载插件，自动发现 `src/plugins` 下的插件 | 可用 |
 | 插件 `src/plugins/` | 动量因子、市场阶段检测、惰性因子、多盘快照、通知、TDX 数据源（占位） | 前 5 个可用，TDX 未接入 |
 | HTTP 接口 `src/services/api.py` | 公式解析、回测、评分、插件列表、信号查询 | 可用 |
-| 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 已配置 vite 工程，未编译验证 |
+| 前端组件 `src/frontend/` | 通过 HTTP 接口操作的 React 组件 | 已配置 vite 工程并通过编译 |
 | 通知 `src/plugins/notifier.py` | 飞书/企业微信群机器人 webhook | 可用（需配置 webhook 地址） |
 
 ## 安装与测试
