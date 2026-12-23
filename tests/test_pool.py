@@ -85,10 +85,10 @@ class BoardFakeClient:
         {"code": "000858", "name": "五粮液", "market": 0, "setcode": "0"},
     ]
 
-    def screener_constituents(self, name):
+    def screener_constituents(self, name, page_size=100, max_constituents=None):
         return list(self._CONSTITUENTS)
 
-    def board_constituents(self, code):
+    def board_constituents(self, code, max_constituents=None):
         assert code == "881135"
         return list(self._CONSTITUENTS)
 
@@ -125,3 +125,27 @@ def test_backtest_board(board_fake):
     results = backtest_board("白酒", rolling_window=30, sample_out_sizes=[30], client=board_fake)
     assert [r.code for r in results] == ["600519", "000858"]
     assert all(r.ok and len(r.results) == 1 for r in results)
+
+
+def test_screener_pagination_and_limit():
+    from src.data.tdx_client import TDXClient
+    client = TDXClient.__new__(TDXClient)
+    calls = []
+
+    def fake_call(tool, arguments):
+        calls.append(arguments["pageNo"])
+        page = int(arguments["pageNo"])
+        codes = ["600001", "600002", "600003", "600004", "600005"]
+        batch = codes[(page - 1) * 2:(page - 1) * 2 + 2]
+        return {"data": [{"market": "1", "sec_code": c, "sec_name": c} for c in batch],
+                "meta": {"total": len(codes)}}
+
+    client.call = fake_call
+    out = client.screener_constituents("测试", page_size=2)
+    assert [c["code"] for c in out] == ["600001", "600002", "600003", "600004", "600005"]
+    assert calls == ["1", "2", "3"]
+
+    calls.clear()
+    out2 = client.screener_constituents("测试", page_size=2, max_constituents=3)
+    assert [c["code"] for c in out2] == ["600001", "600002", "600003"]
+    assert calls == ["1", "2"]        # 取到 3 只即停，不再翻第 3 页

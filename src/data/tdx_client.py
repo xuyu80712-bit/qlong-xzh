@@ -188,7 +188,7 @@ class TDXClient:
     BOARD_ENTRY = "TdxSharePCCW.skef10_bk_cpbd_jczl"
     _MARKET_TO_SETCODE = {0: "0", 1: "1", 2: "2"}
 
-    def board_constituents(self, board_code: str) -> List[Dict[str, str]]:
+    def board_constituents(self, board_code: str, max_constituents: Optional[int] = None) -> List[Dict[str, str]]:
         """板块成分股 → [{code, name, market, setcode}]"""
         data = self.call("tdx_api_data", {"entry": self.BOARD_ENTRY, "branch": "002", "code": board_code})
         if not isinstance(data, dict):
@@ -206,7 +206,7 @@ class TDXClient:
                 "market": market,
                 "setcode": self._MARKET_TO_SETCODE.get(market, "1"),
             })
-        return out
+        return out[:max_constituents] if max_constituents else out
 
     def lookup_board(self, name: str) -> Dict[str, str]:
         """板块名称 → {code, name, setcode}（未找到时抛出 ValueError）"""
@@ -218,21 +218,39 @@ class TDXClient:
             raise ValueError(f"没有找到板块 {name!r}，可尝试直接传板块代码（如 881135）")
         return boards[0]
 
-    def screener_constituents(self, board_name: str, page_size: int = 100) -> List[Dict[str, str]]:
-        """按板块名称用选股接口取成分股（行业板块 881xxx 用此方式，board_detail 取不到）→ [{code, name, market, setcode}]"""
-        data = self.call("tdx_screener", {"message": f"{board_name}板块成分股", "pageNo": "1", "pageSize": str(page_size)})
-        if not isinstance(data, dict) or not data.get("data"):
+    def screener_constituents(self, board_name: str, page_size: int = 100,
+                              max_constituents: Optional[int] = None) -> List[Dict[str, str]]:
+        """按板块名称用选股接口取成分股（行业板块 881xxx 用此方式，board_detail 取不到）→ [{code, name, market, setcode}]
+
+        自动翻页直到取完（或达到 max_constituents 上限）。
+        """
+        out: List[Dict[str, str]] = []
+        page = 1
+        while page <= 1000:  # 安全上限，避免意外死循环
+            data = self.call("tdx_screener", {"message": f"{board_name}板块成分股",
+                                              "pageNo": str(page), "pageSize": str(page_size)})
+            if not isinstance(data, dict) or not data.get("data"):
+                break
+            batch = data["data"]
+            if not batch:
+                break
+            total = int(data.get("meta", {}).get("total") or 0)
+            for r in batch:
+                market = int(r.get("market", 0))
+                out.append({
+                    "code": str(r.get("sec_code")),
+                    "name": str(r.get("sec_name", "")).replace(" ", ""),
+                    "market": market,
+                    "setcode": self._MARKET_TO_SETCODE.get(market, "1"),
+                })
+            if total and len(out) >= total:
+                break
+            if max_constituents and len(out) >= max_constituents:
+                break
+            page += 1
+        if not out:
             raise ValueError(f"板块 {board_name!r} 没有筛选到成分股")
-        out = []
-        for r in data["data"]:
-            market = int(r.get("market", 0))
-            out.append({
-                "code": str(r.get("sec_code")),
-                "name": str(r.get("sec_name", "")).replace(" ", ""),
-                "market": market,
-                "setcode": self._MARKET_TO_SETCODE.get(market, "1"),
-            })
-        return out
+        return out[:max_constituents] if max_constituents else out
 
 
 def get_client() -> TDXClient:

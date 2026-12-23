@@ -50,15 +50,17 @@ class TDXPoolDataSource:
         return self.client.quotes(code, setcode=self._setcode_for(code, setcode))
 
     # ------------------------------------------------------------ 板块成分股
-    def get_board_constituents(self, board: str) -> List[Dict[str, str]]:
+    def get_board_constituents(self, board: str, max_constituents: Optional[int] = None,
+                               page_size: int = 100) -> List[Dict[str, str]]:
         """板块名称或板块代码 → 成分股列表 [{code, name, market, setcode}]
 
         - 板块代码（纯数字，如 880766）走 board_detail 接口（概念板块精确）
-        - 板块名称（如"白酒"）走选股接口，行业板块（881xxx）也能取到
+        - 板块名称（如"白酒"）走选股接口，行业板块（881xxx）也能取到，自动翻页
+        - max_constituents 限制返回数量
         """
         if board.isdigit():
-            return self.client.board_constituents(board)
-        return self.client.screener_constituents(board)
+            return self.client.board_constituents(board, max_constituents=max_constituents)
+        return self.client.screener_constituents(board, page_size=page_size, max_constituents=max_constituents)
 
     # ------------------------------------------------------------ 转格式
     def build_scoring_frame(self, codes: List[str], setcode: SetcodeSpec = "1",
@@ -141,10 +143,11 @@ def backtest_pool(codes: List[str], setcode: SetcodeSpec = "1", signal_fn: Calla
 
 # ---------------------------------------------------------------- 板块入口
 def score_board(board: str, as_of: Optional[datetime] = None, want_num: int = 60, adjust: str = "1",
-                engine: Optional[ScoringEngine] = None, client: Optional[TDXClient] = None) -> PoolScoringResult:
+                max_constituents: Optional[int] = None, engine: Optional[ScoringEngine] = None,
+                client: Optional[TDXClient] = None) -> PoolScoringResult:
     """对某个通达信板块的成分股批量评分。board 可传板块名称（如"白酒"）或板块代码（如 881135）"""
     ds = TDXPoolDataSource(client)
-    cons = ds.get_board_constituents(board)
+    cons = ds.get_board_constituents(board, max_constituents=max_constituents)
     codes = [c["code"] for c in cons]
     setcode = {c["code"]: c["setcode"] for c in cons}
     return score_pool(codes, setcode=setcode, as_of=as_of, want_num=want_num, adjust=adjust,
@@ -154,10 +157,11 @@ def score_board(board: str, as_of: Optional[datetime] = None, want_num: int = 60
 def backtest_board(board: str, signal_fn: Callable[[pd.DataFrame], pd.Series] = default_ma_signal,
                    rolling_window: int = 60, sample_out_sizes: List[int] = (60,),
                    initial_capital: float = 100_000.0, transaction_cost: float = 0.001,
-                   want_num: int = 250, adjust: str = "1", client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
+                   want_num: int = 250, adjust: str = "1", max_constituents: Optional[int] = None,
+                   client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
     """对某个通达信板块的成分股批量回测。board 可传板块名称或板块代码"""
     ds = TDXPoolDataSource(client)
-    cons = ds.get_board_constituents(board)
+    cons = ds.get_board_constituents(board, max_constituents=max_constituents)
     codes = [c["code"] for c in cons]
     setcode = {c["code"]: c["setcode"] for c in cons}
     return backtest_pool(codes, setcode=setcode, signal_fn=signal_fn, rolling_window=rolling_window,
