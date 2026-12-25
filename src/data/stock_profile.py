@@ -572,3 +572,24 @@ def list_stock_profiles() -> List[Dict[str, Any]]:
                         "price": q.get("price"), "change_pct": q.get("change_pct"),
                         "as_of": p.get("as_of"), "generated_at": p.get("generated_at")})
     return out
+
+
+def build_profiles_batch(codes: List[str], limit: Optional[int] = None) -> Dict[str, Any]:
+    """批量建档：逐个调用 build_stock_profile，单只失败不中断，返回统计。
+
+    codes 由调用方提供（如档案建立范围过滤后的代码清单）；limit 限制本次建档数量，
+    便于分批执行、避免一次撞上游配额。
+    """
+    codes = [str(c).strip() for c in codes]
+    if limit:
+        codes = codes[:limit]
+    ok = 0
+    results: List[Dict[str, Any]] = []
+    for code in codes:
+        try:
+            p = build_stock_profile(code)
+            ok += 1
+            results.append({"code": code, "ok": True, "name": p.get("name")})
+        except Exception as e:
+            results.append({"code": code, "ok": False, "error": f"{type(e).__name__}: {e}"})
+    return {"total": len(codes), "ok": ok, "failed": len(codes) - ok, "results": results}

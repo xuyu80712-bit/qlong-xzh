@@ -185,6 +185,7 @@ uvicorn src.services.api:app --port 8002
 | POST | `/api/screening` | 选股：`{"scope": "market", "query": "主力净流入"}` 或 `{"scope": "board", "board": "白酒"}`；默认 `exclude_cold=true` 剔除创业板/科创板/北交所/B股/银行/证券/保险/ST，传 `false` 可关闭；通达信配额耗尽时自动降级妙想并在响应里带 `degraded`/`provider`/`quote_time` |
 | GET | `/api/screening/smart` | 按大盘情绪自动选股（`?top_n=3&price_min=4&price_max=15`）：主线资金跟随 + 不追高，返回策略档位与主力净额排序结果 |
 | GET | `/api/screening/tech` | 8 条件技术形态选股（`?top_n=3&price_min=4&price_max=15`）：涨幅 2–5%、流通市值 50–200 亿、换手 4–10%、量比>1、成交量>1、量价齐升、均线多头排列、强于大盘、分时主力流入；前 5 项+主力流入为硬门槛，形态项按命中数+主力净额排序 |
+| GET | `/api/screening/endday` | 尾盘选股（`?top_n=5&price_min=4&price_max=15`）：14:30~14:55 全市场，涨幅 2~5% + 量比>1.5 + 换手 3~15% + 站上 5/10 日均线（均线多头近似）+ 收阳（隐含）+ 排除科创/创业/ST/银行/证券/保险；收盘位置 (C-L)/(H-L)>0.8 因选股器无字段需人工复核 |
 | GET | `/api/market/review` | 大盘复盘（默认最新交易日，可加 `?date=YYYY-MM-DD`） |
 | GET | `/api/market/reviews` | 大盘复盘历史列表 |
 | POST | `/api/market/review/sync` | 从 Daily Stock Analysis 复盘库同步最新复盘 |
@@ -192,11 +193,12 @@ uvicorn src.services.api:app --port 8002
 | GET | `/api/stock-news/history` | 个股利好报告历史列表 |
 | POST | `/api/stock-news/sync` | `{"run_extractor": false}` 同步报告；`true` 先调用提取器无界面抓取一次 |
 | GET | `/api/stock-profiles` | 已建档个股列表（本地 `var/stock_profiles/`） |
+| POST | `/api/stock-profiles/build` | 批量建档：`{"codes": [...]}` 传代码清单，或 `{"fetch": true}` 按档案建立范围（4~15元、流通市值<250亿、剔除ST/低价值板块）取候选建档 |
 | GET | `/api/stock-profile/{code}` | 建立或读取个股档案（`?cached=true` 只读本地缓存）：行情/估值/财务/技术/利好事件，标注来源与时点 |
 | GET | `/api/stock-profile/{code}/history` | 个股历史档案：从 `data/legacy/` 只读查询资金画像、股性快照与涨停事件 |
 | GET | `/api/daily-picks` | 每日选股归档：返回按交易日倒序的日期列表与最新一日入选股票 |
 | GET | `/api/daily-picks/{date}` | 按指定交易日读取每日选股归档（`YYYY-MM-DD`） |
-| POST | `/api/daily-picks/generate` | 执行当日选股（大盘情绪 + 8 条件技术形态）并落盘到 `var/daily_picks/`，供 UI 展示 |
+| POST | `/api/daily-picks/generate` | 执行当日选股（大盘情绪 + 8 条件技术形态 + 尾盘选股）并落盘到 `var/daily_picks/`，供 UI 展示 |
 | GET | `/api/watchlist` | 关注池清单 + 快照列表 + 最新跟踪快照（板块聚合 / 异动 / 利好命中） |
 | GET | `/api/watchlist/snapshot` | 最新跟踪快照；`GET /api/watchlist/snapshot/{date}` 按交易日读取 |
 | POST | `/api/watchlist/import` | 从 CSV 重新导入关注池（可选 `{"csv_path": "绝对路径.csv"}`，源文件只读） |

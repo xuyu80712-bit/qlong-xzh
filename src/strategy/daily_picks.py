@@ -1,9 +1,9 @@
-"""每日选股归档：把当日按大盘情绪与 8 条件技术形态选出的股票落盘并供 UI 展示。
+"""每日选股归档：把当日按大盘情绪、8 条件技术形态与尾盘选股选出的股票落盘并供 UI 展示。
 
 落盘位置：var/daily_picks/<YYYY-MM-DD>.json（gitignored）。
 口径：
-- 选股来源为大盘情绪智能选股（emotion_picker）与 8 条件技术形态选股（tech_picker）；
-- 同一代码在两种方法同时命中时合并方法标签，去重保留更完整字段；
+- 选股来源为大盘情绪智能选股（emotion_picker）、8 条件技术形态选股（tech_picker）与尾盘选股（endday_picker）；
+- 同一代码在多种方法同时命中时合并方法标签，去重保留更完整字段；
 - 主力净额原始单位为元，展示字段统一折算为万元并显式标注；
 - 所有记录保留 as_of、来源、价格区间、冷门排除与免责声明，不编造数据。
 """
@@ -44,11 +44,15 @@ def _pick_reason(method: str, r: Dict[str, Any], context: Dict[str, Any]) -> str
         score = context.get("market_score")
         score_txt = f"{score} 分" if score is not None else "—"
         return f"{label}（{score_txt}）· {theme}资金跟随 · {inflow_txt}"
+    if method == "endday":
+        summary = r.get("matched_summary") or "尾盘选股"
+        return f"尾盘选股 {summary}"
     summary = r.get("matched_summary") or "8 条件技术形态"
     return f"8 条件技术形态 {summary} · {inflow_txt}"
 
 
-def _merge_picks(smart: Dict[str, Any], tech: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _merge_picks(smart: Dict[str, Any], tech: Dict[str, Any],
+                 endday: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     merged: Dict[str, Dict[str, Any]] = {}
 
     def add(method: str, r: Dict[str, Any], context: Dict[str, Any]) -> None:
@@ -85,13 +89,16 @@ def _merge_picks(smart: Dict[str, Any], tech: Dict[str, Any]) -> List[Dict[str, 
         add("smart", r, smart)
     for r in tech.get("results") or []:
         add("tech", r, tech)
+    for r in (endday or {}).get("results") or []:
+        add("endday", r, endday or {})
     return list(merged.values())
 
 
 def save_daily_picks(date: str, smart: Dict[str, Any], tech: Dict[str, Any],
+                     endday: Optional[Dict[str, Any]] = None,
                      top_n: int = 3, price_min: float = 4.0,
                      price_max: float = 15.0) -> Dict[str, Any]:
-    """把当日两种选股结果合并落盘；同日重复生成直接覆盖。"""
+    """把当日多种选股结果合并落盘；同日重复生成直接覆盖。"""
     if not _DATE_RE.match(str(date)):
         raise ValueError("日期格式须为 YYYY-MM-DD")
     payload = {
@@ -124,11 +131,21 @@ def save_daily_picks(date: str, smart: Dict[str, Any], tech: Dict[str, Any],
                 "strict_all_match_total": tech.get("strict_all_match_total"),
                 "notes": tech.get("notes") or [],
             },
+            "endday": {
+                "label": "尾盘选股（14:30）",
+                "count": len((endday or {}).get("results") or []),
+                "hard_match_total": (endday or {}).get("hard_match_total"),
+                "ma_match_total": (endday or {}).get("ma_match_total"),
+                "candidate_total": (endday or {}).get("candidate_total"),
+                "notes": (endday or {}).get("notes") or [],
+                "errors": (endday or {}).get("errors") or [],
+            },
         },
-        "picks": _merge_picks(smart, tech),
+        "picks": _merge_picks(smart, tech, endday),
         "sources": ["通达信 tdx_screener", "本地 var/market_reviews.json",
                     "大盘情绪选股 src/strategy/emotion_picker.py",
-                    "8 条件技术选股 src/strategy/tech_picker.py"],
+                    "8 条件技术选股 src/strategy/tech_picker.py",
+                    "尾盘选股 src/strategy/endday_picker.py"],
         "disclaimer": DISCLAIMER,
     }
     os.makedirs(DAILY_DIR, exist_ok=True)
@@ -172,12 +189,19 @@ def list_daily_picks() -> Dict[str, Any]:
 
 def generate_daily_picks(date: Optional[str] = None, top_n: int = 3,
                          price_min: float = 4.0, price_max: float = 15.0) -> Dict[str, Any]:
-    """执行当日选股并落盘（大盘情绪 + 8 条件技术形态，串行复用上游）。"""
+    """执行当日选股并落盘（大盘情绪 + 8 条件技术形态 + 尾盘选股，串行复用上游）。"""
     from src.strategy.emotion_picker import pick_stocks
     from src.strategy.tech_picker import pick_technical_stocks
+    from src.strategy.endday_picker import pick_endday_stocks
 
     n = max(1, min(int(top_n), 20))
     smart = pick_stocks(top_n=n, price_min=price_min, price_max=price_max)
     tech = pick_technical_stocks(top_n=n, price_min=price_min, price_max=price_max)
+    try:
+        endday = pick_endday_stocks(top_n=n, price_min=price_min, price_max=price_max)
+    except Exception as e:
+        # 尾盘选股为增量方法，失败不阻断整体每日选股
+        endday = {"results": [], "errors": [f"{type(e).__name__}: {e}"],
+                  "notes": [f"尾盘选股失败：{e}"]}
     day = date or smart.get("as_of") or tech.get("as_of") or datetime.now().strftime("%Y-%m-%d")
-    return save_daily_picks(day, smart, tech, top_n=n, price_min=price_min, price_max=price_max)
+    return save_daily_picks(day, smart, tech, endday, top_n=n, price_min=price_min, price_max=price_max)

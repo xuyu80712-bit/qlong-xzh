@@ -133,7 +133,9 @@ def build_batch_query(items: List[Dict[str, str]]) -> str:
 def parse_mx_matrix(payload: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     """解析妙想「数据浏览器」矩阵 → {code: {price, change_pct, amount_yuan, turnover_rate, as_of}}。
 
-    仅取列头为 YYYY-MM-DD(日) 的日线 sheet，忽略「当前的换手率」等分钟级 sheet。
+    兼容两种日线布局，均只取最近一个交易日（列头 YYYY-MM-DD(日)），忽略「当前的换手率」等分钟级 sheet：
+    - 布局 A（多股矩阵）：cols[0] 为日期，cols[1:] 为「名称(代码.SZ)」，items 每行是指标 × 代码。
+    - 布局 B（单股转置）：cols[0] 为「名称(代码.SZ)」，cols[1:] 为日期，items 每行是指标 × 日期。
     """
     out: Dict[str, Dict[str, Any]] = {}
     sheets = (payload.get("data") or []) if isinstance(payload, dict) else []
@@ -143,29 +145,49 @@ def parse_mx_matrix(payload: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         cols = sheet.get("columns") or []
         if not cols:
             continue
-        m = _DATE_COL_RE.match(str(cols[0]))
-        if not m:
+        first = str(cols[0])
+        m = _DATE_COL_RE.match(first)
+        if m:
+            # 布局 A：日期在首列，代码分布在后续列
+            as_of = m.group(1)
+            codes: List[Optional[str]] = []
+            for col in cols[1:]:
+                cm = _CODE_COL_RE.search(str(col))
+                codes.append(cm.group(1) if cm else None)
+            if not any(codes):
+                continue
+            for col, code in zip(cols[1:], codes):
+                if code:
+                    out.setdefault(code, {"as_of": as_of,
+                                          "source_name": _CODE_COL_RE.sub("", str(col)).strip() or None})
+            for item in sheet.get("items") or []:
+                if not item:
+                    continue
+                field = _METRIC_FIELDS.get(str(item[0]).strip())
+                if not field:
+                    continue
+                for idx, code in enumerate(codes, start=1):
+                    if code and idx < len(item):
+                        out[code][field] = parse_number(item[idx])
             continue
-        as_of = m.group(1)
-        codes: List[Optional[str]] = []
-        for col in cols[1:]:
-            cm = _CODE_COL_RE.search(str(col))
-            codes.append(cm.group(1) if cm else None)
-        if not any(codes):
+        # 布局 B：代码在首列，日期分布在后续列（取第一个日期列＝最近交易日）
+        cm = _CODE_COL_RE.search(first)
+        if not cm:
             continue
-        for col, code in zip(cols[1:], codes):
-            if code:
-                out.setdefault(code, {"as_of": as_of,
-                                      "source_name": _CODE_COL_RE.sub("", str(col)).strip() or None})
+        code = cm.group(1)
+        dates = [(_DATE_COL_RE.match(str(c)).group(1) if _DATE_COL_RE.match(str(c)) else None)
+                 for c in cols[1:]]
+        idx = next((i for i, d in enumerate(dates, start=1) if d), None)
+        if idx is None:
+            continue
+        out.setdefault(code, {"as_of": dates[idx - 1],
+                              "source_name": _CODE_COL_RE.sub("", first).strip() or None})
         for item in sheet.get("items") or []:
             if not item:
                 continue
             field = _METRIC_FIELDS.get(str(item[0]).strip())
-            if not field:
-                continue
-            for idx, code in enumerate(codes, start=1):
-                if code and idx < len(item):
-                    out[code][field] = parse_number(item[idx])
+            if field and idx < len(item):
+                out[code][field] = parse_number(item[idx])
     return out
 
 

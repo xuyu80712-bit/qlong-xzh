@@ -410,6 +410,25 @@ def screening_tech(top_n: int = 3, price_min: float = 4.0,
     return out
 
 
+@app.get("/api/screening/endday")
+def screening_endday(top_n: int = 5, price_min: float = 4.0,
+                     price_max: float = 15.0) -> Dict[str, Any]:
+    """尾盘选股（14:30~14:55）：涨幅2~5% + 量比>1.5 + 换手3~15% + 4~15元 + 排除低价值股"""
+    from src.data.screening_filter import EXCLUDE_DESCRIPTION
+    from src.strategy.endday_picker import pick_endday_stocks
+
+    try:
+        out = pick_endday_stocks(top_n=max(1, min(top_n, 20)),
+                                 price_min=price_min, price_max=price_max)
+    except Exception as e:
+        raise HTTPException(502, f"尾盘选股失败：{e}") from e
+    for r in out["results"]:
+        r.update({"score": None, "percentile": None, "market_cap": None})
+    out["exclude_cold"] = True
+    out["exclude_description"] = EXCLUDE_DESCRIPTION
+    return out
+
+
 @app.post("/api/backtest/run")
 def backtest_run(req: BacktestRunRequest) -> Dict[str, Any]:
     """板块/代码池回测：拉 K 线 → 均线信号 → 滚动样本外回测"""
@@ -748,11 +767,30 @@ def sync_stock_news(req: Optional[StockNewsSyncRequest] = None) -> Dict[str, Any
 
 
 # ---------------------------------------------------------------- 个股档案
+class ProfileBuildRequest(BaseModel):
+    codes: Optional[List[str]] = None
+    limit: Optional[int] = None
+    fetch: bool = False
+
+
 @app.get("/api/stock-profiles")
 def get_stock_profiles() -> Dict[str, Any]:
     """返回已建档个股列表（var/stock_profiles）"""
     items = stock_profile.list_stock_profiles()
     return {"count": len(items), "profiles": items}
+
+
+@app.post("/api/stock-profiles/build")
+def build_stock_profiles_batch(req: ProfileBuildRequest) -> Dict[str, Any]:
+    """批量建档：传 codes 清单，或 fetch=true 从选股器按档案建立范围取候选。"""
+    from src.data.profile_universe import fetch_profile_universe_codes
+    if req.fetch:
+        codes = fetch_profile_universe_codes()
+    elif req.codes:
+        codes = req.codes
+    else:
+        raise HTTPException(400, "需要提供 codes 或 fetch=true")
+    return stock_profile.build_profiles_batch(codes, req.limit)
 
 
 @app.get("/api/stock-profile/{code}")
@@ -950,6 +988,9 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
     {"name": "screen_tech", "label": "8 条件技术形态选股", "method": "GET", "path": "/api/screening/tech",
      "description": "按涨幅/市值/换手/量比/成交量/量价齐升/均线多头/强于大盘/主力流入分层选股",
      "arguments": {"top_n": "整数，默认 3", "price_min": "浮点数，默认 4", "price_max": "浮点数，默认 15"}},
+    {"name": "screen_endday", "label": "尾盘选股（14:30）", "method": "GET", "path": "/api/screening/endday",
+     "description": "尾盘 14:30 全市场选股：涨幅2~5% + 量比>1.5 + 换手3~15% + 4~15元 + 排除科创/创业/ST/银行/证券/保险",
+     "arguments": {"top_n": "整数，默认 5", "price_min": "浮点数，默认 4", "price_max": "浮点数，默认 15"}},
     {"name": "market_review", "label": "大盘复盘", "method": "GET", "path": "/api/market/review",
      "description": "取最新或指定交易日的大盘复盘（盘面信号、宽度、主线）",
      "arguments": {"date": "可选，YYYY-MM-DD"}},
@@ -963,6 +1004,9 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
      "path": "/api/stock-profile/{code}/history",
      "description": "读取迁移自 qilong-next 的历史资金画像、股性快照与涨停事件",
      "arguments": {"code": "6 位股票代码"}},
+    {"name": "build_stock_profiles", "label": "批量建档", "method": "POST", "path": "/api/stock-profiles/build",
+     "description": "按档案建立范围批量建档：codes 传代码清单，或 fetch=true 从选股器按 4~15元/流通市值<250亿/剔除ST与低价值板块 取候选",
+     "arguments": {"codes": "6 位代码列表", "limit": "本次建档数量上限", "fetch": "布尔值，true 时按范围自动取候选"}},
     {"name": "daily_picks", "label": "每日选股", "method": "GET", "path": "/api/daily-picks",
      "description": "读取每日选股归档（大盘情绪 + 8 条件技术形态）",
      "arguments": {"date": "可选，YYYY-MM-DD；不传返回最新一日"}},
@@ -1007,6 +1051,9 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
         if req.name == "screen_tech":
             return screening_tech(**{k: v for k, v in args.items()
                                      if k in ("top_n", "price_min", "price_max")})
+        if req.name == "screen_endday":
+            return screening_endday(**{k: v for k, v in args.items()
+                                       if k in ("top_n", "price_min", "price_max")})
         if req.name == "market_review":
             return get_market_review(date=args.get("date"))
         if req.name == "stock_news":
@@ -1024,6 +1071,9 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
             if not code:
                 raise HTTPException(400, "缺少参数 code")
             return get_stock_profile_history(code)
+        if req.name == "build_stock_profiles":
+            return build_stock_profiles_batch(ProfileBuildRequest(
+                **{k: v for k, v in args.items() if k in ("codes", "limit", "fetch")}))
         if req.name == "watchlist":
             date = args.get("date")
             return get_watchlist_snapshot_by_date(str(date)) if date else get_watchlist()

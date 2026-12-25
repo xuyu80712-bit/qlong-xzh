@@ -17,6 +17,7 @@ data/legacy/*.db
 个股利好提取V1.3/*.exe
 # 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
 .openclaw/
+.workbuddy/
 AGENTS.md
 HEARTBEAT.md
 IDENTITY.md

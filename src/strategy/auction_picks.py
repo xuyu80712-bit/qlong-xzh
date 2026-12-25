@@ -602,9 +602,10 @@ def _write_handover(r: Dict[str, Any], output_name: Optional[str] = None) -> Pat
 def run_track() -> Dict[str, Any]:
     now = datetime.now()
     d = now.strftime("%Y-%m-%d")
-    p = PICK_DIR / f"{d}_first_board.json"
+    # 主采样池取 27 只对照口径结果（覆盖首板池全部标的）；无对照结果时才用正式口径结果。
+    p = PICK_DIR / f"{d}.json"
     if not p.exists():
-        p = PICK_DIR / f"{d}.json"
+        p = PICK_DIR / f"{d}_first_board.json"
     if not p.exists():
         raise SystemExit(f"缺少当日竞价结果：{p}，请先运行 --mode auction")
     r = json.loads(p.read_text(encoding="utf-8"))
@@ -744,8 +745,9 @@ def _conclusion(plans: Dict[str, Any], universe: Dict[str, Any]) -> Dict[str, An
     else:
         winner = "A" if a > b else "B"
         reason = f"等权组合自竞价价收益 A {a:+.2f}% vs B {b:+.2f}%，差 {abs(a-b):.2f}pct，{winner} 更优"
+    tag = "（收盘最终结论）" if market_phase() == "盘后" else "（盘中当前时点口径，收盘后为最终结论）"
     return {
-        "verdict": f"方案 {winner} 更合适（当前时点口径，收盘后为最终结论）",
+        "verdict": f"方案 {winner} 更合适{tag}",
         "winner": winner, "reason": reason,
         "A": {"avg_ret_pct": a, "win_rate_pct": plans["A"]["win_rate_pct"],
               "excess_pct": plans["A"]["excess_vs_universe_pct"], "max_drawdown_pct": plans["A"]["max_drawdown_pct"]},
@@ -755,17 +757,44 @@ def _conclusion(plans: Dict[str, Any], universe: Dict[str, Any]) -> Dict[str, An
     }
 
 
-def run_evaluate() -> Dict[str, Any]:
-    base = run_track()
+def _cached_summary(d: str) -> Dict[str, Any]:
+    """从既有采样与竞价结果重算摘要（不取数、不新增样本），用于收盘后重出报告。"""
+    history = [json.loads(l) for l in (PICK_DIR / f"{d}_track.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    p = PICK_DIR / f"{d}.json"
+    if not p.exists():
+        p = PICK_DIR / f"{d}_first_board.json"
+    r = json.loads(p.read_text(encoding="utf-8"))
+    _save(PICK_DIR / f"{d}_track.json", _summarize(r, history))
+    fbp = PICK_DIR / f"{d}_first_board.json"
+    if fbp.exists():
+        fbr = json.loads(fbp.read_text(encoding="utf-8"))
+        fb = _summarize(fbr, history)
+        fb["candidate_source"] = fbr.get("candidate_source")
+        _save(PICK_DIR / f"{d}_first_board_track.json", fb)
+    return json.loads((PICK_DIR / f"{d}_track.json").read_text(encoding="utf-8"))
+
+
+def run_evaluate(skip_track: bool = False) -> Dict[str, Any]:
+    base = _cached_summary(datetime.now().strftime("%Y-%m-%d")) if skip_track else run_track()
     d = base["date"]
     fp = PICK_DIR / f"{d}_first_board_track.json"
     formal = fp.exists()
     s = json.loads(fp.read_text(encoding="utf-8")) if formal else base
     c = s["conclusion"]
     label = "昨日首板池（正式口径）" if formal else "关注池 27 只（对照口径）"
+    jp = PICK_DIR / f"{d}_track.jsonl"
+    samples = [json.loads(l) for l in jp.read_text(encoding="utf-8").splitlines() if l.strip()]
+    sources = sorted({x.get("provider") or "未标注" for x in samples})
+    mix = "；盘中采样来源混合：" + "、".join(sources) if len(sources) > 1 else ""
+    ap_path = PICK_DIR / (f"{d}_first_board.json" if formal else f"{d}.json")
+    caveat = ""
+    if ap_path.exists():
+        fb = (json.loads(ap_path.read_text(encoding="utf-8")).get("data_fallback") or {})
+        if fb.get("caveat"):
+            caveat = f"；竞价基准口径：{fb['caveat']}"
     L = [f"# 竞价双方案全天跟踪评估 · {d}", "",
          f"> 更新 {s.get('updated_at')}｜状态 {s.get('market_phase')}｜采样 {s.get('sample_count')} 次｜竞价基准 {s.get('as_of_auction')}",
-         f"> 数据来源：{s.get('provider')}；口径：{label}，以竞价价（开盘价）为等权买入基准，现价/收盘价为估值价", "",
+         f"> 收盘价来源：{s.get('provider')}；口径：{label}，以竞价价为等权买入基准，收盘价为估值价{mix}{caveat}", "",
          "## 一、结论", "",
          f"**{c['verdict']}**（{label}）", "",
          f"- 判据：{c['reason']}", ""]

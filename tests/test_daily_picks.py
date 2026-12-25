@@ -34,6 +34,20 @@ TECH = {
     ],
 }
 
+ENDDAY = {
+    "as_of": "2026-12-24", "rule_name": "尾盘选股（14:30 全市场）",
+    "hard_match_total": 6, "ma_match_total": 3, "candidate_total": 4,
+    "notes": ["尾盘选股说明"],
+    "results": [
+        {"code": "603809", "name": "豪能股份", "price": 10.93, "change": 4.69,
+         "volume_ratio": 1.9, "turnover": 8.74, "float_mv": 8e9,
+         "sector": "汽车零部件", "ma_bull": True, "matched_summary": "6/7（收盘位置需人工复核）"},
+        {"code": "601127", "name": "赛力斯", "price": 12.0, "change": 3.5,
+         "volume_ratio": 2.1, "turnover": 5.0, "float_mv": 9e9,
+         "sector": "汽车", "ma_bull": True, "matched_summary": "6/7（收盘位置需人工复核）"},
+    ],
+}
+
 
 @pytest.fixture
 def daily_dir(monkeypatch, tmp_path):
@@ -55,6 +69,21 @@ def test_save_merge_and_read(daily_dir):
     assert daily_picks.get_daily_picks()["date"] == "2026-12-24"
     assert daily_picks.get_daily_picks("2026-12-24")["picks"] == p["picks"]
     assert daily_picks.get_daily_picks("2026-12-23") is None
+
+
+def test_save_merges_endday_method(daily_dir):
+    p = daily_picks.save_daily_picks("2026-12-24", SMART, TECH, ENDDAY)
+    # 603809 命中三种方法
+    merged = next(x for x in p["picks"] if x["code"] == "603809")
+    assert merged["methods"] == ["smart", "tech", "endday"]
+    assert len(merged["reasons"]) == 3
+    # 尾盘独有的新股票被纳入
+    assert any(x["code"] == "601127" for x in p["picks"])
+    assert len(p["picks"]) == 4
+    # method_summary 含 endday 与来源
+    assert p["method_summary"]["endday"]["count"] == 2
+    assert p["method_summary"]["endday"]["ma_match_total"] == 3
+    assert "尾盘选股" in p["sources"][-1]
 
 
 def test_list_sorted_newest_first(daily_dir):
