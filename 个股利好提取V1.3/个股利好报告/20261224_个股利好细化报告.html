@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026年12月24日 个股利好消息细化报告</title>
+<style>
+:root{--red:#d9251d;--ink:#151a21;--ink2:#5d6775;--line:#e5e9f0;--bg:#eef1f6;--card:#fff;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:14px/1.75 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 18px 56px}
+.hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;
+ background:linear-gradient(135deg,#1b2430,#2a3646);color:#fff;border-radius:14px;
+ padding:20px 22px;box-shadow:0 6px 18px rgba(20,30,45,.18)}
+.hd h1{margin:0 0 10px;font-size:22px;letter-spacing:.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+ border-radius:999px;padding:3px 11px;font-size:12px;color:#dfe6f0}
+.chip b{color:#ffcf4d;font-weight:600}
+.hd-side{text-align:right;font-size:12px;color:#9fb0c6;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+ box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.kpi b{display:block;font-size:26px;line-height:1.2;font-family:Consolas,Menlo,monospace}
+.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.hl b{color:var(--red)}
+.kpi.neg b{color:#a81d16}
+.kpi.neg{border-color:#f4d9d6;background:#fffbfa}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+ padding:16px 18px;margin:14px 0;box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.card h2{margin:0 0 12px;font-size:16px;padding-left:10px;border-left:4px solid var(--red)}
+.hint{font-size:12px;color:var(--ink2);font-weight:400;margin-left:6px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 46px;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-track{background:#f0f3f8;border-radius:6px;height:12px;overflow:hidden}
+.bar-track i{display:block;height:100%;border-radius:6px}
+.bar-num{text-align:right;font-family:Consolas,monospace;color:var(--ink2)}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#kw{flex:1;min-width:240px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+ font-size:13px;outline:none;font-family:inherit}
+#kw:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,37,29,.08)}
+.fstat{font-size:12px;color:var(--ink2)}
+.cat-block{margin-bottom:16px}
+.cat-block h3{font-size:14px;margin:0 0 8px;padding-left:8px;border-left:3px solid var(--red)}
+.cat-block h3 em{font-style:normal;font-size:11px;background:#f0f3f8;color:var(--ink2);
+ border-radius:999px;padding:1px 8px;margin-left:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fcfdff}
+.item:hover{border-color:#f0b4b0;box-shadow:0 3px 10px rgba(217,37,29,.08)}
+.i-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nm{font-weight:700;font-size:14px;color:var(--red)}
+.cd{font-family:Consolas,monospace;font-size:12px;background:#fdecea;color:#a81d16;
+ border-radius:5px;padding:1px 7px}
+.src{font-size:11px;color:#8792a3;margin-left:auto}
+.i-tx{margin:0;font-size:12.5px;color:#3a4453;line-height:1.65}
+.i-ft{font-size:11px;color:#98a3b3;margin-top:6px;font-family:Consolas,monospace}
+.item[data-fold]{cursor:pointer}
+.item[data-fold]:hover{background:#fff9f8}
+.i-full{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:#3a4453;
+ font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.i-more{float:right;color:var(--red);font-size:11px;font-family:inherit}
+.codes{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.cc{font-family:Consolas,monospace;font-size:13px;background:#fdecea;color:#a81d16;
+ border:1px solid #f6cfcb;border-radius:6px;padding:3px 10px}
+.btn{border:none;border-radius:8px;padding:7px 14px;background:var(--red);color:#fff;
+ font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#c11d16}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tbl th{background:#f7f9fc;color:var(--ink2);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:#f7f9fc;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.tag em{font-style:normal;color:var(--red);font-weight:700;margin-left:5px;font-family:Consolas,monospace}
+.lst{margin:6px 0 12px;padding-left:20px}
+.lst li{margin:5px 0;font-size:13px;color:#3a4453}
+.lst li b{color:var(--red)}
+.lst li .cd{margin:0 6px}
+h4{font-size:13px;margin:10px 0 2px}
+h4.t-hard{color:var(--red)}
+h4.t-soft{color:var(--amber)}
+h4.t-rumor{color:#6b7280}
+.warn{border-left:4px solid var(--amber)}
+.empty,.note{font-size:12.5px;color:#98a3b3;margin:0 0 10px}
+.lv{display:inline-block;font-size:11px;font-weight:700;color:#fff;border-radius:5px;
+ padding:1px 7px;letter-spacing:.3px;white-space:nowrap;font-family:Consolas,monospace}
+.tier{font-size:11px;background:#f0f3f8;color:var(--ink2);border:1px solid var(--line);
+ border-radius:999px;padding:1px 8px;white-space:nowrap}
+.negcat{font-size:11px;background:#fdecea;color:#8b0000;border:1px solid #f6cfcb;
+ border-radius:5px;padding:1px 7px;white-space:nowrap}
+.mt{font-size:11px;color:#98a3b3}
+.card.negcard h2{border-left-color:#8b0000}
+.item.neg{background:#fffbfb;border-color:#f4d9d6}
+.item.neg:hover{border-color:#e3a49d;box-shadow:0 3px 10px rgba(139,0,0,.08)}
+.item.neg .nm{color:#a81d16}
+.item.neg .cd{background:#f7eeee;color:#8b0000}
+.codes.neg .cc{background:#f7eeee;color:#8b0000;border-color:#e8cfcc}
+.clh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
+.clh h4{margin:0;font-size:13px;color:var(--ink)}
+.lgd{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.lgd span{font-size:11.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px}
+footer{margin-top:18px;text-align:center;font-size:12px;color:#93a0b0}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}
+ .hd{flex-direction:column;align-items:flex-start}.hd-side{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><div>
+<h1>2026年12月24日 个股利好消息细化报告</h1>
+<div class="meta">
+<span class="chip">数据日期 <b>2026-12-24</b></span>
+<span class="chip">数据窗口 <b>最近 24 小时（滚动窗口，截至 2026-12-24 18:32）</b></span>
+<span class="chip">抓取来源 <b>东方财富、新浪财经、财联社、巨潮公告（失败源：华尔街见闻(URLError)）</b></span>
+<span class="chip">识别范围 <b>本地缓存 5946 只</b></span>
+</div></div>
+<div class="hd-side">手动提取 · v1.3<br>2026-12-24 18:32</div>
+</header>
+<section class="kpis">
+<div class="kpi"><b>306</b><span>窗口内消息</span></div>
+<div class="kpi hl"><b>98</b><span>个股利好</span></div>
+<div class="kpi hl"><b>58</b><span>L5 硬利好</span></div>
+<div class="kpi hl"><b>62</b><span>订单落地</span></div>
+<div class="kpi neg"><b>5</b><span>个股利空</span></div>
+<div class="kpi neg"><b>3</b><span>N3 重大利空</span></div>
+</section>
+<section class="card"><h2>一、跟踪概览<span class="hint">利好 98 条 · 利空 5 条</span></h2>
+<div class="lgd"><span><i style="background:#c81e12"></i>L5 硬利好</span><span><i style="background:#e0561f"></i>L4 准硬利好</span><span><i style="background:#c2410c"></i>L3 强催化</span><span><i style="background:#1d70b8"></i>L2 软利好</span><span><i style="background:#6b7280"></i>L1 传闻预期</span></div>
+<div class="bars">
+<div class="bar-row"><span><span class="lv" style="background:#c81e12">L5 硬利好</span></span><span class="bar-track"><i style="width:100%;background:#c81e12"></i></span><span class="bar-num">58</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#e0561f">L4 准硬利好</span></span><span class="bar-track"><i style="width:5%;background:#e0561f"></i></span><span class="bar-num">3</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#c2410c">L3 强催化</span></span><span class="bar-track"><i style="width:36%;background:#c2410c"></i></span><span class="bar-num">21</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#1d70b8">L2 软利好</span></span><span class="bar-track"><i style="width:12%;background:#1d70b8"></i></span><span class="bar-num">7</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#6b7280">L1 传闻预期</span></span><span class="bar-track"><i style="width:15%;background:#6b7280"></i></span><span class="bar-num">9</span></div>
+</div>
+<div class="tags"><span class="tag">订单落地<em>62</em></span><span class="tag">概念发酵<em>36</em></span></div>
+<h4>利好事件类别分布</h4><div class="bars">
+<div class="bar-row"><span>增持/回购/分红</span><span class="bar-track"><i style="width:100%;background:#e0561f"></i></span><span class="bar-num">48</span></div>
+<div class="bar-row"><span>订单/合同</span><span class="bar-track"><i style="width:47%;background:#d9251d"></i></span><span class="bar-num">23</span></div>
+<div class="bar-row"><span>扩产/投资</span><span class="bar-track"><i style="width:25%;background:#c2410c"></i></span><span class="bar-num">12</span></div>
+<div class="bar-row"><span>预期催化/传闻</span><span class="bar-track"><i style="width:18%;background:#6b7280"></i></span><span class="bar-num">9</span></div>
+<div class="bar-row"><span>技术/产品突破</span><span class="bar-track"><i style="width:8%;background:#b45309"></i></span><span class="bar-num">4</span></div>
+<div class="bar-row"><span>经营改善</span><span class="bar-track"><i style="width:4%;background:#1d4ed8"></i></span><span class="bar-num">2</span></div>
+</div>
+<h4>利空事件类别分布</h4><div class="bars">
+<div class="bar-row"><span>处罚/监管措施</span><span class="bar-track"><i style="width:100%;background:#c0392b"></i></span><span class="bar-num">3</span></div>
+<div class="bar-row"><span>冻结/司法/担保</span><span class="bar-track"><i style="width:33%;background:#8b0000"></i></span><span class="bar-num">1</span></div>
+<div class="bar-row"><span>风险警示/ST/*ST</span><span class="bar-track"><i style="width:33%;background:#8b0000"></i></span><span class="bar-num">1</span></div>
+</div>
+</section>
+<section class="card"><h2>二、个股利好明细<span class="hint">共 98 条</span></h2>
+<div class="toolbar"><input id="kw" type="search" oninput="applyFilter()" placeholder="过滤：股票名称 / 代码 / L5 / N3 / 关键词（同时作用于利好与利空）"><span id="fstat" class="fstat"></span></div>
+<div class="cat-block"><h3 style="border-color:#d9251d">订单/合同<em>23</em></h3><div class="items">
+<article class="item" data-kw="宁波建工 601789 宁波建工(601789)：关于全资子公司中标g527石浦至长街段（岳井洋大桥及接线）宁海段土建施工的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宁波建工</span><span class="cd">601789</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">宁波建工(601789)：关于全资子公司中标G527石浦至长街段（岳井洋大桥及接线）宁海段土建施工的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="成都先导 688222 成都先导(688222)：药物开发股份有限公司关于签署日常经营合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">成都先导</span><span class="cd">688222</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">成都先导(688222)：药物开发股份有限公司关于签署日常经营合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="中油工程 600339 中油工程(600339)：关于2026年11月份新签合同额情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中油工程</span><span class="cd">600339</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中油工程(600339)：关于2026年11月份新签合同额情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="华秦科技 688281 华秦科技(688281)：关于自愿披露公司签订日常经营销售合同及合同进展的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">华秦科技</span><span class="cd">688281</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华秦科技(688281)：关于自愿披露公司签订日常经营销售合同及合同进展的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="精智达 688627 精智达(688627)：关于开立募集资金专项账户并签订募集资金专户存储四方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">精智达</span><span class="cd">688627</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">精智达(688627)：关于开立募集资金专项账户并签订募集资金专户存储四方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="富淼科技 688350 富淼科技(688350)：江苏富淼科技股份有限公司关于变更保荐机构后重新签订募集资金专户存储三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">富淼科技</span><span class="cd">688350</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">富淼科技(688350)：江苏富淼科技股份有限公司关于变更保荐机构后重新签订募集资金专户存储三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="北摩高科 002985 北摩高科(002985)：关于开立募集资金专户并签订募集资金三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">北摩高科</span><span class="cd">002985</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">北摩高科(002985)：关于开立募集资金专户并签订募集资金三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="深南电路 002916 深南电路(002916)：关于开立募集资金专户并签订四方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">深南电路</span><span class="cd">002916</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">深南电路(002916)：关于开立募集资金专户并签订四方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="挖金客 301380 挖金客(301380)：关于签订《片单合作协议》的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">挖金客</span><span class="cd">301380</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">挖金客(301380)：关于签订《片单合作协议》的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 07:42:09</div>
+</article>
+<article class="item" data-kw="江龙船艇 300589 江龙船艇(300589)：关于重大销售合同的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">江龙船艇</span><span class="cd">300589</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">江龙船艇(300589)：关于重大销售合同的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 15:50:10</div>
+</article>
+<article class="item" data-kw="恩威医药 301331 恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.sz)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">恩威医药</span><span class="cd">301331</span><span class="src">东方财富</span></div>
+<p class="i-tx">恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.SZ)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2…</p>
+<div class="i-full" hidden>恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.SZ)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2026年度财务状况和经营成果不构成重大影响。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:28:44<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="九州通 600998 恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.sz)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">九州通</span><span class="cd">600998</span><span class="src">东方财富</span></div>
+<p class="i-tx">恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.SZ)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2…</p>
+<div class="i-full" hidden>恩威医药：与九州通签署战略合作协议 【恩威医药：与九州通签署战略合作协议】恩威医药(301331.SZ)公告称，公司与九州通医药集团股份有限公司签署战略合作协议，九州通作为公司化积口服液所有品规、洁尔阴洗液部分品规的总配送商，协议执行时间为2027年1月1日至12月31日。本次协议为框架性约定，不涉及具体金额，对公司2026年度财务状况和经营成果不构成重大影响。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:28:44<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="普源精电 688337 普源精电：签订约4874万元spq数字化阵列测控系统合同 【普源精电：签订约4874万元spq数字化阵列测控系统合同】普源精电(688337.sh)公告称，公司通过代理商以公开招投标形式与q客户签署spq数字化阵列测控系统解决方案类合同，合计金额约4874.40万元(含税)。 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">普源精电</span><span class="cd">688337</span><span class="src">东方财富</span></div>
+<p class="i-tx">普源精电：签订约4874万元SPQ数字化阵列测控系统合同 【普源精电：签订约4874万元SPQ数字化阵列测控系统合同】普源精电(688337.SH)公告称，公司通过代理商以公开招投标形式与Q客户签署SPQ数字化阵列测控系统解决方案类合同，合计金额约4874.40万元(含税)。</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:40:39</div>
+</article>
+<article class="item" data-kw="超图软件 300036 超图软件(300036)：关于收到中标通知书的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">超图软件</span><span class="cd">300036</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">超图软件(300036)：关于收到中标通知书的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:08:09</div>
+</article>
+<article class="item" data-kw="陕建股份 600248 陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目 【陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目】陕建股份(600248.sh)公告称，公司及下属子公司中标5亿元以上施工项目，全资子公司北京石油化工工程有限公司中标新疆天合能化新材料有限公司智能生态光伏耦合绿色特种树脂低碳转型升级示范工程(一期)乙醇板块三标 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">陕建股份</span><span class="cd">600248</span><span class="src">东方财富</span></div>
+<p class="i-tx">陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目 【陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目】陕建股份(600248.SH)公告称，公司及下属子公司中标5亿元以上施工项目，全资子公司北京石油化工工程有限公司中标新疆天合能化新材料有限公司智能生态光伏耦合绿色特种树脂低碳转型升级示范工程(一期)乙醇板块三标…</p>
+<div class="i-full" hidden>陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目 【陕建股份：中标12.94亿元光伏耦合绿色特种树脂项目】陕建股份(600248.SH)公告称，公司及下属子公司中标5亿元以上施工项目，全资子公司北京石油化工工程有限公司中标新疆天合能化新材料有限公司智能生态光伏耦合绿色特种树脂低碳转型升级示范工程(一期)乙醇板块三标段乙醇装置及配套公辅EPC总承包，中标金额12.94亿元。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:32:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="珠海港 000507 【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港公告称，公司下属控股子公司珠海港昇新能源股份有限公司拟收购安徽新广茂能源投资有限公司持有的宿州德仁风力发电有限公司100%股权，股权转让价格为1.71亿元，资金来源为珠海港昇自有资金及并购融资，目前相关协议尚未签署。本次交易不构成关联交易及重大资产重组，无需公司股 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">珠海港</span><span class="cd">000507</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港公告称，公司下属控股子公司珠海港昇新能源股份有限公司拟收购安徽新广茂能源投资有限公司持有的宿州德仁风力发电有限公司100%股权，股权转让价格为1.71亿元，资金来源为珠海港昇自有资金及并购融资，目前相关协议尚未签署。本次交易不构成关联交易及重大资产重组，无需公司股…</p>
+<div class="i-full" hidden>【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港公告称，公司下属控股子公司珠海港昇新能源股份有限公司拟收购安徽新广茂能源投资有限公司持有的宿州德仁风力发电有限公司100%股权，股权转让价格为1.71亿元，资金来源为珠海港昇自有资金及并购融资，目前相关协议尚未签署。本次交易不构成关联交易及重大资产重组，无需公司股东会批准。宿州德仁持有装机容量48MW的夹沟风电场，2025年实现营业收入6958.32万元、净利润2622.45万元。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:34:22<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="智慧农业 000816 【智慧农业：控股股东等十二家公司与复星滨湖基金完成新重整投资协议签署】智慧农业公告，因实质合并重整主体范围变更，公司间接控股股东东银控股、控股股东江动集团等十四家公司及管理人与复星滨湖基金签署的原重整投资协议作废。2026年12月23日，东银控股、江动集团等十二家公司及管理人与复星滨湖基金完成新重整投资协议签署。重整主 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">智慧农业</span><span class="cd">000816</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【智慧农业：控股股东等十二家公司与复星滨湖基金完成新重整投资协议签署】智慧农业公告，因实质合并重整主体范围变更，公司间接控股股东东银控股、控股股东江动集团等十四家公司及管理人与复星滨湖基金签署的原重整投资协议作废。2026年12月23日，东银控股、江动集团等十二家公司及管理人与复星滨湖基金完成新重整投资协议签署。重整主…</p>
+<div class="i-full" hidden>【智慧农业：控股股东等十二家公司与复星滨湖基金完成新重整投资协议签署】智慧农业公告，因实质合并重整主体范围变更，公司间接控股股东东银控股、控股股东江动集团等十四家公司及管理人与复星滨湖基金签署的原重整投资协议作废。2026年12月23日，东银控股、江动集团等十二家公司及管理人与复星滨湖基金完成新重整投资协议签署。重整主体以公司1.88亿股股票（占公司股比13%）作为引战资产，其中1.32亿股股票（占公司股比9.1%）由重整投资主体直接收购，剩余56433518股股票（占公司股比3.9%）由六个抵债合伙企业分散持股。若协议执行完毕，可能导致公司控制权和控股股东发生变更。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:40:33<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="润本股份 603193 【润本股份：拟变更募投项目并使用超募资金共计1.21亿元】润本股份公告，公司第二届董事会第十五次会议审议通过多项议案。公司拟将原“信息系统升级建设项目”变更为“润本智能智造未来工厂项目”，使用原项目募集资金9109.4万元及剩余超募资金3003.47万元，共计预计1.21亿元。会议还审议通过董事会换届选举提名、续聘广东 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">润本股份</span><span class="cd">603193</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【润本股份：拟变更募投项目并使用超募资金共计1.21亿元】润本股份公告，公司第二届董事会第十五次会议审议通过多项议案。公司拟将原“信息系统升级建设项目”变更为“润本智能智造未来工厂项目”，使用原项目募集资金9109.4万元及剩余超募资金3003.47万元，共计预计1.21亿元。会议还审议通过董事会换届选举提名、续聘广东…</p>
+<div class="i-full" hidden>【润本股份：拟变更募投项目并使用超募资金共计1.21亿元】润本股份公告，公司第二届董事会第十五次会议审议通过多项议案。公司拟将原“信息系统升级建设项目”变更为“润本智能智造未来工厂项目”，使用原项目募集资金9109.4万元及剩余超募资金3003.47万元，共计预计1.21亿元。会议还审议通过董事会换届选举提名、续聘广东司农会计师事务所为2026年度审计机构（财务报表审计费用90万元、内部控制审计费用30万元）、未来三年（2027年-2029年）股东分红回报规划、子公司与实控人签订租赁合同（租金单价比2026年度下调50.00%）等议案，并同意于2027年1月11日召开2027年第一次临时股东会。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:07:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="卓易信息 688258 【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">卓易信息</span><span class="cd">688258</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21…</p>
+<div class="i-full" hidden>【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21日召开董事会审议通过2026年第二期回购股份方案，拟以不低于1亿元且不超过1.5亿元的自有资金或自筹资金，以集中竞价交易方式回购公司股份，回购价格不超过107元/股，回购期限自董事会审议通过之日起不超过3个月。本次收到贷款承诺函可为回购股份提供融资支持，具体贷款事宜以双方最终签订的贷款合同为准；该承诺函不代表公司对回购金额的承诺，具体回购金额及股份数量以公司披露的回购实施结果为准。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:09:33<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="民生银行 600016 【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">民生银行</span><span class="cd">600016</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21…</p>
+<div class="i-full" hidden>【卓易信息：取得民生银行无锡分行不超过1.35亿元股票回购专项贷款承诺函】卓易信息公告，近日公司取得中国民生银行股份有限公司无锡分行出具的《贷款承诺函》，承诺贷款金额不超过人民币1.35亿元，贷款期限3年，承诺函有效期自签发之日起至2027年12月23日，贷款用途为专项用于回购公司股票。此前，公司于2026年12月21日召开董事会审议通过2026年第二期回购股份方案，拟以不低于1亿元且不超过1.5亿元的自有资金或自筹资金，以集中竞价交易方式回购公司股份，回购价格不超过107元/股，回购期限自董事会审议通过之日起不超过3个月。本次收到贷款承诺函可为回购股份提供融资支持，具体贷款事宜以双方最终签订的贷款合同为准；该承诺函不代表公司对回购金额的承诺，具体回购金额及股份数量以公司披露的回购实施结果为准。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:09:33<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恒生电子 600570 恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（haic 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">恒生电子</span><span class="cd">600570</span><span class="src">东方财富</span></div>
+<p class="i-tx">恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（HAIC 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力…</p>
+<div class="i-full" hidden>恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（HAIC 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力在金融核心业务场景中的应用落地。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:17:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="海光信息 688041 恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（haic 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">海光信息</span><span class="cd">688041</span><span class="src">东方财富</span></div>
+<p class="i-tx">恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（HAIC 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力…</p>
+<div class="i-full" hidden>恒生电子与海光信息达成战略合作 将共建联合实验室 【恒生电子与海光信息达成战略合作 将共建联合实验室】近日，在光合组织2026人工智能创新大会（HAIC 2026）期间，恒生电子与海光信息正式签署战略合作协议。双方将共建联合实验室，围绕国产算力平台与金融应用的软硬件适配、性能优化及融合方案打造开展深度合作，推动国产算力在金融核心业务场景中的应用落地。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:17:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="航天彩虹 002389 【航天彩虹：杭州南洋100%股权二次挂牌以1.33亿元成交】航天彩虹公告，公司此前披露拟通过公开挂牌转让方式出售持有的杭州南洋新材料科技有限公司100%股权。首次挂牌价格为1.48亿元，挂牌期满未能征得意向受让方；公司随后进行第二次公开挂牌，将价格调整至评估价格的90%即1.33亿元，征得受让方1家，为杭州戴宏机械有限 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">航天彩虹</span><span class="cd">002389</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【航天彩虹：杭州南洋100%股权二次挂牌以1.33亿元成交】航天彩虹公告，公司此前披露拟通过公开挂牌转让方式出售持有的杭州南洋新材料科技有限公司100%股权。首次挂牌价格为1.48亿元，挂牌期满未能征得意向受让方；公司随后进行第二次公开挂牌，将价格调整至评估价格的90%即1.33亿元，征得受让方1家，为杭州戴宏机械有限…</p>
+<div class="i-full" hidden>【航天彩虹：杭州南洋100%股权二次挂牌以1.33亿元成交】航天彩虹公告，公司此前披露拟通过公开挂牌转让方式出售持有的杭州南洋新材料科技有限公司100%股权。首次挂牌价格为1.48亿元，挂牌期满未能征得意向受让方；公司随后进行第二次公开挂牌，将价格调整至评估价格的90%即1.33亿元，征得受让方1家，为杭州戴宏机械有限公司，成交价格为1.33亿元。截至公告日，公司已与杭州戴宏机械有限公司签署《产权交易合同》，上述交易资产尚未完成转让，后续公司将积极履行价款收取、股权过户、工商变更等手续。本次交易不构成关联交易，亦不构成重大资产重组。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:18:34<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#e0561f">增持/回购/分红<em>48</em></h3><div class="items">
+<article class="item" data-kw="爱得科技 920180 爱得科技(920180)：首次回购股份暨回购进展情况公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">爱得科技</span><span class="cd">920180</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">爱得科技(920180)：首次回购股份暨回购进展情况公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="永泰能源 600157 永泰能源(600157)：集团股份有限公司关于董事长提议回购公司股份的提示性公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">永泰能源</span><span class="cd">600157</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">永泰能源(600157)：集团股份有限公司关于董事长提议回购公司股份的提示性公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="重庆钢铁 601005 重庆钢铁(601005)：关于董事长提议增加回购公司股份额度的提示性公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">重庆钢铁</span><span class="cd">601005</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">重庆钢铁(601005)：关于董事长提议增加回购公司股份额度的提示性公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="山东钢铁 600022 山东钢铁(600022)：股份有限公司关于以集中竞价交易方式回购股份的预案 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">山东钢铁</span><span class="cd">600022</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">山东钢铁(600022)：股份有限公司关于以集中竞价交易方式回购股份的预案</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="金橙子 688291 金橙子(688291)：关于股份回购实施结果暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">金橙子</span><span class="cd">688291</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">金橙子(688291)：关于股份回购实施结果暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="东阳光 600673 东阳光(600673)：关于以集中竞价交易方式回购股份的回购报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">东阳光</span><span class="cd">600673</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">东阳光(600673)：关于以集中竞价交易方式回购股份的回购报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="隆达股份 688231 隆达股份(688231)：2026-068 关于收到公司控股股东、实际控制人、董事长、总经理提议回购公司股份的提示性公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">隆达股份</span><span class="cd">688231</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">隆达股份(688231)：2026-068 关于收到公司控股股东、实际控制人、董事长、总经理提议回购公司股份的提示性公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="同方股份 600100 同方股份(600100)：有限公司关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">同方股份</span><span class="cd">600100</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">同方股份(600100)：有限公司关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="东望时代 600052 东望时代(600052)：浙江东望时代科技股份有限公司关于回购股份注销实施暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">东望时代</span><span class="cd">600052</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">东望时代(600052)：浙江东望时代科技股份有限公司关于回购股份注销实施暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="顾家家居 603816 顾家家居(603816)：关于股权激励限制性股票回购注销实施的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">顾家家居</span><span class="cd">603816</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">顾家家居(603816)：关于股权激励限制性股票回购注销实施的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="柘中股份 002346 柘中股份(002346)：关于控股股东增持股份超过1%的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">柘中股份</span><span class="cd">002346</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">柘中股份(002346)：关于控股股东增持股份超过1%的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="盛航股份 001205 盛航股份(001205)：关于控股股东增持公司股份取得专项贷款承诺函的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">盛航股份</span><span class="cd">001205</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">盛航股份(001205)：关于控股股东增持公司股份取得专项贷款承诺函的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="天海电子 001365 天海电子(001365)：关于部分董事及高级管理人员增持公司股份计划实施完成的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">天海电子</span><span class="cd">001365</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">天海电子(001365)：关于部分董事及高级管理人员增持公司股份计划实施完成的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="北汽蓝谷 600733 北汽蓝谷(600733)：关于控股股东增持股份实施进展的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">北汽蓝谷</span><span class="cd">600733</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">北汽蓝谷(600733)：关于控股股东增持股份实施进展的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="公元股份 002641 公元股份(002641)：关于回购股份注销完成暨控股股东、实际控制人及其一致行动人持股比例被动增加触及1%及5%整数倍的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">公元股份</span><span class="cd">002641</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">公元股份(002641)：关于回购股份注销完成暨控股股东、实际控制人及其一致行动人持股比例被动增加触及1%及5%整数倍的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="德迈仕 301007 德迈仕(301007)：关于增持参股公司股权暨关联交易的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">德迈仕</span><span class="cd">301007</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">德迈仕(301007)：关于增持参股公司股权暨关联交易的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="汇川技术 300124 汇川技术：第一大股东已增持0.05%股份 【汇川技术：第一大股东已增持0.05%股份】汇川技术(300124.sz)公告称，公司第一大股东汇川投资增持计划实施期限过半，截至公告披露日已通过集中竞价方式增持公司股份148.02万股，占总股本0.05%，增持金额约8005.66万元。本次增持后，汇川投资持股比例由17.18 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">汇川技术</span><span class="cd">300124</span><span class="src">东方财富</span></div>
+<p class="i-tx">汇川技术：第一大股东已增持0.05%股份 【汇川技术：第一大股东已增持0.05%股份】汇川技术(300124.SZ)公告称，公司第一大股东汇川投资增持计划实施期限过半，截至公告披露日已通过集中竞价方式增持公司股份148.02万股，占总股本0.05%，增持金额约8005.66万元。本次增持后，汇川投资持股比例由17.18…</p>
+<div class="i-full" hidden>汇川技术：第一大股东已增持0.05%股份 【汇川技术：第一大股东已增持0.05%股份】汇川技术(300124.SZ)公告称，公司第一大股东汇川投资增持计划实施期限过半，截至公告披露日已通过集中竞价方式增持公司股份148.02万股，占总股本0.05%，增持金额约8005.66万元。本次增持后，汇川投资持股比例由17.18%增至17.24%。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:20:30<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="欧陆通 300870 欧陆通(300870)：关于首次回购股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">欧陆通</span><span class="cd">300870</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">欧陆通(300870)：关于首次回购股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:32:09</div>
+</article>
+<article class="item" data-kw="兆易创新 603986 兆易创新：实控人朱一明12月14日至12月24日期间增持456.48万股 累计增持金额约10.11亿元 【兆易创新：实控人朱一明完成增持计划 累计增持金额约10.11亿元】兆易创新(603986.sh)公告称，公司控股股东、实际控制人朱一明于2026年12月14日至12月24日期间，通过集中竞价交易方式累计增持公司股份 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">兆易创新</span><span class="cd">603986</span><span class="src">东方财富</span></div>
+<p class="i-tx">兆易创新：实控人朱一明12月14日至12月24日期间增持456.48万股 累计增持金额约10.11亿元 【兆易创新：实控人朱一明完成增持计划 累计增持金额约10.11亿元】兆易创新(603986.SH)公告称，公司控股股东、实际控制人朱一明于2026年12月14日至12月24日期间，通过集中竞价交易方式累计增持公司股份…</p>
+<div class="i-full" hidden>兆易创新：实控人朱一明12月14日至12月24日期间增持456.48万股 累计增持金额约10.11亿元 【兆易创新：实控人朱一明完成增持计划 累计增持金额约10.11亿元】兆易创新(603986.SH)公告称，公司控股股东、实际控制人朱一明于2026年12月14日至12月24日期间，通过集中竞价交易方式累计增持公司股份456.48万股，占公司总股本的0.65%，累计增持金额约10.11亿元，本次增持计划已实施完毕。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:35:07<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="名家汇 300506 名家汇(300506)：关于回购股份事项前十名股东及前十名无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">名家汇</span><span class="cd">300506</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">名家汇(300506)：关于回购股份事项前十名股东及前十名无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 16:50:08</div>
+</article>
+<article class="item" data-kw="绿通科技 301322 绿通科技(301322)：关于收到公司控股股东、实际控制人、董事长提议回购公司股份的提示性公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">绿通科技</span><span class="cd">301322</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">绿通科技(301322)：关于收到公司控股股东、实际控制人、董事长提议回购公司股份的提示性公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:22:10</div>
+</article>
+<article class="item" data-kw="蠡湖股份 300694 蠡湖股份(300694)：关于取得金融机构股票回购专项贷款承诺函的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">蠡湖股份</span><span class="cd">300694</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">蠡湖股份(300694)：关于取得金融机构股票回购专项贷款承诺函的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:24:09</div>
+</article>
+<article class="item" data-kw="宋城演艺 300144 宋城演艺(300144)：关于部分已授予限制性股票回购注销完成的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宋城演艺</span><span class="cd">300144</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">宋城演艺(300144)：关于部分已授予限制性股票回购注销完成的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:24:10</div>
+</article>
+<article class="item" data-kw="康华生物 300841 康华生物(300841)：回购股份报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">康华生物</span><span class="cd">300841</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">康华生物(300841)：回购股份报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:32:08</div>
+</article>
+<article class="item" data-kw="海亮材料 002203 【海亮材料：完成股份回购 累计耗资5.00亿元】海亮材料公告称，公司股份回购方案已实施完成，回购时间区间为2026年12月2日至2026年12月23日，累计通过集中竞价交易方式回购股份3706.40万股，占公司总股本的1.62%，最高成交价14.09元/股，最低成交价12.63元/股，成交总金额为5.00亿元（不含交易 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">海亮材料</span><span class="cd">002203</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【海亮材料：完成股份回购 累计耗资5.00亿元】海亮材料公告称，公司股份回购方案已实施完成，回购时间区间为2026年12月2日至2026年12月23日，累计通过集中竞价交易方式回购股份3706.40万股，占公司总股本的1.62%，最高成交价14.09元/股，最低成交价12.63元/股，成交总金额为5.00亿元（不含交易…</p>
+<div class="i-full" hidden>【海亮材料：完成股份回购 累计耗资5.00亿元】海亮材料公告称，公司股份回购方案已实施完成，回购时间区间为2026年12月2日至2026年12月23日，累计通过集中竞价交易方式回购股份3706.40万股，占公司总股本的1.62%，最高成交价14.09元/股，最低成交价12.63元/股，成交总金额为5.00亿元（不含交易费用）。本次回购股份拟用于维护公司价值及股东权益，将在披露本公告十二个月后以集中竞价方式出售，三年内完成出售，未售出部分将履行程序予以注销。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:34:31<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="赛恩斯 688480 【赛恩斯：首次回购公司股份33686股，支付157.03万元】赛恩斯公告，公司此前审议通过以集中竞价交易方式回购公司股份，回购资金总额不低于人民币5000万元且不超过人民币1亿元，回购价格不超过75.44元/股，回购股份用于员工持股计划或股权激励。2026年12月24日，公司首次通过上海证券交易所交易系统以集中竞价交易 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">赛恩斯</span><span class="cd">688480</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【赛恩斯：首次回购公司股份33686股，支付157.03万元】赛恩斯公告，公司此前审议通过以集中竞价交易方式回购公司股份，回购资金总额不低于人民币5000万元且不超过人民币1亿元，回购价格不超过75.44元/股，回购股份用于员工持股计划或股权激励。2026年12月24日，公司首次通过上海证券交易所交易系统以集中竞价交易…</p>
+<div class="i-full" hidden>【赛恩斯：首次回购公司股份33686股，支付157.03万元】赛恩斯公告，公司此前审议通过以集中竞价交易方式回购公司股份，回购资金总额不低于人民币5000万元且不超过人民币1亿元，回购价格不超过75.44元/股，回购股份用于员工持股计划或股权激励。2026年12月24日，公司首次通过上海证券交易所交易系统以集中竞价交易方式回购公司股份33686股，占公司总股本9709.61万股的比例为0.0347%，回购成交最高价46.96元/股，最低价44.9元/股，支付资金总额为人民币157.03万元（不含印花税、交易佣金等交易费用）。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:35:18<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="工商银行 601398 【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司a股股票。本次 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">工商银行</span><span class="cd">601398</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司A股股票。本次…</p>
+<div class="i-full" hidden>【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司A股股票。本次取得的专项贷款额度不代表公司对回购金额的承诺，具体回购金额以实际回购情况为准，公司后续将根据市场情况在回购期限内实施回购计划。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:35:47<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="金隅集团 601992 【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司a股股票。本次 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">金隅集团</span><span class="cd">601992</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司A股股票。本次…</p>
+<div class="i-full" hidden>【金隅集团：取得工行北京分行股票回购专项贷款承诺】金隅集团公告称，公司此前审议通过以集中竞价交易方式回购股份的方案，近日取得中国工商银行股份有限公司北京市分行出具的股票回购专项贷款承诺函，承诺为公司本次回购股份提供专项贷款融资支持，贷款额度不超过回购金额上限的90%，贷款期限不超过三年，贷款用途为回购公司A股股票。本次取得的专项贷款额度不代表公司对回购金额的承诺，具体回购金额以实际回购情况为准，公司后续将根据市场情况在回购期限内实施回购计划。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:35:47<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="宏和科技 603256 【宏和科技：完成回购148.34万股，使用资金9999.43万元】宏和科技公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购金额不低于5000万元、不超过1亿元，回购价格不超过165.09元/股。2026年12月23日，公司完成回购，已实际回购公司股份148.34万股，占公司总股本的0 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宏和科技</span><span class="cd">603256</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【宏和科技：完成回购148.34万股，使用资金9999.43万元】宏和科技公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购金额不低于5000万元、不超过1亿元，回购价格不超过165.09元/股。2026年12月23日，公司完成回购，已实际回购公司股份148.34万股，占公司总股本的0…</p>
+<div class="i-full" hidden>【宏和科技：完成回购148.34万股，使用资金9999.43万元】宏和科技公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购金额不低于5000万元、不超过1亿元，回购价格不超过165.09元/股。2026年12月23日，公司完成回购，已实际回购公司股份148.34万股，占公司总股本的0.16%，回购最高价格69.5元/股，回购最低价格65.38元/股，回购均价67.41元/股，使用资金9999.43万元。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:47:51<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="保利发展 600048 【保利发展：拟变更回购股份用途并注销 减少注册资本】保利发展公告称，公司2023年12月至2024年3月累计回购股份1.05亿股，占总股本0.88%，回购总金额10.01亿元，回购均价9.53元/股，原用途为维护公司价值及股东权益。公司拟将该部分回购股份用途变更为注销并减少注册资本，注销完成后公司总股本将由119.70 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">保利发展</span><span class="cd">600048</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【保利发展：拟变更回购股份用途并注销 减少注册资本】保利发展公告称，公司2023年12月至2024年3月累计回购股份1.05亿股，占总股本0.88%，回购总金额10.01亿元，回购均价9.53元/股，原用途为维护公司价值及股东权益。公司拟将该部分回购股份用途变更为注销并减少注册资本，注销完成后公司总股本将由119.70…</p>
+<div class="i-full" hidden>【保利发展：拟变更回购股份用途并注销 减少注册资本】保利发展公告称，公司2023年12月至2024年3月累计回购股份1.05亿股，占总股本0.88%，回购总金额10.01亿元，回购均价9.53元/股，原用途为维护公司价值及股东权益。公司拟将该部分回购股份用途变更为注销并减少注册资本，注销完成后公司总股本将由119.70亿股降至118.65亿股，注册资本相应减少。该事项尚需2026年第四次临时股东会审议，审议通过后将办理工商变更等相关手续。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:52:25<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="善水科技 301190 善水科技(301190)：关于变更部分回购股份用途为注销并减少注册资本暨通知债权人的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">善水科技</span><span class="cd">301190</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">善水科技(301190)：关于变更部分回购股份用途为注销并减少注册资本暨通知债权人的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:04:09</div>
+</article>
+<article class="item" data-kw="华立股份 603038 【华立股份：首次回购公司股份42.13万股，支付468.2万元】华立股份公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购资金总额为5000万元至1亿元，回购价格不超过19.43元/股。2026年12月24日，公司首次回购公司股份42.13万股，占公司总股本的比例约为0.16%，回购成 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">华立股份</span><span class="cd">603038</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【华立股份：首次回购公司股份42.13万股，支付468.2万元】华立股份公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购资金总额为5000万元至1亿元，回购价格不超过19.43元/股。2026年12月24日，公司首次回购公司股份42.13万股，占公司总股本的比例约为0.16%，回购成…</p>
+<div class="i-full" hidden>【华立股份：首次回购公司股份42.13万股，支付468.2万元】华立股份公告，公司此前审议通过以集中竞价交易方式回购公司股份用于员工持股计划或股权激励，回购资金总额为5000万元至1亿元，回购价格不超过19.43元/股。2026年12月24日，公司首次回购公司股份42.13万股，占公司总股本的比例约为0.16%，回购成交的最高价为11.36元/股，最低价为10.9元/股，支付的资金总额为人民币468.2万元（不含交易费用）。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:10:07<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="腾远钴业 301219 腾远钴业(301219)：关于首次回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">腾远钴业</span><span class="cd">301219</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">腾远钴业(301219)：关于首次回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:16:09</div>
+</article>
+<article class="item" data-kw="哈尔斯 002615 【哈尔斯：首次回购公司股份24.24万股，支付132.32万元】哈尔斯公告，公司此前审议通过回购部分社会公众股份方案，拟使用不少于人民币1500万元（含）且不超过人民币3000万元（含）的自有资金或自筹资金，以集中竞价交易方式回购公司股份，用于未来实施股权激励计划或员工持股计划，回购价格不超过人民币8.45元/股（含） l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">哈尔斯</span><span class="cd">002615</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【哈尔斯：首次回购公司股份24.24万股，支付132.32万元】哈尔斯公告，公司此前审议通过回购部分社会公众股份方案，拟使用不少于人民币1500万元（含）且不超过人民币3000万元（含）的自有资金或自筹资金，以集中竞价交易方式回购公司股份，用于未来实施股权激励计划或员工持股计划，回购价格不超过人民币8.45元/股（含）…</p>
+<div class="i-full" hidden>【哈尔斯：首次回购公司股份24.24万股，支付132.32万元】哈尔斯公告，公司此前审议通过回购部分社会公众股份方案，拟使用不少于人民币1500万元（含）且不超过人民币3000万元（含）的自有资金或自筹资金，以集中竞价交易方式回购公司股份，用于未来实施股权激励计划或员工持股计划，回购价格不超过人民币8.45元/股（含）。2026年12月24日，公司首次通过深圳证券交易所以集中竞价交易方式回购公司股份24.24万股，占公司总股本的0.0433%，回购成交最高价为5.47元/股，最低价为5.44元/股，支付的资金总额为人民币132.32万元（不含印花税、交易佣金等交易费用）。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:18:10<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="盛屯矿业 600711 【盛屯矿业：完成回购股份 累计耗资约5.00亿元】盛屯矿业公告称，公司回购股份方案已实施完毕，累计通过集中竞价交易方式回购股份6577.71万股，占公司总股本的2.1283%，回购价格区间为7.02元/股-7.99元/股，累计支付金额4.999476亿元，回购资金为自有资金及银行专项回购贷款。本次回购股份存放于回购专用 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">盛屯矿业</span><span class="cd">600711</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【盛屯矿业：完成回购股份 累计耗资约5.00亿元】盛屯矿业公告称，公司回购股份方案已实施完毕，累计通过集中竞价交易方式回购股份6577.71万股，占公司总股本的2.1283%，回购价格区间为7.02元/股-7.99元/股，累计支付金额4.999476亿元，回购资金为自有资金及银行专项回购贷款。本次回购股份存放于回购专用…</p>
+<div class="i-full" hidden>【盛屯矿业：完成回购股份 累计耗资约5.00亿元】盛屯矿业公告称，公司回购股份方案已实施完毕，累计通过集中竞价交易方式回购股份6577.71万股，占公司总股本的2.1283%，回购价格区间为7.02元/股-7.99元/股，累计支付金额4.999476亿元，回购资金为自有资金及银行专项回购贷款。本次回购股份存放于回购专用证券账户，拟在披露回购实施结果暨股份变动公告12个月后通过集中竞价方式出售，若3年内未实施前述用途，未使用部分将予以注销并减少注册资本。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:18:47<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="顾家家居 603816 顾家家居(603816)：国浩律师（杭州）事务所关于顾家家居股份有限公司2024年限制性股票激励计划部分限制性股票回购注销实施之法律意见书1215 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">顾家家居</span><span class="cd">603816</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">顾家家居(603816)：国浩律师（杭州）事务所关于顾家家居股份有限公司2024年限制性股票激励计划部分限制性股票回购注销实施之法律意见书1215</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="电投绿能 000875 电投绿能(000875)：关于实际控制人及一致行动人增持股份计划实施进展的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">电投绿能</span><span class="cd">000875</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">电投绿能(000875)：关于实际控制人及一致行动人增持股份计划实施进展的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="酒钢宏兴 600307 酒钢宏兴(600307)：关于控股股东增持公司股份计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">酒钢宏兴</span><span class="cd">600307</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">酒钢宏兴(600307)：关于控股股东增持公司股份计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="绿地控股 600606 绿地控股(600606)：关于股东增持股份计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">绿地控股</span><span class="cd">600606</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">绿地控股(600606)：关于股东增持股份计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="供销大集 000564 供销大集(000564)：关于股东增持公司股份计划实施完毕暨增持结果的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">供销大集</span><span class="cd">000564</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">供销大集(000564)：关于股东增持公司股份计划实施完毕暨增持结果的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="北辰实业 601588 北辰实业(601588)：关于控股股东增持公司股份计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">北辰实业</span><span class="cd">601588</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">北辰实业(601588)：关于控股股东增持公司股份计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="北方稀土 600111 北方稀土(600111)：关于控股股东增持公司股份计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">北方稀土</span><span class="cd">600111</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">北方稀土(600111)：关于控股股东增持公司股份计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="生物股份 600201 生物股份(600201)：关于大股东增持股份计划期限届满暨实施结果的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">生物股份</span><span class="cd">600201</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">生物股份(600201)：关于大股东增持股份计划期限届满暨实施结果的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="珠江股份 600684 珠江股份(600684)：关于部分董事、高级管理人员增持计划的实施结果公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">珠江股份</span><span class="cd">600684</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">珠江股份(600684)：关于部分董事、高级管理人员增持计划的实施结果公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="汇川技术 300124 汇川技术(300124)：关于公司第一大股东增持公司股份计划的进展公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">汇川技术</span><span class="cd">300124</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">汇川技术(300124)：关于公司第一大股东增持公司股份计划的进展公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:18:08</div>
+</article>
+<article class="item" data-kw="国科微 300672 国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股 【国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股】国科微12月24日公告，拟以集中竞价交易方式回购公司股份，回购总金额不低于2.5亿元且不超过5亿元。回购价格不超过187元/股。回购股份将用于注销。回购期限为自股东会审议通过最终回购股份 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">国科微</span><span class="cd">300672</span><span class="src">东方财富</span></div>
+<p class="i-tx">国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股 【国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股】国科微12月24日公告，拟以集中竞价交易方式回购公司股份，回购总金额不低于2.5亿元且不超过5亿元。回购价格不超过187元/股。回购股份将用于注销。回购期限为自股东会审议通过最终回购股份…</p>
+<div class="i-full" hidden>国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股 【国科微：拟2.5亿元-5亿元回购公司股份 回购价不超187元/股】国科微12月24日公告，拟以集中竞价交易方式回购公司股份，回购总金额不低于2.5亿元且不超过5亿元。回购价格不超过187元/股。回购股份将用于注销。回购期限为自股东会审议通过最终回购股份方案之日起不超过12个月。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:23:32<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="金风科技 002202 【金风科技：12月24日回购307.69万股a股股份】金风科技公告称，公司于2026年12月24日通过深圳证券交易所回购a股股份3,076,900股，占事件前已发行股份（不含库存股）的0.09%，每股最高回购价13元，每股最低回购价12.89元，回购总金额为3979.29万元，本次回购股份拟注销。截至2026年12月2 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">金风科技</span><span class="cd">002202</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【金风科技：12月24日回购307.69万股A股股份】金风科技公告称，公司于2026年12月24日通过深圳证券交易所回购A股股份3,076,900股，占事件前已发行股份（不含库存股）的0.09%，每股最高回购价13元，每股最低回购价12.89元，回购总金额为3979.29万元，本次回购股份拟注销。截至2026年12月2…</p>
+<div class="i-full" hidden>【金风科技：12月24日回购307.69万股A股股份】金风科技公告称，公司于2026年12月24日通过深圳证券交易所回购A股股份3,076,900股，占事件前已发行股份（不含库存股）的0.09%，每股最高回购价13元，每股最低回购价12.89元，回购总金额为3979.29万元，本次回购股份拟注销。截至2026年12月24日，公司已发行股份总数为3,448,949,248股，库存股数量为0。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:51:22<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="道明光学 002632 【道明光学：拟回购股份金额不低于4000万元不超过8000万元】道明光学公告，公司第七届董事会第四次会议审议通过《关于回购公司股份方案的议案》，同意使用自有资金及/或自筹资金（含回购专项贷）以集中竞价交易方式回购公司部分已发行的人民币普通股（a股）股份，回购股份将用于维护公司价值及股东权益。本次拟回购总金额不低于400 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">道明光学</span><span class="cd">002632</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【道明光学：拟回购股份金额不低于4000万元不超过8000万元】道明光学公告，公司第七届董事会第四次会议审议通过《关于回购公司股份方案的议案》，同意使用自有资金及/或自筹资金（含回购专项贷）以集中竞价交易方式回购公司部分已发行的人民币普通股（A股）股份，回购股份将用于维护公司价值及股东权益。本次拟回购总金额不低于400…</p>
+<div class="i-full" hidden>【道明光学：拟回购股份金额不低于4000万元不超过8000万元】道明光学公告，公司第七届董事会第四次会议审议通过《关于回购公司股份方案的议案》，同意使用自有资金及/或自筹资金（含回购专项贷）以集中竞价交易方式回购公司部分已发行的人民币普通股（A股）股份，回购股份将用于维护公司价值及股东权益。本次拟回购总金额不低于4000万元（含）、不超过8000万元（含），回购价格不超过10.85元/股（含），回购期限为自董事会审议通过本回购股份方案之日起3个月内。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:23:53<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#c2410c">扩产/投资<em>12</em></h3><div class="items">
+<article class="item" data-kw="汽轮科技 300277 【汽轮科技：拟投建自主燃机核心产能提升技改项目】汽轮科技公告称，公司拟投资建设自主燃机核心产能提升技改项目（一期），总投资2.64亿元，资金来源为自有或自筹资金，建设地点位于浙江省杭州市临平区，计划2026年底开工，建设周期约24个月。项目利用现有厂房改造，新购31台套生产设备，达产后将具备年产10台套自主燃机核心零部 l3 强催化 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">汽轮科技</span><span class="cd">300277</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【汽轮科技：拟投建自主燃机核心产能提升技改项目】汽轮科技公告称，公司拟投资建设自主燃机核心产能提升技改项目（一期），总投资2.64亿元，资金来源为自有或自筹资金，建设地点位于浙江省杭州市临平区，计划2026年底开工，建设周期约24个月。项目利用现有厂房改造，新购31台套生产设备，达产后将具备年产10台套自主燃机核心零部…</p>
+<div class="i-full" hidden>【汽轮科技：拟投建自主燃机核心产能提升技改项目】汽轮科技公告称，公司拟投资建设自主燃机核心产能提升技改项目（一期），总投资2.64亿元，资金来源为自有或自筹资金，建设地点位于浙江省杭州市临平区，计划2026年底开工，建设周期约24个月。项目利用现有厂房改造，新购31台套生产设备，达产后将具备年产10台套自主燃机核心零部件加工能力，可提升核心零部件自主供应能力。该事项已经公司董事会审议通过，无需提交股东会审议，不构成关联交易及重大资产重组。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:13:32<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="伟明环保 603568 伟明环保：参股公司电解镍获上期所交割品牌注册同意 【伟明环保：参股公司电解镍获上期所交割品牌注册同意】伟明环保(603568.sh)公告称，公司重要参股公司伟明盛青近日收到上期所批复，其“wmsq”牌电解镍(电积工艺，ni99.96)获准在上期所注册，注册产能5万吨，执行标准价。自批复之日起，该产品可用于上期所镍期货合 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">伟明环保</span><span class="cd">603568</span><span class="src">东方财富</span></div>
+<p class="i-tx">伟明环保：参股公司电解镍获上期所交割品牌注册同意 【伟明环保：参股公司电解镍获上期所交割品牌注册同意】伟明环保(603568.SH)公告称，公司重要参股公司伟明盛青近日收到上期所批复，其“WMSQ”牌电解镍(电积工艺，Ni99.96)获准在上期所注册，注册产能5万吨，执行标准价。自批复之日起，该产品可用于上期所镍期货合…</p>
+<div class="i-full" hidden>伟明环保：参股公司电解镍获上期所交割品牌注册同意 【伟明环保：参股公司电解镍获上期所交割品牌注册同意】伟明环保(603568.SH)公告称，公司重要参股公司伟明盛青近日收到上期所批复，其“WMSQ”牌电解镍(电积工艺，Ni99.96)获准在上期所注册，注册产能5万吨，执行标准价。自批复之日起，该产品可用于上期所镍期货合约的履约交割。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:35:37<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="精达股份 600577 精达股份：拟以4000万元向全资子公司天津精达增资 【精达股份：拟以4000万元向全资子公司天津精达增资】12月24日，精达股份公告称，公司拟以现金方式4000万元向全资子公司天津精达漆包线有限公司增资。本次增资完成后，天津精达注册资本由9835万元变更为1.38亿元，公司仍持有其100.00%股权。本次增资主要用于满 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">精达股份</span><span class="cd">600577</span><span class="src">东方财富</span></div>
+<p class="i-tx">精达股份：拟以4000万元向全资子公司天津精达增资 【精达股份：拟以4000万元向全资子公司天津精达增资】12月24日，精达股份公告称，公司拟以现金方式4000万元向全资子公司天津精达漆包线有限公司增资。本次增资完成后，天津精达注册资本由9835万元变更为1.38亿元，公司仍持有其100.00%股权。本次增资主要用于满…</p>
+<div class="i-full" hidden>精达股份：拟以4000万元向全资子公司天津精达增资 【精达股份：拟以4000万元向全资子公司天津精达增资】12月24日，精达股份公告称，公司拟以现金方式4000万元向全资子公司天津精达漆包线有限公司增资。本次增资完成后，天津精达注册资本由9835万元变更为1.38亿元，公司仍持有其100.00%股权。本次增资主要用于满足子公司经营发展需要。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:57:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恒基达鑫 002492 恒基达鑫：控股子公司危化品仓储武汉二期项目试生产 【恒基达鑫：控股子公司危化品仓储武汉二期项目试生产】恒基达鑫(002492)12月24日公告，截至目前，控股子公司武汉恒基达鑫国际化工仓储有限公司投建的危化品仓储武汉二期项目（简称“武汉二期项目”）已完成工程建设、设备安装及联动调试。经专家组评审，武汉二期项目具备试生产 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">恒基达鑫</span><span class="cd">002492</span><span class="src">东方财富</span></div>
+<p class="i-tx">恒基达鑫：控股子公司危化品仓储武汉二期项目试生产 【恒基达鑫：控股子公司危化品仓储武汉二期项目试生产】恒基达鑫(002492)12月24日公告，截至目前，控股子公司武汉恒基达鑫国际化工仓储有限公司投建的危化品仓储武汉二期项目（简称“武汉二期项目”）已完成工程建设、设备安装及联动调试。经专家组评审，武汉二期项目具备试生产…</p>
+<div class="i-full" hidden>恒基达鑫：控股子公司危化品仓储武汉二期项目试生产 【恒基达鑫：控股子公司危化品仓储武汉二期项目试生产】恒基达鑫(002492)12月24日公告，截至目前，控股子公司武汉恒基达鑫国际化工仓储有限公司投建的危化品仓储武汉二期项目（简称“武汉二期项目”）已完成工程建设、设备安装及联动调试。经专家组评审，武汉二期项目具备试生产条件，同意启动试生产。该项目计划试生产周期约6个月，计划试生产至2027年6月。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:18:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中金辐照 300962 中金辐照：拟收购云南元赫科技70%股权 【中金辐照：拟收购云南元赫科技70%股权】中金辐照(300962.sz)公告称，公司拟以现金支付方式收购云南元赫科技70%股权，资金来源于自有资金。收购完成后，元赫科技将成为公司控股子公司。本次交易尚处筹划阶段，存在不确定性，预计不构成关联交易及重大资产重组。 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中金辐照</span><span class="cd">300962</span><span class="src">东方财富</span></div>
+<p class="i-tx">中金辐照：拟收购云南元赫科技70%股权 【中金辐照：拟收购云南元赫科技70%股权】中金辐照(300962.SZ)公告称，公司拟以现金支付方式收购云南元赫科技70%股权，资金来源于自有资金。收购完成后，元赫科技将成为公司控股子公司。本次交易尚处筹划阶段，存在不确定性，预计不构成关联交易及重大资产重组。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:27:33</div>
+</article>
+<article class="item" data-kw="穗恒运a 000531 【穗恒运a：控股子公司拟投建宁夏独立储能电站项目】财联社12月24日电，穗恒运a(000531.sz)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200mw/800mwh独立储能电站项目，项目总投资不超过7.28亿元。 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">穗恒运A</span><span class="cd">000531</span><span class="src">财联社</span></div>
+<p class="i-tx">【穗恒运A：控股子公司拟投建宁夏独立储能电站项目】财联社12月24日电，穗恒运A(000531.SZ)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200MW/800MWh独立储能电站项目，项目总投资不超过7.28亿元。…</p>
+<div class="i-full" hidden>【穗恒运A：控股子公司拟投建宁夏独立储能电站项目】财联社12月24日电，穗恒运A(000531.SZ)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200MW/800MWh独立储能电站项目，项目总投资不超过7.28亿元。该项目当前规模200MW/400MWh已投运，收购完成后将扩建400MWh。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:00:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中粮科技 000930 【中粮科技：董事会审议通过收购中粮土畜香精香料（北京）100%股权暨关联交易议案】中粮科技公告，公司九届董事会2026年第9次临时会议以6票同意、0票反对、0票弃权审议通过《关于收购中粮土畜香精香料（北京）有限公司100%股权暨关联交易的议案》，关联董事郭斐女士回避表决。该事项已获董事会独立董事专门会议及审计委员会事前 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中粮科技</span><span class="cd">000930</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【中粮科技：董事会审议通过收购中粮土畜香精香料（北京）100%股权暨关联交易议案】中粮科技公告，公司九届董事会2026年第9次临时会议以6票同意、0票反对、0票弃权审议通过《关于收购中粮土畜香精香料（北京）有限公司100%股权暨关联交易的议案》，关联董事郭斐女士回避表决。该事项已获董事会独立董事专门会议及审计委员会事前…</p>
+<div class="i-full" hidden>【中粮科技：董事会审议通过收购中粮土畜香精香料（北京）100%股权暨关联交易议案】中粮科技公告，公司九届董事会2026年第9次临时会议以6票同意、0票反对、0票弃权审议通过《关于收购中粮土畜香精香料（北京）有限公司100%股权暨关联交易的议案》，关联董事郭斐女士回避表决。该事项已获董事会独立董事专门会议及审计委员会事前审议通过。具体内容详见同日刊登在巨潮资讯网的相关公告。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:15:38<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中国一重 601106 【中国一重：拟引入第三方对控股子公司增资25亿元】中国一重公告称，公司拟引入农银投资、工融金投、交银投资、中银资产、建信投资共5家第三方投资者，以非公开协议方式对控股子公司一重集团大连核电石化有限公司实施市场化债转股增资，增资金额合计25亿元，资金专项用于偿还公司合并报表范围内存量金融机构债务。本次增资完成后，公司及中 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中国一重</span><span class="cd">601106</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【中国一重：拟引入第三方对控股子公司增资25亿元】中国一重公告称，公司拟引入农银投资、工融金投、交银投资、中银资产、建信投资共5家第三方投资者，以非公开协议方式对控股子公司一重集团大连核电石化有限公司实施市场化债转股增资，增资金额合计25亿元，资金专项用于偿还公司合并报表范围内存量金融机构债务。本次增资完成后，公司及中…</p>
+<div class="i-full" hidden>【中国一重：拟引入第三方对控股子公司增资25亿元】中国一重公告称，公司拟引入农银投资、工融金投、交银投资、中银资产、建信投资共5家第三方投资者，以非公开协议方式对控股子公司一重集团大连核电石化有限公司实施市场化债转股增资，增资金额合计25亿元，资金专项用于偿还公司合并报表范围内存量金融机构债务。本次增资完成后，公司及中国一重集团合计持股比例不低于三分之二，公司仍拥有标的公司实际控制权，合并报表范围不变。本次交易不构成关联交易及重大资产重组，已经公司第五届董事会第三次会议审议通过，无需提交股东会审议。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:27:52<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="光力科技 300480 光力科技：国产半导体机械划片设备目前处于满产状态 【光力科技：国产半导体机械划片设备目前处于满产状态】光力科技(300480)12月24日在互动平台回复称，公司国产半导体机械划片设备目前处于满产状态，公司正在全力加紧航空港厂区产能扩建项目的建设，预计在2027年一季度建筑工程全部完工，规划产能是现有产能的3倍以上，公司 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">光力科技</span><span class="cd">300480</span><span class="src">东方财富</span></div>
+<p class="i-tx">光力科技：国产半导体机械划片设备目前处于满产状态 【光力科技：国产半导体机械划片设备目前处于满产状态】光力科技(300480)12月24日在互动平台回复称，公司国产半导体机械划片设备目前处于满产状态，公司正在全力加紧航空港厂区产能扩建项目的建设，预计在2027年一季度建筑工程全部完工，规划产能是现有产能的3倍以上，公司…</p>
+<div class="i-full" hidden>光力科技：国产半导体机械划片设备目前处于满产状态 【光力科技：国产半导体机械划片设备目前处于满产状态】光力科技(300480)12月24日在互动平台回复称，公司国产半导体机械划片设备目前处于满产状态，公司正在全力加紧航空港厂区产能扩建项目的建设，预计在2027年一季度建筑工程全部完工，规划产能是现有产能的3倍以上，公司将根据市场需求变化动态调整产能。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:24:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="珠海港 000507 珠海港：拟1.71亿元收购宿州德仁100%股权 【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港(000507.sz)公告称，公司全资子公司珠海港昇拟收购安徽新广茂持有的宿州德仁100%股权，交易价格1.71亿元。宿州德仁持有装机容量48mw的夹沟风电场项目，本次收购有助于扩大公司风电装机规模，培育新的利润增长 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">珠海港</span><span class="cd">000507</span><span class="src">东方财富</span></div>
+<p class="i-tx">珠海港：拟1.71亿元收购宿州德仁100%股权 【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港(000507.SZ)公告称，公司全资子公司珠海港昇拟收购安徽新广茂持有的宿州德仁100%股权，交易价格1.71亿元。宿州德仁持有装机容量48MW的夹沟风电场项目，本次收购有助于扩大公司风电装机规模，培育新的利润增长…</p>
+<div class="i-full" hidden>珠海港：拟1.71亿元收购宿州德仁100%股权 【珠海港：拟1.71亿元收购宿州德仁100%股权】珠海港(000507.SZ)公告称，公司全资子公司珠海港昇拟收购安徽新广茂持有的宿州德仁100%股权，交易价格1.71亿元。宿州德仁持有装机容量48MW的夹沟风电场项目，本次收购有助于扩大公司风电装机规模，培育新的利润增长点。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:35:46<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="穗恒运a 000531 穗恒运a：控股子公司拟投建宁夏独立储能电站项目 【穗恒运a：控股子公司拟投建宁夏独立储能电站项目】穗恒运a(000531.sz)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200mw/800mwh独立储能电站项目，项目 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">穗恒运A</span><span class="cd">000531</span><span class="src">东方财富</span></div>
+<p class="i-tx">穗恒运A：控股子公司拟投建宁夏独立储能电站项目 【穗恒运A：控股子公司拟投建宁夏独立储能电站项目】穗恒运A(000531.SZ)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200MW/800MWh独立储能电站项目，项目…</p>
+<div class="i-full" hidden>穗恒运A：控股子公司拟投建宁夏独立储能电站项目 【穗恒运A：控股子公司拟投建宁夏独立储能电站项目】穗恒运A(000531.SZ)公告称，公司控股子公司广州恒运储能科技有限公司拟以3.70万元收购宁夏捷诚新能源有限公司100%股权，并增资至1.46亿元，投资建设宁夏捷诚青铜峡200MW/800MWh独立储能电站项目，项目总投资不超过7.28亿元。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:00:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="兴蓉环境 000598 【兴蓉环境：向自来水公司增资3.3亿元，持股比例升至95.56%】兴蓉环境公告，公司第十一届董事会第三次会议审议通过《关于对子公司成都市自来水有限责任公司增资的议案》，同意向自来水公司增资3.3亿元，其中1.04亿元计入注册资本，2.26亿元计入资本公积。本次增资前自来水公司注册资本27.8亿元，公司持股95.40%， l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">兴蓉环境</span><span class="cd">000598</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【兴蓉环境：向自来水公司增资3.3亿元，持股比例升至95.56%】兴蓉环境公告，公司第十一届董事会第三次会议审议通过《关于对子公司成都市自来水有限责任公司增资的议案》，同意向自来水公司增资3.3亿元，其中1.04亿元计入注册资本，2.26亿元计入资本公积。本次增资前自来水公司注册资本27.8亿元，公司持股95.40%，…</p>
+<div class="i-full" hidden>【兴蓉环境：向自来水公司增资3.3亿元，持股比例升至95.56%】兴蓉环境公告，公司第十一届董事会第三次会议审议通过《关于对子公司成都市自来水有限责任公司增资的议案》，同意向自来水公司增资3.3亿元，其中1.04亿元计入注册资本，2.26亿元计入资本公积。本次增资前自来水公司注册资本27.8亿元，公司持股95.40%，国开基金公司持股4.60%；因国开基金公司放弃优先认缴权，增资后自来水公司注册资本变更为28.84亿元，公司持股比例变更为95.56%，国开基金公司持股比例变更为4.44%。本次增资不构成关联交易。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:30:15<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#b45309">技术/产品突破<em>4</em></h3><div class="items">
+<article class="item" data-kw="华丰科技 688629 【华丰科技：npo socket按计划推进量产准备，计划年底前自动化产线建设完成】有投资者在互动平台向华丰科技（688629.sh）提问，公司npo产品生产线预计年产能是多少？利润率如何？12月24日，公司回答表示，公司npo正在推进小批量试制线建设；nposocket按计划推进量产准备，计划年底前自动化产线建设完成， l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">华丰科技</span><span class="cd">688629</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【华丰科技：NPO socket按计划推进量产准备，计划年底前自动化产线建设完成】有投资者在互动平台向华丰科技（688629.SH）提问，公司NPO产品生产线预计年产能是多少？利润率如何？12月24日，公司回答表示，公司NPO正在推进小批量试制线建设；NPOsocket按计划推进量产准备，计划年底前自动化产线建设完成，…</p>
+<div class="i-full" hidden>【华丰科技：NPO socket按计划推进量产准备，计划年底前自动化产线建设完成】有投资者在互动平台向华丰科技（688629.SH）提问，公司NPO产品生产线预计年产能是多少？利润率如何？12月24日，公司回答表示，公司NPO正在推进小批量试制线建设；NPOsocket按计划推进量产准备，计划年底前自动化产线建设完成，四季度进入小规模量产，明年实现大规模量产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:51:50<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="慧翰股份 301600 慧翰股份：车载紧急呼叫系统通过国标aecs测试 成为全球首家通过该认证测试的企业 【慧翰股份：车载紧急呼叫系统通过国标aecs测试 成为全球首家通过该认证测试的企业】12月24日，慧翰股份在投资者关系活动中表示，公司是国内最早布局ecall领域的企业之一，具备全球多区域ecall认证资质与规模化量产经验。2025年9月 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">慧翰股份</span><span class="cd">301600</span><span class="src">东方财富</span></div>
+<p class="i-tx">慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的企业 【慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的企业】12月24日，慧翰股份在投资者关系活动中表示，公司是国内最早布局eCall领域的企业之一，具备全球多区域eCall认证资质与规模化量产经验。2025年9月…</p>
+<div class="i-full" hidden>慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的企业 【慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的企业】12月24日，慧翰股份在投资者关系活动中表示，公司是国内最早布局eCall领域的企业之一，具备全球多区域eCall认证资质与规模化量产经验。2025年9月公司车载紧急呼叫系统在中汽研通过国标AECS测试，成为全球首家通过该认证测试的企业，产品实现对全球主要紧急呼叫系统的兼容。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:53:34<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="科伦药业 002422 科伦药业：子公司ret抑制剂仑博替尼获批上市 【科伦药业：子公司ret抑制剂仑博替尼获批上市】科伦药业(002422.sz)公告称，公司控股子公司科伦博泰的高选择性ret抑制剂富马酸仑博替尼胶囊新药上市申请获国家药监局批准，用于治疗ret融合阳性局部晚期或转移性非小细胞肺癌成人患者。仑博替尼是首款获批上市的国产高选择性 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">科伦药业</span><span class="cd">002422</span><span class="src">东方财富</span></div>
+<p class="i-tx">科伦药业：子公司RET抑制剂仑博替尼获批上市 【科伦药业：子公司RET抑制剂仑博替尼获批上市】科伦药业(002422.SZ)公告称，公司控股子公司科伦博泰的高选择性RET抑制剂富马酸仑博替尼胶囊新药上市申请获国家药监局批准，用于治疗RET融合阳性局部晚期或转移性非小细胞肺癌成人患者。仑博替尼是首款获批上市的国产高选择性…</p>
+<div class="i-full" hidden>科伦药业：子公司RET抑制剂仑博替尼获批上市 【科伦药业：子公司RET抑制剂仑博替尼获批上市】科伦药业(002422.SZ)公告称，公司控股子公司科伦博泰的高选择性RET抑制剂富马酸仑博替尼胶囊新药上市申请获国家药监局批准，用于治疗RET融合阳性局部晚期或转移性非小细胞肺癌成人患者。仑博替尼是首款获批上市的国产高选择性RET抑制剂。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:19:07<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="宁德时代 300750 宁德时代：控股股东无偿捐赠部分公司股份过户手续已办理完毕 【宁德时代：控股股东无偿捐赠部分公司股份过户手续已办理完毕】12月24日，宁德时代发布公告称，公司收到中国证券登记结算有限责任公司出具的《证券过户登记确认书》，控股股东厦门瑞庭向上海交通大学教育发展基金会捐赠其持有的公司150万股股份过户手续已全部办理完毕。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">宁德时代</span><span class="cd">300750</span><span class="src">东方财富</span></div>
+<p class="i-tx">宁德时代：控股股东无偿捐赠部分公司股份过户手续已办理完毕 【宁德时代：控股股东无偿捐赠部分公司股份过户手续已办理完毕】12月24日，宁德时代发布公告称，公司收到中国证券登记结算有限责任公司出具的《证券过户登记确认书》，控股股东厦门瑞庭向上海交通大学教育发展基金会捐赠其持有的公司150万股股份过户手续已全部办理完毕。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:46:10</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#1d4ed8">经营改善<em>2</em></h3><div class="items">
+<article class="item" data-kw="万华化学 600309 万华化学：烟台产业园乙烯二期装置恢复生产 【万华化学：烟台产业园乙烯二期装置恢复生产】万华化学12月24日公告，根据公司于2026年10月9日披露的“万华化学集团股份有限公司烟台产业园乙烯二期装置停产检修公告”（公告编号：临2026-59号），公司烟台产业园120万吨/年乙烯二期装置于2026年10月10日开始停产检修 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">万华化学</span><span class="cd">600309</span><span class="src">东方财富</span></div>
+<p class="i-tx">万华化学：烟台产业园乙烯二期装置恢复生产 【万华化学：烟台产业园乙烯二期装置恢复生产】万华化学12月24日公告，根据公司于2026年10月9日披露的“万华化学集团股份有限公司烟台产业园乙烯二期装置停产检修公告”（公告编号：临2026-59号），公司烟台产业园120万吨/年乙烯二期装置于2026年10月10日开始停产检修…</p>
+<div class="i-full" hidden>万华化学：烟台产业园乙烯二期装置恢复生产 【万华化学：烟台产业园乙烯二期装置恢复生产】万华化学12月24日公告，根据公司于2026年10月9日披露的“万华化学集团股份有限公司烟台产业园乙烯二期装置停产检修公告”（公告编号：临2026-59号），公司烟台产业园120万吨/年乙烯二期装置于2026年10月10日开始停产检修。截至目前，上述装置的停产检修已经结束，恢复正常生产。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:23:36<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="日辰股份 603755 【日辰股份：股票交易异常波动 无应披露未披露重大事项】日辰股份公告称，公司股票连续三个交易日（2026年12月22日、23日、24日）收盘价格涨幅偏离值累计超过20%，属于股票交易异常波动情形。截至2026年12月23日，公司滚动市盈率43.91、市净率3.66，均高于食品制造业行业平均水平。经自查并向控股股东、实控人 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">日辰股份</span><span class="cd">603755</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【日辰股份：股票交易异常波动 无应披露未披露重大事项】日辰股份公告称，公司股票连续三个交易日（2026年12月22日、23日、24日）收盘价格涨幅偏离值累计超过20%，属于股票交易异常波动情形。截至2026年12月23日，公司滚动市盈率43.91、市净率3.66，均高于食品制造业行业平均水平。经自查并向控股股东、实控人…</p>
+<div class="i-full" hidden>【日辰股份：股票交易异常波动 无应披露未披露重大事项】日辰股份公告称，公司股票连续三个交易日（2026年12月22日、23日、24日）收盘价格涨幅偏离值累计超过20%，属于股票交易异常波动情形。截至2026年12月23日，公司滚动市盈率43.91、市净率3.66，均高于食品制造业行业平均水平。经自查并向控股股东、实控人核实，不存在应披露而未披露的重大事项，生产经营正常，未发现相关市场传闻或热点概念，异动期间董监高及控股股东、实控人未买卖公司股票。2026年前三季度公司营收3.76亿元，同比增长9.44%；归母净利润4568.44万元，同比下降28.97%。敬请投资者注意投资风险。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:55:10<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#6b7280">预期催化/传闻<em>9</em></h3><div class="items">
+<article class="item" data-kw="华鑫股份 600621 华鑫股份(600621)：关于控股股东非公开协议转让股份获得上海市国资委批复暨控股股东拟发生变更的进展公告 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">华鑫股份</span><span class="cd">600621</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华鑫股份(600621)：关于控股股东非公开协议转让股份获得上海市国资委批复暨控股股东拟发生变更的进展公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 00:00:00</div>
+</article>
+<article class="item" data-kw="汇金股份 300368 汇金股份：控股股东拟无偿赠与8000万元现金 【汇金股份：控股股东拟无偿赠与8000万元现金】汇金股份(300368.sz)公告称，公司控股股东邯郸建投拟向公司无偿赠与现金8000万元，本次赠与为不附加任何条件、不可变更、不可撤销的赠与行为，公司无需支付任何对价。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">汇金股份</span><span class="cd">300368</span><span class="src">东方财富</span></div>
+<p class="i-tx">汇金股份：控股股东拟无偿赠与8000万元现金 【汇金股份：控股股东拟无偿赠与8000万元现金】汇金股份(300368.SZ)公告称，公司控股股东邯郸建投拟向公司无偿赠与现金8000万元，本次赠与为不附加任何条件、不可变更、不可撤销的赠与行为，公司无需支付任何对价。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:58:49</div>
+</article>
+<article class="item" data-kw="陕建股份 600248 【陕建股份：拟向控股股东转让应收账款 交易价5.28亿元】陕建股份公告称，公司及控股子公司拟将合计持有的账面原值6.12亿元、账面净值3.03亿元的应收账款，转让给控股股东陕建控股，交易价格为评估值5.28亿元，陕建控股以现金方式支付，交易将于2026年12月31日前完成。本次交易构成关联交易，不构成重大资产重组，无需 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">陕建股份</span><span class="cd">600248</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【陕建股份：拟向控股股东转让应收账款 交易价5.28亿元】陕建股份公告称，公司及控股子公司拟将合计持有的账面原值6.12亿元、账面净值3.03亿元的应收账款，转让给控股股东陕建控股，交易价格为评估值5.28亿元，陕建控股以现金方式支付，交易将于2026年12月31日前完成。本次交易构成关联交易，不构成重大资产重组，无需…</p>
+<div class="i-full" hidden>【陕建股份：拟向控股股东转让应收账款 交易价5.28亿元】陕建股份公告称，公司及控股子公司拟将合计持有的账面原值6.12亿元、账面净值3.03亿元的应收账款，转让给控股股东陕建控股，交易价格为评估值5.28亿元，陕建控股以现金方式支付，交易将于2026年12月31日前完成。本次交易构成关联交易，不构成重大资产重组，无需提交股东会审议，尚待陕建控股决策。交易完成后将增加公司所有者权益，对财务状况及经营成果产生积极影响。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 17:32:24<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="金奥博 002917 【金奥博：拟使用不超过2.5亿元闲置自有资金进行现金管理】金奥博公告，公司第四届董事会第十一次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司及控股子公司使用不超过2.5亿元的闲置自有资金进行现金管理，额度自2027年1月19日起12个月内可循环滚动使用；同时审议通过《关于使用暂时闲置募集资金进行现金管 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">金奥博</span><span class="cd">002917</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【金奥博：拟使用不超过2.5亿元闲置自有资金进行现金管理】金奥博公告，公司第四届董事会第十一次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司及控股子公司使用不超过2.5亿元的闲置自有资金进行现金管理，额度自2027年1月19日起12个月内可循环滚动使用；同时审议通过《关于使用暂时闲置募集资金进行现金管…</p>
+<div class="i-full" hidden>【金奥博：拟使用不超过2.5亿元闲置自有资金进行现金管理】金奥博公告，公司第四届董事会第十一次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司及控股子公司使用不超过2.5亿元的闲置自有资金进行现金管理，额度自2027年1月19日起12个月内可循环滚动使用；同时审议通过《关于使用暂时闲置募集资金进行现金管理的议案》，同意使用不超过3.2亿元的暂时闲置募集资金进行现金管理，额度自2027年1月19日起12个月内可循环滚动使用。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:07:32<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="东方雨虹 002271 【东方雨虹：拟出售两地6套不动产 预计处置损失111.03万元】东方雨虹公告称，公司及下属子公司拟出售位于辽宁省沈阳市、江西省南昌市的6套商铺及办公用房，以盘活闲置固定资产、优化资产结构。本次交易预计形成资产处置损失111.03万元；交易完成后，自2026年8月20日披露出售资产公告后累计资产处置损失预计为1178.1 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">东方雨虹</span><span class="cd">002271</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【东方雨虹：拟出售两地6套不动产 预计处置损失111.03万元】东方雨虹公告称，公司及下属子公司拟出售位于辽宁省沈阳市、江西省南昌市的6套商铺及办公用房，以盘活闲置固定资产、优化资产结构。本次交易预计形成资产处置损失111.03万元；交易完成后，自2026年8月20日披露出售资产公告后累计资产处置损失预计为1178.1…</p>
+<div class="i-full" hidden>【东方雨虹：拟出售两地6套不动产 预计处置损失111.03万元】东方雨虹公告称，公司及下属子公司拟出售位于辽宁省沈阳市、江西省南昌市的6套商铺及办公用房，以盘活闲置固定资产、优化资产结构。本次交易预计形成资产处置损失111.03万元；交易完成后，自2026年8月20日披露出售资产公告后累计资产处置损失预计为1178.11万元，将达公司最近一个会计年度经审计净利润的10%。本次交易不构成关联交易及重大资产重组，无需提请股东会审议，交易最终能否完成尚存在不确定性。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:11:53<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="红墙股份 002809 【红墙股份：拟使用不超过7亿元闲置自有资金进行现金管理】红墙股份公告，公司第六届董事会第五次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司使用额度不超过7亿元的闲置自有资金进行现金管理，投资购买安全性高、流动性好、风险较低的金融机构理财产品或存款类产品，使用期限为董事会审议通过后12个月内，资金可循环 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">红墙股份</span><span class="cd">002809</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【红墙股份：拟使用不超过7亿元闲置自有资金进行现金管理】红墙股份公告，公司第六届董事会第五次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司使用额度不超过7亿元的闲置自有资金进行现金管理，投资购买安全性高、流动性好、风险较低的金融机构理财产品或存款类产品，使用期限为董事会审议通过后12个月内，资金可循环…</p>
+<div class="i-full" hidden>【红墙股份：拟使用不超过7亿元闲置自有资金进行现金管理】红墙股份公告，公司第六届董事会第五次会议审议通过《关于使用闲置自有资金进行现金管理的议案》，同意公司使用额度不超过7亿元的闲置自有资金进行现金管理，投资购买安全性高、流动性好、风险较低的金融机构理财产品或存款类产品，使用期限为董事会审议通过后12个月内，资金可循环滚动使用，任意时点现金管理资金总金额不超过7亿元。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:17:47<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="迈赫股份 301199 【迈赫股份：拟使用不超过1.5亿元闲置募集资金进行现金管理】迈赫股份公告，公司第六届董事会第十一次会议审议通过《关于使用部分闲置募集资金进行现金管理的议案》，同意将闲置募集资金不超过1.5亿元（含本数）进行现金管理，使用期限自本次董事会审议通过之日起12个月内有效，资金可滚动使用。会议同时审议通过《关于修订的议案》。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">迈赫股份</span><span class="cd">301199</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【迈赫股份：拟使用不超过1.5亿元闲置募集资金进行现金管理】迈赫股份公告，公司第六届董事会第十一次会议审议通过《关于使用部分闲置募集资金进行现金管理的议案》，同意将闲置募集资金不超过1.5亿元（含本数）进行现金管理，使用期限自本次董事会审议通过之日起12个月内有效，资金可滚动使用。会议同时审议通过《关于修订的议案》。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:22:18</div>
+</article>
+<article class="item" data-kw="中信证券 600030 【晶科科技：持有型不动产abs获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">中信证券</span><span class="cd">600030</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【晶科科技：持有型不动产ABS获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。…</p>
+<div class="i-full" hidden>【晶科科技：持有型不动产ABS获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。近日，公司收到管理人中信证券转发的上交所《关于对中信证券-晶科科技新能源基础设施绿色不动产资产支持专项计划资产支持证券挂牌转让无异议的函》，资产支持证券符合上交所挂牌转让条件，上交所对其挂牌转让无异议。该资产支持证券发行总额不超过6.34亿元，《无异议函》自出具之日起12个月内有效。中信证券应在有效期内按照报送上交所的相关文件完成发行；自《无异议函》出具之日起至资产支持证券挂牌转让前，如发生可能影响挂牌条件、投资价值、投资决策判断等重大事项或拟变更计划说明书相关内容，应及时向上交所报告；完成发行后应及时办理挂牌转让手续。公司将按有关法律法规和《无异议函》要求，择机办理本次资产支持证券发行的相关事宜。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:31:43<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="晶科科技 601778 【晶科科技：持有型不动产abs获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">晶科科技</span><span class="cd">601778</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【晶科科技：持有型不动产ABS获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。…</p>
+<div class="i-full" hidden>【晶科科技：持有型不动产ABS获上交所无异议函，发行总额不超过6.34亿元】晶科科技公告，2026年8月25日公司第四届董事会第三次会议审议通过《关于申报发行地面光伏电站持有型不动产资产支持专项计划的议案》，同意以全资持有的6家项目公司及相关地面集中式光伏电站作为底层资产，向上交所申报发行持有型不动产资产支持专项计划。近日，公司收到管理人中信证券转发的上交所《关于对中信证券-晶科科技新能源基础设施绿色不动产资产支持专项计划资产支持证券挂牌转让无异议的函》，资产支持证券符合上交所挂牌转让条件，上交所对其挂牌转让无异议。该资产支持证券发行总额不超过6.34亿元，《无异议函》自出具之日起12个月内有效。中信证券应在有效期内按照报送上交所的相关文件完成发行；自《无异议函》出具之日起至资产支持证券挂牌转让前，如发生可能影响挂牌条件、投资价值、投资决策判断等重大事项或拟变更计划说明书相关内容，应及时向上交所报告；完成发行后应及时办理挂牌转让手续。公司将按有关法律法规和《无异议函》要求，择机办理本次资产支持证券发行的相关事宜。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:31:43<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+</section>
+<section class="card"><h2>三、重点点评<span class="hint">按五级评级分层</span></h2>
+<h4 class="t-hard"><span class="lv" style="background:#c81e12">L5 硬利好</span> 订单/合同已落地、增持/回购/分红（58 条）</h4>
+<ul class="lst">
+<li><b>宁波建工</b><span class="cd">601789</span>宁波建工(601789)：关于全资子公司中标G527石浦至长街段（岳井洋大桥及接线）宁海段土建施工的公告…</li>
+<li><b>成都先导</b><span class="cd">688222</span>成都先导(688222)：药物开发股份有限公司关于签署日常经营合同的公告…</li>
+<li><b>中油工程</b><span class="cd">600339</span>中油工程(600339)：关于2026年11月份新签合同额情况的公告…</li>
+<li><b>华秦科技</b><span class="cd">688281</span>华秦科技(688281)：关于自愿披露公司签订日常经营销售合同及合同进展的公告…</li>
+<li><b>爱得科技</b><span class="cd">920180</span>爱得科技(920180)：首次回购股份暨回购进展情况公告…</li>
+<li><b>永泰能源</b><span class="cd">600157</span>永泰能源(600157)：集团股份有限公司关于董事长提议回购公司股份的提示性公告…</li>
+<li><b>重庆钢铁</b><span class="cd">601005</span>重庆钢铁(601005)：关于董事长提议增加回购公司股份额度的提示性公告…</li>
+<li><b>山东钢铁</b><span class="cd">600022</span>山东钢铁(600022)：股份有限公司关于以集中竞价交易方式回购股份的预案…</li>
+</ul>
+<h4 class="t-hard"><span class="lv" style="background:#e0561f">L4 准硬利好</span> 量产/交付/获批/投产等产能资质落地（3 条）</h4>
+<ul class="lst">
+<li><b>华丰科技</b><span class="cd">688629</span>【华丰科技：NPO socket按计划推进量产准备，计划年底前自动化产线建设完成】有投资者在互动平台向华丰科技（688629.SH）提问，公司NPO产品生产线预…</li>
+<li><b>慧翰股份</b><span class="cd">301600</span>慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的企业 【慧翰股份：车载紧急呼叫系统通过国标AECS测试 成为全球首家通过该认证测试的…</li>
+<li><b>科伦药业</b><span class="cd">002422</span>科伦药业：子公司RET抑制剂仑博替尼获批上市 【科伦药业：子公司RET抑制剂仑博替尼获批上市】科伦药业(002422.SZ)公告称，公司控股子公司科伦博泰的高选…</li>
+</ul>
+<h4 class="t-soft"><span class="lv" style="background:#c2410c">L3 强催化</span> 扩产投资/定增合资、拟回购拟增持（21 条）</h4>
+<p class="note">汽轮科技、顾家家居、电投绿能、酒钢宏兴、绿地控股、供销大集、北辰实业、北方稀土、生物股份、珠江股份 等，资本开支或未落地股东动作，兑现周期较长。</p>
+<h4 class="t-soft"><span class="lv" style="background:#1d70b8">L2 软利好</span> 合作融资/经营改善/产品发布上线（7 条）</h4>
+<p class="note">万华化学、光力科技、珠海港、宁德时代、日辰股份、穗恒运A、兴蓉环境 等，多处于新设公司/小批量/产能爬坡阶段，短期业绩弹性有限。</p>
+<h4 class="t-rumor"><span class="lv" style="background:#6b7280">L1 传闻预期</span> 传闻/据悉/有望/拟/计划，未证实（9 条）</h4>
+<p class="note">华鑫股份、汇金股份、陕建股份、金奥博、东方雨虹、红墙股份、迈赫股份、中信证券、晶科科技 等，属传闻或计划类信息，需甄别，勿当落地利好。</p>
+</section>
+<section class="card"><h2>四、当日利好主线<span class="hint">只统计提取到个股利好的消息</span></h2>
+<div class="tags">
+<span class="tag">股东回报<em>50</em></span>
+<span class="tag">国企改革/资本运作<em>10</em></span>
+<span class="tag">新能源<em>7</em></span>
+<span class="tag">医药/医疗<em>4</em></span>
+<span class="tag">半导体/先进封装<em>3</em></span>
+</div>
+</section>
+<section class="card negcard"><h2>五、个股利空跟踪（三级警示）<span class="hint">共 5 条</span></h2>
+<div class="lgd"><span><i style="background:#8b0000"></i>N3 重大利空</span><span><i style="background:#c0392b"></i>N2 实质利空</span><span><i style="background:#a1756f"></i>N1 软利空</span></div>
+<div class="bars">
+<div class="bar-row"><span><span class="lv" style="background:#8b0000">N3 重大利空</span></span><span class="bar-track"><i style="width:100%;background:#8b0000"></i></span><span class="bar-num">3</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#c0392b">N2 实质利空</span></span><span class="bar-track"><i style="width:66%;background:#c0392b"></i></span><span class="bar-num">2</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#a1756f">N1 软利空</span></span><span class="bar-track"><i style="width:2%;background:#a1756f"></i></span><span class="bar-num">0</span></div>
+</div>
+<div class="cat-block"><h3 style="border-color:#8b0000">N3 重大利空<em>3</em></h3><div class="items">
+<article class="item neg" data-kw="天晟新材 300169 【天晟新材：收到证监会江苏监管局行政处罚决定书】天晟新材公告称，公司收到中国证监会江苏监管局《行政处罚决定书》 处罚/监管措施 n3 重大利空" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#8b0000">N3 重大利空</span><span class="nm">天晟新材</span><span class="cd">300169</span><span class="src">新浪财经</span></div>
+<p class="i-tx"><span class="negcat">处罚/监管措施</span> 【天晟新材：收到证监会江苏监管局行政处罚决定书】天晟新材公告称，公司收到中国证监会江苏监管局《行政处罚决定书》…</p>
+<div class="i-full" hidden>【天晟新材：收到证监会江苏监管局行政处罚决定书】天晟新材公告称，公司收到中国证监会江苏监管局《行政处罚决定书》。经查，公司存在未及时披露与关联法人天长铜淦的关联关系及关联交易、2023年年度报告存在重大遗漏两项违法事实，2023年9-11月与天长铜淦累计关联交易2.64亿元，占2022年度经审计净资产的97.91%。江苏证监局决定对公司责令改正、给予警告，并处450万元罚款；对时任董事长吴海宙给予警告，并处490万元罚款。本次涉事情形不触及重大违法强制退市及其他风险警示情形，公司目前生产经营正常。</div>
+<div class="i-ft">罚款、处罚、责令改正 · 2026-12-24 17:44:53<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item neg" data-kw="安宁股份 002978 【安宁股份：持股5%以上股东所持全部股份被司法冻结】安宁股份公告称，公司持股5%以上股东罗洪友持有公司股份2598万股，占公司总股本比例5.5% 冻结/司法/担保 n3 重大利空" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#8b0000">N3 重大利空</span><span class="nm">安宁股份</span><span class="cd">002978</span><span class="src">新浪财经</span></div>
+<p class="i-tx"><span class="negcat">冻结/司法/担保</span> 【安宁股份：持股5%以上股东所持全部股份被司法冻结】安宁股份公告称，公司持股5%以上股东罗洪友持有公司股份2598万股，占公司总股本比例5.5%…</p>
+<div class="i-full" hidden>【安宁股份：持股5%以上股东所持全部股份被司法冻结】安宁股份公告称，公司持股5%以上股东罗洪友持有公司股份2598万股，占公司总股本比例5.5%。罗洪友所持上述全部股份被四川省成都市中级人民法院司法冻结，冻结起始日为2026年12月23日，冻结到期日为2029年12月22日。截至公告披露日，罗洪友所持股份累计质押、冻结数量均为2598万股，占其所持股份比例100%，占公司总股本比例5.50%。</div>
+<div class="i-ft">司法冻结 · 2026-12-24 17:58:02<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item neg" data-kw="法尔胜 000890 【法尔胜：股票交易异常波动，期末经审计净资产若为负值将被实施退市风险警示】法尔胜公告，公司股票于2026年12月22日、12月23日、12月24日连续3个交易日收盘价格跌幅偏离值累计达到21.66%，属于股票交易异常波动 风险警示/st/*st n3 重大利空" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#8b0000">N3 重大利空</span><span class="nm">法尔胜</span><span class="cd">000890</span><span class="src">新浪财经</span></div>
+<p class="i-tx"><span class="negcat">风险警示/ST/*ST</span> 【法尔胜：股票交易异常波动，期末经审计净资产若为负值将被实施退市风险警示】法尔胜公告，公司股票于2026年12月22日、12月23日、12月24日连续3个交易日收盘价格跌幅偏离值累计达到21.66%，属于股票交易异常波动…</p>
+<div class="i-full" hidden>【法尔胜：股票交易异常波动，期末经审计净资产若为负值将被实施退市风险警示】法尔胜公告，公司股票于2026年12月22日、12月23日、12月24日连续3个交易日收盘价格跌幅偏离值累计达到21.66%，属于股票交易异常波动。公司已于2026年10月28日披露《2026年第三季度报告》，截至2026年9月30日，公司归属于上市公司股东的所有者权益为负值，即-1565.34万元；若截至2026年12月31日，公司经审计归属于上市公司股东的所有者权益仍为负值，根据《深圳证券交易所股票上市规则》第9.3.1条第（二）项的规定，公司股票将被实施“退市风险警示”。经公司自查并书面向控股股东核实，截至本公告披露之日，确认不存在应披露而未披露的重要信息或重大事项，也不存在处于筹划阶段的重大事项；股票异常波动期间控股股东、实际控制人及董事和高级管理人员未买卖公司股票。</div>
+<div class="i-ft">退市风险警示、退市风险 · 2026-12-24 18:31:49<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#c0392b">N2 实质利空<em>2</em></h3><div class="items">
+<article class="item neg" data-kw="驰宏锌锗 600497 驰宏锌锗：全资子公司收到撤销行政处罚决定书 【驰宏锌锗：全资子公司收到撤销行政处罚决定书】驰宏锌锗(600497.sh)公告称，公司全资子公司荣达矿业及相关当事人收到呼伦贝尔市应急管理局下达的《撤销行政处罚决定书》，因原行政处罚决定法律适用错误、行政处罚自由裁量适用不当，决定对原《行政处罚决定书》予以撤销 处罚/监管措施 n2 实质利空" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c0392b">N2 实质利空</span><span class="nm">驰宏锌锗</span><span class="cd">600497</span><span class="src">东方财富</span></div>
+<p class="i-tx"><span class="negcat">处罚/监管措施</span> 驰宏锌锗：全资子公司收到撤销行政处罚决定书 【驰宏锌锗：全资子公司收到撤销行政处罚决定书】驰宏锌锗(600497.SH)公告称，公司全资子公司荣达矿业及相关当事人收到呼伦贝尔市应急管理局下达的《撤销行政处罚决定书》，因原行政处罚决定法律适用错误、行政处罚自由裁量适用不当，决定对原《行政处罚决定书》予以撤销…</p>
+<div class="i-full" hidden>驰宏锌锗：全资子公司收到撤销行政处罚决定书 【驰宏锌锗：全资子公司收到撤销行政处罚决定书】驰宏锌锗(600497.SH)公告称，公司全资子公司荣达矿业及相关当事人收到呼伦贝尔市应急管理局下达的《撤销行政处罚决定书》，因原行政处罚决定法律适用错误、行政处罚自由裁量适用不当，决定对原《行政处罚决定书》予以撤销。</div>
+<div class="i-ft">处罚 · 2026-12-24 16:32:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item neg" data-kw="天晟新材 300169 天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万 【天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万】天晟新材12月24日公告，公司收到中国证监会江苏监管局下发的《行政处罚决定书》 处罚/监管措施 n2 实质利空" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c0392b">N2 实质利空</span><span class="nm">天晟新材</span><span class="cd">300169</span><span class="src">东方财富</span></div>
+<p class="i-tx"><span class="negcat">处罚/监管措施</span> 天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万 【天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万】天晟新材12月24日公告，公司收到中国证监会江苏监管局下发的《行政处罚决定书》…</p>
+<div class="i-full" hidden>天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万 【天晟新材：收到行政处罚决定书，公司及董事长合计被罚940万】天晟新材12月24日公告，公司收到中国证监会江苏监管局下发的《行政处罚决定书》。经查明，天晟新材未及时披露关联关系及关联交易；2023年年度报告存在重大遗漏。天晟新材董事长吴海宙组织、决策案涉关联交易，未尽到相应注意义务，未及时向上市公司报送案涉关联关系事项，未能保证公司及时信息披露，未能保证2023年年度报告的完整性，为天晟新材前述信息披露违法直接负责的主管人员。江苏证监局决定，对常州天晟新材料集团股份有限公司责令改正，给予警告，并处以450万元罚款；对吴海宙给予警告，并处以490万元罚款。</div>
+<div class="i-ft">被罚、罚款、处罚、责令改正 · 2026-12-24 17:52:29<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+</section>
+<section class="card warn"><h2>六、风险与甄别提示</h2><ul class="lst">
+<li>传闻/计划类信息未证实，需以公司公告为准；</li>
+<li>订单、框架协议类利好存在履约周期与兑现时点，短期业绩弹性有限；</li>
+<li>主题型利好（新设公司、小批量供货等）暂难计入业绩；</li>
+<li>利空明细只做规则归类，立案、处罚等事项以监管机构与公司公告为准；</li>
+<li>外部压制因素：美联储加息、美债收益率高位、日本央行加息等全球流动性变化；</li>
+<li>本报告基于公开财经快讯规则提取，可能存在遗漏或误分类，仅供信息参考。</li>
+</ul></section>
+<section class="card"><h2>七、结论</h2>
+<p>窗口内提取个股利好 <b>98</b> 条（订单落地 <b>62</b> 条、概念发酵 <b>36</b> 条，其中 L5 硬利好 <b>58</b> 条）；个股利空 <b>5</b> 条（N3 重大 <b>3</b> 条）。建议按『订单落地』与『概念发酵』两个层级分别跟踪，利空标的优先规避。</p></section>
+<section class="card"><h2>八、代码清单（仅沪深主板）</h2>
+<p class="note">已剔除 ST/*ST/退市、科创板(688)、创业板(300、301)、北交所、港股，只保留沪深主板标的，便于直接复制。</p>
+<div class="clh"><h4>利好·订单落地（34 只）</h4><button id="btn-landed" class="btn" onclick="copyCodes(this,'code-landed')">一键复制</button></div>
+<div id="code-landed" class="codes">
+<span class="cc" title="珠海港">000507</span>
+<span class="cc" title="智慧农业">000816</span>
+<span class="cc" title="盛航股份">001205</span>
+<span class="cc" title="天海电子">001365</span>
+<span class="cc" title="海亮材料">002203</span>
+<span class="cc" title="柘中股份">002346</span>
+<span class="cc" title="航天彩虹">002389</span>
+<span class="cc" title="科伦药业">002422</span>
+<span class="cc" title="哈尔斯">002615</span>
+<span class="cc" title="公元股份">002641</span>
+<span class="cc" title="深南电路">002916</span>
+<span class="cc" title="北摩高科">002985</span>
+<span class="cc" title="民生银行">600016</span>
+<span class="cc" title="山东钢铁">600022</span>
+<span class="cc" title="保利发展">600048</span>
+<span class="cc" title="东望时代">600052</span>
+<span class="cc" title="同方股份">600100</span>
+<span class="cc" title="永泰能源">600157</span>
+<span class="cc" title="陕建股份">600248</span>
+<span class="cc" title="中油工程">600339</span>
+<span class="cc" title="恒生电子">600570</span>
+<span class="cc" title="东阳光">600673</span>
+<span class="cc" title="盛屯矿业">600711</span>
+<span class="cc" title="北汽蓝谷">600733</span>
+<span class="cc" title="九州通">600998</span>
+<span class="cc" title="重庆钢铁">601005</span>
+<span class="cc" title="工商银行">601398</span>
+<span class="cc" title="宁波建工">601789</span>
+<span class="cc" title="金隅集团">601992</span>
+<span class="cc" title="华立股份">603038</span>
+<span class="cc" title="润本股份">603193</span>
+<span class="cc" title="宏和科技">603256</span>
+<span class="cc" title="顾家家居">603816</span>
+<span class="cc" title="兆易创新">603986</span>
+</div>
+<div class="clh"><h4>利好·概念发酵（28 只）</h4><button id="btn-concept" class="btn" onclick="copyCodes(this,'code-concept')">一键复制</button></div>
+<div id="code-concept" class="codes">
+<span class="cc" title="珠海港">000507</span>
+<span class="cc" title="穗恒运A">000531</span>
+<span class="cc" title="供销大集">000564</span>
+<span class="cc" title="兴蓉环境">000598</span>
+<span class="cc" title="电投绿能">000875</span>
+<span class="cc" title="中粮科技">000930</span>
+<span class="cc" title="金风科技">002202</span>
+<span class="cc" title="东方雨虹">002271</span>
+<span class="cc" title="恒基达鑫">002492</span>
+<span class="cc" title="道明光学">002632</span>
+<span class="cc" title="红墙股份">002809</span>
+<span class="cc" title="金奥博">002917</span>
+<span class="cc" title="中信证券">600030</span>
+<span class="cc" title="北方稀土">600111</span>
+<span class="cc" title="生物股份">600201</span>
+<span class="cc" title="陕建股份">600248</span>
+<span class="cc" title="酒钢宏兴">600307</span>
+<span class="cc" title="万华化学">600309</span>
+<span class="cc" title="精达股份">600577</span>
+<span class="cc" title="绿地控股">600606</span>
+<span class="cc" title="华鑫股份">600621</span>
+<span class="cc" title="珠江股份">600684</span>
+<span class="cc" title="中国一重">601106</span>
+<span class="cc" title="北辰实业">601588</span>
+<span class="cc" title="晶科科技">601778</span>
+<span class="cc" title="伟明环保">603568</span>
+<span class="cc" title="日辰股份">603755</span>
+<span class="cc" title="顾家家居">603816</span>
+</div>
+<div class="clh"><h4>利空（3 只）</h4><button id="btn-neg" class="btn" style="background:#8b0000" onclick="copyCodes(this,'code-neg')">一键复制</button></div>
+<div id="code-neg" class="codes neg">
+<span class="cc" title="法尔胜">000890</span>
+<span class="cc" title="安宁股份">002978</span>
+<span class="cc" title="驰宏锌锗">600497</span>
+</div>
+<table class="tbl"><thead><tr><th>代码</th><th>名称</th><th>类型</th></tr></thead><tbody>
+<tr><td class="cd">000507</td><td>珠海港</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000816</td><td>智慧农业</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">001205</td><td>盛航股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">001365</td><td>天海电子</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002203</td><td>海亮材料</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002346</td><td>柘中股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002389</td><td>航天彩虹</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002422</td><td>科伦药业</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002615</td><td>哈尔斯</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002641</td><td>公元股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002916</td><td>深南电路</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002985</td><td>北摩高科</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600016</td><td>民生银行</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600022</td><td>山东钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600048</td><td>保利发展</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600052</td><td>东望时代</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600100</td><td>同方股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600157</td><td>永泰能源</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600248</td><td>陕建股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600339</td><td>中油工程</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600570</td><td>恒生电子</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600673</td><td>东阳光</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600711</td><td>盛屯矿业</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600733</td><td>北汽蓝谷</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600998</td><td>九州通</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601005</td><td>重庆钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601398</td><td>工商银行</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601789</td><td>宁波建工</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601992</td><td>金隅集团</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603038</td><td>华立股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603193</td><td>润本股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603256</td><td>宏和科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603816</td><td>顾家家居</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603986</td><td>兆易创新</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000507</td><td>珠海港</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000531</td><td>穗恒运A</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000564</td><td>供销大集</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000598</td><td>兴蓉环境</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000875</td><td>电投绿能</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000930</td><td>中粮科技</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002202</td><td>金风科技</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002271</td><td>东方雨虹</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002492</td><td>恒基达鑫</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002632</td><td>道明光学</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002809</td><td>红墙股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002917</td><td>金奥博</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600030</td><td>中信证券</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600111</td><td>北方稀土</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600201</td><td>生物股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600248</td><td>陕建股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600307</td><td>酒钢宏兴</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600309</td><td>万华化学</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600577</td><td>精达股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600606</td><td>绿地控股</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600621</td><td>华鑫股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600684</td><td>珠江股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601106</td><td>中国一重</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601588</td><td>北辰实业</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601778</td><td>晶科科技</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603568</td><td>伟明环保</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603755</td><td>日辰股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603816</td><td>顾家家居</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000890</td><td>法尔胜</td><td>利空</td></tr>
+<tr><td class="cd">002978</td><td>安宁股份</td><td>利空</td></tr>
+<tr><td class="cd">600497</td><td>驰宏锌锗</td><td>利空</td></tr>
+</tbody></table>
+</section>
+<footer>本报告由程序基于公开财经快讯自动整理，仅供信息参考，不构成任何投资建议。<br>生成时间：2026-12-24 18:32　·　个股利好提取器 v1.3（利好五级 + 利空三级）</footer>
+</div>
+<script>
+function toggleItem(it){
+  var full=it.querySelector('.i-full');
+  if(!full)return;
+  var tag=it.querySelector('.i-more'), open=full.hasAttribute('hidden');
+  if(open){full.removeAttribute('hidden');}else{full.setAttribute('hidden','');}
+  if(tag)tag.textContent=open?'点击收起':'点击展开全文';
+}
+document.addEventListener('click',function(e){
+  var it=e.target.closest?e.target.closest('.item'):null;
+  if(it&&it.getAttribute('data-fold'))toggleItem(it);
+});
+function applyFilter(){
+  var kw=(document.getElementById('kw').value||'').trim().toLowerCase();
+  var items=document.querySelectorAll('.item'), hit=0, i;
+  for(i=0;i<items.length;i++){
+    var ok=!kw||(items[i].getAttribute('data-kw')||'').indexOf(kw)>=0;
+    items[i].style.display=ok?'':'none';
+    if(ok)hit++;
+  }
+  var blocks=document.querySelectorAll('.cat-block'), j, k;
+  for(j=0;j<blocks.length;j++){
+    var sub=blocks[j].querySelectorAll('.item'), vis=0;
+    for(k=0;k<sub.length;k++){if(sub[k].style.display!=='none')vis++;}
+    blocks[j].style.display=vis?'':'none';
+  }
+  document.getElementById('fstat').textContent=kw?('命中 '+hit+' 条'):('');
+}
+function copyCodes(btn,listId){
+  var nodes=document.querySelectorAll('#'+listId+' .cc'), arr=[], i;
+  for(i=0;i<nodes.length;i++)arr.push(nodes[i].textContent.trim());
+  if(!arr.length)return;
+  var txt=arr.join('\r\n'), ta=document.createElement('textarea'), ok=false;
+  ta.value=txt;ta.style.position='fixed';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{ok=document.execCommand('copy');}catch(e){ok=false;}
+  document.body.removeChild(ta);
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt);ok=true;}
+  var old=btn.textContent;
+  btn.textContent=ok?('已复制 '+arr.length+' 只'):'复制失败，请手动选择';
+  setTimeout(function(){btn.textContent=old;},1600);
+}
+</script>
+</body>
+</html>

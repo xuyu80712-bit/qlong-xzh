@@ -149,3 +149,45 @@ def test_screener_pagination_and_limit():
     out2 = client.screener_constituents("测试", page_size=2, max_constituents=3)
     assert [c["code"] for c in out2] == ["600001", "600002", "600003"]
     assert calls == ["1", "2"]        # 取到 3 只即停，不再翻第 3 页
+
+
+def test_pool_falls_back_to_mx_on_quota_error():
+    import pandas as pd
+
+    from src.data.pool import TDXPoolDataSource
+
+    class _QuotaTDX:
+        def kline(self, *a, **kw):
+            raise RuntimeError("MCP error -32603: Your usage quota has been reached")
+
+        def quotes(self, *a, **kw):
+            raise RuntimeError("MCP error -32603: Your usage quota has been reached")
+
+    class _MXFallback:
+        configured = True
+
+        def kline(self, code, want_num=60):
+            return pd.DataFrame({"close": [10.0, 11.0], "volume": [100.0, 120.0]},
+                                index=pd.date_range("2026-12-23", periods=2, freq="B"))
+
+        def quote(self, code):
+            return {"HQInfo": {"Close": 11.0}, "ExtInfo": {"ZSZ": 1e11}}
+
+    ds = TDXPoolDataSource(client=_QuotaTDX(), fallback=_MXFallback())
+    assert len(ds.fetch_kline("600519")) == 2
+    assert ds.fetch_quotes("600519")["HQInfo"]["Close"] == 11.0
+
+    # 非配额类错误不回退
+    class _BadTDX:
+        def kline(self, *a, **kw):
+            raise ValueError("日期参数不合法")
+
+    class _UnusedFallback:
+        configured = True
+
+        def kline(self, *a, **kw):
+            raise AssertionError("不应回退")
+
+    ds2 = TDXPoolDataSource(client=_BadTDX(), fallback=_UnusedFallback())
+    with pytest.raises(ValueError, match="日期参数不合法"):
+        ds2.fetch_kline("600519")

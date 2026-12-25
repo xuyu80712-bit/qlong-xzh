@@ -10,7 +10,8 @@ import json
 import logging
 from datetime import datetime
 from typing import Dict, List, Optional
-from urllib.request import Request, urlopen
+
+import httpx
 
 from src.core.plugin_manager import PluginBase
 
@@ -49,9 +50,9 @@ class NotifierPlugin(PluginBase):
         if not self.webhook_url:
             raise ValueError("未配置 webhook_url，无法发送通知")
         body = json.dumps(self._payload(text)).encode("utf-8")
-        req = Request(self.webhook_url, data=body, headers={"Content-Type": "application/json"})
-        with urlopen(req, timeout=10) as resp:
-            ok = 200 <= resp.status < 300
+        resp = httpx.post(self.webhook_url, content=body,
+                          headers={"Content-Type": "application/json"}, timeout=10)
+        ok = 200 <= resp.status_code < 300
         if ok:
             logger.info("通知已发送（%s）", self.channel)
         return ok
@@ -64,4 +65,14 @@ class NotifierPlugin(PluginBase):
         return self.send(text)
 
     async def async_send(self, text: str) -> bool:
-        return self.send(text)
+        """异步发送文本消息，不阻塞事件循环；成功返回 True。未配置 webhook 时抛出 ValueError"""
+        if not self.webhook_url:
+            raise ValueError("未配置 webhook_url，无法发送通知")
+        body = json.dumps(self._payload(text)).encode("utf-8")
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.post(self.webhook_url, content=body,
+                                     headers={"Content-Type": "application/json"})
+        ok = 200 <= resp.status_code < 300
+        if ok:
+            logger.info("通知已发送（%s）", self.channel)
+        return ok

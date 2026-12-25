@@ -186,6 +186,34 @@ def test_notifier_requires_webhook_and_valid_channel():
     assert NotifierPlugin().configured is False
 
 
+def test_notifier_async_send_uses_async_client(monkeypatch):
+    import httpx
+    from src.plugins.notifier import NotifierPlugin
+
+    class FakeResponse:
+        status_code = 200
+
+    class FakeAsyncClient:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, **kw):
+            assert url == "https://example.com/hook"
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeAsyncClient)
+    n = NotifierPlugin(webhook_url="https://example.com/hook", channel="feishu")
+    assert run(n.async_send("hello")) is True
+    with pytest.raises(ValueError):
+        run(NotifierPlugin().async_send("hi"))
+
+
 def test_email_notifier_config_and_requires_credentials(monkeypatch):
     import src.plugins.email_notifier as en
     n = en.EmailNotifier(smtp_host="smtp.qq.com", smtp_port=465,

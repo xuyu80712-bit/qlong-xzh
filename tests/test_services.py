@@ -17,19 +17,23 @@ def test_service_subscribes_to_event_bus_and_aggregates():
     bus = EventBus()
     svc = SignalMonitorService(bus)
     now = datetime.now() - timedelta(seconds=10)
+    t_first = now + timedelta(seconds=3)
+    t_second = now + timedelta(seconds=5)
 
     async def go():
         await svc.start()
         await bus.publish(EventType.SIGNAL_GENERATED, {"stock": "600000", "signal_type": "BUY", "score": 90,
-                                                       "factors": {"momentum": 0.2}})
-        await bus.publish(EventType.SIGNAL_GENERATED, {"stock": "600000", "signal_type": "SELL", "score": 30})
+                                                       "factors": {"momentum": 0.2},
+                                                       "timestamp": t_first.isoformat()})
+        await bus.publish(EventType.SIGNAL_GENERATED, {"stock": "600000", "signal_type": "SELL", "score": 30,
+                                                       "timestamp": t_second.isoformat()})
         await bus.publish(EventType.SIGNAL_GENERATED, {"stock": "600000", "signal_type": "BUY", "score": 60,
                                                        "timestamp": now.isoformat()})
         await svc.stop()
 
     run(go())
     assert svc.get_signal_summary()["by_stock"] == {"600000": 3}
-    assert [s.score for s in svc.get_stock_signals("600000")] == [90, 30, 60]   # 按时间倒序
+    assert [s.score for s in svc.get_stock_signals("600000")] == [30, 90, 60]   # 按时间倒序
     score = svc.get_aggregated_score("600000")
     assert 30 < score < 90                                   # 近期权重更高
 
@@ -82,3 +86,43 @@ def test_http_api_end_to_end():
     assert client.post("/api/scoring", json={"rows": [{"date": "2024-01-01", "stock": "A", "close": 1}],
                                              "universe": ["A"], "as_of": "2024-01-01"}).json()["results"][0]["score_unavailable"] is True
     assert client.get("/api/signals").json()["total"] == 0
+
+
+def test_json_store_delete_returns_removed_count(tmp_path):
+    from src.services.store import JsonStore
+    s = JsonStore(str(tmp_path / "x.json"))
+    s.upsert({"code": "A", "qty": 1}, "code")
+    s.upsert({"code": "B", "qty": 2}, "code")
+    assert s.delete("code", "A") == 1
+    assert s.delete("code", "NOPE") == 0
+    assert [d["code"] for d in s.all()] == ["B"]
+
+
+def test_signals_rejects_non_positive_limit():
+    from src.services.api import app
+    client = TestClient(app)
+    assert client.get("/api/signals", params={"limit": 0}).status_code == 400
+    assert client.get("/api/signals", params={"limit": -1}).status_code == 400
+
+
+def test_settings_redaction_and_mask_preserves_secret(monkeypatch):
+    from src.services import api
+    from src.services.api import app
+    store = {}
+    monkeypatch.setattr(api, "_load_settings",
+                        lambda: {**api._DEFAULT_SETTINGS, "mx_apikey": "real_key"})
+    monkeypatch.setattr(api, "_save_settings", lambda d: store.update(d))
+    client = TestClient(app)
+
+    s = client.get("/api/settings").json()
+    assert s["mx_apikey"] == "***"
+
+    # 掩码回传不覆盖真实值
+    r = client.post("/api/settings", json={"mx_apikey": "***", "stock_list": "600519"}).json()
+    assert r["mx_apikey"] == "***"
+    assert store["mx_apikey"] == "real_key"
+    assert store["stock_list"] == "600519"
+
+    # 提供新值则覆盖
+    client.post("/api/settings", json={"mx_apikey": "new_key"})
+    assert store["mx_apikey"] == "new_key"

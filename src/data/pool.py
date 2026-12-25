@@ -13,6 +13,8 @@ from typing import Callable, Dict, List, Optional, Union
 import pandas as pd
 
 from src.backtest.rolling import BacktestResult, RollingBacktestEngine, RollingBacktestParams
+from src.data.degrade import is_quota_error
+from src.data.mx_client import MXClient
 from src.data.tdx_client import TDXClient
 from src.scoring.engine import ScoringEngine, ScoringResult
 
@@ -29,25 +31,42 @@ def default_ma_signal(kline: pd.DataFrame, window: int = 20) -> pd.Series:
 class TDXPoolDataSource:
     """批量取通达信行情，并转成回测 / 评分需要的格式"""
 
-    def __init__(self, client: Optional[TDXClient] = None):
+    def __init__(self, client: Optional[TDXClient] = None, fallback: Optional[MXClient] = None):
         self.client = client or TDXClient()
+        self.fallback = fallback if fallback is not None else MXClient()
 
     # ------------------------------------------------------------ 取数
     @staticmethod
     def _setcode_for(code: str, setcode: SetcodeSpec) -> str:
         return setcode.get(code, "1") if isinstance(setcode, dict) else setcode
 
+    def _should_fallback(self, exc: Exception) -> bool:
+        return self.fallback is not None and self.fallback.configured and is_quota_error(exc)
+
     def fetch_kline(self, code: str, setcode: SetcodeSpec = "1", period: str = "4",
                     want_num: int = 250, adjust: str = "1") -> pd.DataFrame:
-        return self.client.kline(code, setcode=self._setcode_for(code, setcode),
-                                 period=period, want_num=want_num, adjust=adjust)
+        try:
+            return self.client.kline(code, setcode=self._setcode_for(code, setcode),
+                                     period=period, want_num=want_num, adjust=adjust)
+        except Exception as e:
+            if self._should_fallback(e):
+                logger.warning("通达信 K 线失败(%s)，回退东方财富妙想: %s", code, e)
+                logger.warning("妙想 K 线为不复权收盘价（忽略 adjust=%s），与通达信复权口径可能不一致", adjust)
+                return self.fallback.kline(code, want_num=want_num)
+            raise
 
     def fetch_pool_kline(self, codes: List[str], setcode: SetcodeSpec = "1", period: str = "4",
                          want_num: int = 250, adjust: str = "1") -> Dict[str, pd.DataFrame]:
         return {code: self.fetch_kline(code, setcode, period, want_num, adjust) for code in codes}
 
     def fetch_quotes(self, code: str, setcode: SetcodeSpec = "1") -> dict:
-        return self.client.quotes(code, setcode=self._setcode_for(code, setcode))
+        try:
+            return self.client.quotes(code, setcode=self._setcode_for(code, setcode))
+        except Exception as e:
+            if self._should_fallback(e):
+                logger.warning("通达信行情失败(%s)，回退东方财富妙想: %s", code, e)
+                return self.fallback.quote(code)
+            raise
 
     # ------------------------------------------------------------ 板块成分股
     def get_board_constituents(self, board: str, max_constituents: Optional[int] = None,
@@ -101,7 +120,12 @@ class PoolScoringResult:
 def score_pool(codes: List[str], setcode: SetcodeSpec = "1", as_of: Optional[datetime] = None,
                want_num: int = 60, adjust: str = "1", engine: Optional[ScoringEngine] = None,
                client: Optional[TDXClient] = None) -> PoolScoringResult:
-    """从通达信批量取数，对股票池评分。as_of 默认取最新交易日"""
+    """从通达信批量取数，对股票池评分。
+
+    as_of 默认取各股 K 线最新日期的最大值（等价于「最新可得交易日」）；
+    停牌股在该时点无最新 bar，会用其停牌前最后可用数据参与因子计算，
+    评分反映其停牌前状态而非臆造当日数值。可显式传入 as_of 指定统一时点。
+    """
     ds = TDXPoolDataSource(client)
     frame = ds.build_scoring_frame(codes, setcode=setcode, want_num=want_num, adjust=adjust)
     as_of = pd.Timestamp(as_of) if as_of else frame.index.max()

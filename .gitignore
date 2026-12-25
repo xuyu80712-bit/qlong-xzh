@@ -7,7 +7,14 @@ snapshots/
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
 var/
+output/
+# 历史数据库为只读二进制数据，不入版本控制（仍保留在磁盘供 legacy_profile 查询）
+data/legacy/*.db
+# 个股利好提取器为外部工具，二进制不进入版本控制
+个股利好提取V1.3/*.exe
 # 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
 .openclaw/
 AGENTS.md
@@ -16,4 +23,3 @@ IDENTITY.md
 SOUL.md
 TOOLS.md
 USER.md
-todo-app/

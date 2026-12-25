@@ -44,8 +44,11 @@ class JsonStore:
             return item
 
     def delete(self, key: str, value: Any) -> int:
+        """删除匹配项，返回实际删除的条数。"""
         with self._lock:
             data = self._read()
-            data = [d for d in data if d.get(key) != value]
-            self._write(data)
-            return len(data)
+            kept = [d for d in data if d.get(key) != value]
+            removed = len(data) - len(kept)
+            if removed:
+                self._write(kept)
+            return removed

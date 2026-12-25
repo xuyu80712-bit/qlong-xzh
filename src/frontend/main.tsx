@@ -4,13 +4,23 @@ import AlertsPage from './components/AlertsPage';
 import BacktestPage from './components/BacktestPage';
 import ChatPage from './components/ChatPage';
 import DataCenterPage from './components/DataCenterPage';
+import DailyPicksPage from './components/DailyPicksPage';
 import DecisionSignalsPage from './components/DecisionSignalsPage';
+import MarketReviewPage from './components/MarketReviewPage';
 import PortfolioPage from './components/PortfolioPage';
 import SettingsPage from './components/SettingsPage';
+import StockNewsPage from './components/StockNewsPage';
+import StockProfilePage from './components/StockProfilePage';
 import StockScreeningPage from './components/StockScreeningPage';
+import WatchlistPage from './components/WatchlistPage';
 import './theme.css';
 
 const NAV_ITEMS: [string, string][] = [
+  ['daily_picks', '每日选股'],
+  ['watchlist', '关注池跟踪'],
+  ['market_review', '大盘复盘'],
+  ['stock_news', '个股利好'],
+  ['stock_profile', '个股档案'],
   ['screening', '选股'],
   ['backtest', '回测'],
   ['signals', '决策信号'],
@@ -22,6 +32,9 @@ const NAV_ITEMS: [string, string][] = [
 ];
 
 const PAGES: Record<string, React.FC> = {
+  market_review: MarketReviewPage,
+  stock_news: StockNewsPage,
+  stock_profile: StockProfilePage,
   screening: StockScreeningPage,
   backtest: BacktestPage,
   signals: DecisionSignalsPage,
@@ -33,8 +46,9 @@ const PAGES: Record<string, React.FC> = {
 };
 
 const App = () => {
-  const [active, setActive] = useState('screening');
-  const Page = PAGES[active] ?? StockScreeningPage;
+  const [active, setActive] = useState('daily_picks');
+  const [profileCode, setProfileCode] = useState<string | undefined>(undefined);
+  const Page = PAGES[active] ?? DailyPicksPage;
 
   return (
     <div className="app-shell">
@@ -55,7 +69,7 @@ const App = () => {
             </div>
           ))}
         </nav>
-        <div className="nav-foot">数据源：通达信 · Tushare · Futu …</div>
+        <div className="nav-foot">数据源：通达信 · 东方财富妙想 · TSP 本地</div>
       </aside>
 
       <div className="main">
@@ -71,7 +85,15 @@ const App = () => {
           </div>
         </div>
 
-        <div className="content"><Page /></div>
+        <div className="content">
+          {active === 'daily_picks'
+            ? <DailyPicksPage onOpenProfile={(code) => { setProfileCode(code); setActive('stock_profile'); }} />
+            : active === 'watchlist'
+              ? <WatchlistPage onOpenProfile={(code) => { setProfileCode(code); setActive('stock_profile'); }} />
+            : active === 'stock_profile'
+              ? <StockProfilePage initialCode={profileCode} />
+              : <Page />}
+        </div>
       </div>
     </div>
   );

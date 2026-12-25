@@ -1,0 +1,295 @@
+"""三步首板擒龙 历史回测（基于 TSP 本地日线，无需行情 API）
+
+流程：本地识别涨停/首板/连板 → 择时（大盘指数 + 涨停家数趋势）→ 主线聚合 + 打分 + 风控选股 → 模拟次日买入/持有 N 日卖出。
+
+说明（本地数据的简化）：
+- 涨停判定：收盘价 >= round(前收 × 涨跌幅, 2) - 0.005；创业板/科创板 20%，其余 10%（ST 未区分）
+- 行业：缓存 var/industry_map.json，首次从 TDX gsgk 补一次；无行业则归「未分类」
+- 择时：config["timing"]["index_ma"]（合成全市场等权指数 > MA 才出手）、["breadth_ma"]（涨停家数 > MA 才出手），0=关闭
+- 风控：市场情绪 breadth_min / 排除一字板 / 换手率区间 / 流通市值下限
+- 资金维度：本地无资金流向，用换手率因子近似
+"""
+import json
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional
+
+import pandas as pd
+
+from src.data.tsp_local import TSPLocalDataSource
+
+_GSGK_ENTRY = "TdxSharePCCW.tdxf10_gg_gsgk"
+_INDUSTRY_FETCH_WORKERS = 6
+_INDUSTRY_FETCH_TIMEOUT = 5.0
+_INDUSTRY_FETCH_LIMIT = 80
+_QUOTA_ERROR_MARKERS = ("quota", "429", "额度")
+
+
+def _is_20pct(symbol: str) -> bool:
+    code = symbol.split(".")[0]
+    return code.startswith(("300", "301", "688", "689"))
+
+
+_LU_COLS = ["symbol", "date", "open", "high", "low", "close", "volume", "amount",
+            "prev_close", "limit_price", "streak", "kind"]
+
+
+def detect_limit_up(pool: pd.DataFrame) -> pd.DataFrame:
+    """识别涨停/首板/连板。pool 长表需含 symbol/date/open/high/low/close/volume/amount
+
+    向量化实现：per-symbol 计算前收/涨停价，连续涨停计数得到首板/连板。
+    """
+    if pool.empty:
+        return pd.DataFrame(columns=_LU_COLS)
+    p = pool.sort_values(["symbol", "date"]).copy()
+    ratio = p["symbol"].map(_is_20pct).map({True: 1.20, False: 1.10})
+    p["prev_close"] = p.groupby("symbol")["close"].shift(1)
+    p["limit_price"] = (p["prev_close"] * ratio).round(2)
+    is_limit = p["close"] >= (p["limit_price"] - 0.005)
+    s = is_limit.astype(int)
+    grp = (s == 0).groupby(p["symbol"]).cumsum()
+    p["streak"] = s.groupby([p["symbol"], grp]).cumsum()
+    p["kind"] = p["streak"].map(lambda x: "首板" if x == 1 else ("连板" if x >= 2 else ""))
+    return p[is_limit].reset_index(drop=True)
+
+
+def _turnover_score(t: float, lo: float, hi: float) -> float:
+    """换手率因子：区间中点最优（健康放量），两端递减"""
+    mid = (lo + hi) / 2.0
+    half = max((hi - lo) / 2.0, 1e-6)
+    return max(0.0, 1.0 - abs(t - mid) / half)
+
+
+def _tech_score(streak: int) -> float:
+    """技术维度：连板趋势加分，高位（>=4板）折价防追高"""
+    if streak == 1:
+        return 0.6
+    if streak == 2:
+        return 0.8
+    if streak == 3:
+        return 1.0
+    return 0.7
+
+
+def _market_index(pool: pd.DataFrame) -> pd.Series:
+    """合成全市场等权指数净值：每日全市场个股涨跌幅均值累计。
+
+    返回 index=date、值为累计净值 的 Series（用于大盘择时，MA 之上视为多头环境）。
+    """
+    p = pool.sort_values(["symbol", "date"])
+    prev = p.groupby("symbol")["close"].shift(1)
+    ret = p["close"] / prev - 1.0
+    daily = ret.groupby(p["date"]).mean()
+    return (1.0 + daily).cumprod()
+
+
+def load_industry_map(codes: List[str], cache_path: str = "var/industry_map.json",
+                      allow_fetch: bool = True,
+                      max_fetch: int = _INDUSTRY_FETCH_LIMIT,
+                      timeout: float = _INDUSTRY_FETCH_TIMEOUT) -> Dict[str, str]:
+    """行业映射：读缓存，缺失的限量并发用 TDX gsgk 补并写回。
+
+    - 单次最多补 max_fetch 只，避免把上游配额打满；
+    - 遇配额错误立即熔断，剩余缺失在内存中按「未分类」兜底；
+    - 仅把成功取到的行业写回缓存，不用「未分类」污染已有真实映射。
+    """
+    m: Dict[str, str] = {}
+    if os.path.exists(cache_path):
+        with open(cache_path, encoding="utf-8") as f:
+            m = json.load(f)
+    missing = sorted(set(codes) - set(m))
+    if not (allow_fetch and missing and max_fetch > 0):
+        return {**m, **{c: "未分类" for c in missing}}
+
+    from src.data.tdx_client import TDXClient
+    target = missing[:max_fetch]
+    stop = threading.Event()
+    local = threading.local()
+
+    def client_for_thread() -> TDXClient:
+        client = getattr(local, "client", None)
+        if client is None:
+            client = TDXClient(timeout=timeout)
+            local.client = client
+        return client
+
+    def fetch_one(code: str):
+        if stop.is_set():
+            return code, None
+        try:
+            d = client_for_thread().call("tdx_api_data", {"entry": _GSGK_ENTRY, "fixedTag": "0", "code": code})
+            tables = d.get("response", {}).get("transformed", {}).get("tables", []) if isinstance(d, dict) else []
+            rows = tables[0].get("rows", []) if tables else []
+            if not rows:
+                return code, None
+            return code, str(rows[0].get("通达信研究行业", "") or "未分类")
+        except Exception as e:
+            msg = str(e).lower()
+            if any(marker in msg for marker in _QUOTA_ERROR_MARKERS):
+                stop.set()
+            return code, None
+
+    fetched: Dict[str, str] = {}
+    with ThreadPoolExecutor(max_workers=min(_INDUSTRY_FETCH_WORKERS, len(target))) as pool:
+        for code, industry in pool.map(fetch_one, target):
+            if industry is not None:
+                fetched[code] = industry
+
+    if fetched:
+        m = {**m, **fetched}
+        parent = os.path.dirname(cache_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(m, f, ensure_ascii=False, indent=2)
+    return {**m, **{c: "未分类" for c in missing if c not in m}}
+
+
+def run_historical_backtest(
+    tsp: TSPLocalDataSource,
+    start: str,
+    end: str,
+    cfg: Dict[str, Any],
+    hold_days: int = 1,
+    top_per_day: int = 5,
+    fetch_industry: bool = True,
+) -> Dict[str, Any]:
+    instruments = tsp.get_instruments()
+    instruments["code"] = instruments["code"].astype(str)
+    code_to_name = dict(zip(instruments["code"], instruments["name"]))
+    float_map = dict(zip(instruments["symbol"], instruments["float_shares"]))
+
+    pool = tsp.get_pool_kline(instruments["symbol"].tolist(), start, end)
+    pool["date"] = pd.to_datetime(pool["date"])
+    pool = pool.sort_values(["symbol", "date"])
+
+    lu = detect_limit_up(pool)
+    if lu.empty:
+        return {"trades": 0, "total_return": 0.0, "avg_return": None, "win_rate": None, "results": []}
+
+    lu["code"] = lu["symbol"].str.split(".").str[0]
+    industry = load_industry_map(lu["code"].unique().tolist(), allow_fetch=fetch_industry)
+    lu["sector"] = lu["code"].map(lambda c: industry.get(c, "未分类"))
+
+    # 市场情绪：当日全市场涨停家数（过滤前统计，反映市场温度）
+    lu["breadth"] = lu["date"].map(lu.groupby("date").size())
+
+    # 择时开关：大盘指数（合成等权指数）与涨停家数趋势，均在过滤前基于全市场计算
+    timing = cfg.get("timing", {})
+    mask = pd.Series(True, index=lu.index, dtype=bool)
+    index_ma = int(timing.get("index_ma", 0))
+    if index_ma > 0:
+        idx = _market_index(pool)
+        ok = idx > idx.rolling(index_ma).mean()
+        mask &= lu["date"].map(ok).fillna(False).astype(bool)
+    breadth_ma = int(timing.get("breadth_ma", 0))
+    if breadth_ma > 0:
+        b = lu.groupby("date").size()
+        ok = b > b.rolling(breadth_ma).mean()
+        mask &= lu["date"].map(ok).fillna(False).astype(bool)
+    lu = lu[mask]
+
+    # 增强特征（纯本地可算）：换手率 / 封板比 / 流通市值 / 一字板
+    lu["turnover"] = lu["volume"] * 100.0 / lu["symbol"].map(float_map)
+    lu["seal_ratio"] = lu["close"] / lu["limit_price"].replace(0, float("nan"))
+    lu["float_mcap"] = lu["close"] * lu["symbol"].map(float_map)
+    lu["is_yizi"] = ((lu["open"] == lu["high"]) & (lu["high"] == lu["low"])
+                     & (lu["low"] == lu["close"]))
+
+    # 风控硬过滤（提升胜率的主力）
+    risk = cfg.get("risk", {})
+    breadth_min = float(risk.get("breadth_min", 0.0))
+    if breadth_min > 0:
+        lu = lu[lu["breadth"] >= breadth_min]
+    if risk.get("exclude_yizi", True):
+        lu = lu[~lu["is_yizi"]]
+    if risk.get("only_first_board", False):
+        lu = lu[lu["kind"] == "首板"]
+    tmin = float(risk.get("turnover_min", 0.0))
+    tmax = float(risk.get("turnover_max", 1.0))
+    lu = lu[(lu["turnover"] >= tmin) & (lu["turnover"] <= tmax)]
+    lu = lu[lu["seal_ratio"] >= float(risk.get("seal_ratio_min", 0.0))]
+    mcap_min = float(risk.get("float_mcap_min", 0.0))
+    lu = lu[lu["float_mcap"] >= mcap_min]
+    mcap_max = risk.get("float_mcap_max")
+    if mcap_max:
+        lu = lu[lu["float_mcap"] <= float(mcap_max)]
+    if lu.empty:
+        return {"trades": 0, "total_return": 0.0, "avg_return": None, "win_rate": None, "results": []}
+
+    # 预分组：symbol → 排序后的日线（reset_index 使 k.iloc 用位置索引，而非被 sort 打乱的标签索引）
+    by_symbol = {s: g.sort_values("date").reset_index(drop=True) for s, g in pool.groupby("symbol", sort=False)}
+    sc = cfg["scoring"]
+    w = sc["weights"]
+    cost = cfg.get("transaction_cost", 0.001)
+
+    trades: List[Dict[str, Any]] = []
+    for T, day in lu.groupby("date"):
+        sector_count = day["sector"].value_counts()
+        rows = []
+        for _, r in day.iterrows():
+            tech = _tech_score(int(r["streak"]))
+            main = min(1.0, int(sector_count.get(r["sector"], 0)) / 10.0)
+            safety = 1.0 if sc["price_min"] <= r["close"] <= sc["price_max"] else 0.0
+            funds = _turnover_score(float(r["turnover"]), tmin, tmax)
+            score = w["mainline"] * main + w["technical"] * tech + w["funds"] * funds + w["safety"] * safety
+            rows.append({"symbol": r["symbol"], "code": r["code"], "sector": r["sector"],
+                         "price": r["close"], "tech": tech, "safety": safety, "score": score})
+        rows.sort(key=lambda x: (-x["score"], -(x["tech"])))
+        picks = [x for x in rows if x["safety"] > 0][:top_per_day]
+
+        for p in picks:
+            k = by_symbol.get(p["symbol"])
+            if k is None:
+                continue
+            day_positions = k.index[k["date"] == T]
+            if len(day_positions) == 0:
+                continue
+            i = int(day_positions[0])
+            if i + 1 + hold_days >= len(k):
+                continue
+            buy = k.iloc[i + 1]["open"]
+            sell = k.iloc[i + 1 + hold_days]["open"]
+            if buy <= 0 or sell <= 0:
+                continue
+            ret = float(sell) / float(buy) - 1 - 2 * cost
+            trades.append({"date": str(T.date()), "code": p["code"],
+                           "name": code_to_name.get(p["code"], p["code"]),
+                           "sector": p["sector"], "buy": round(float(buy), 2),
+                           "sell": round(float(sell), 2), "return": round(ret, 4),
+                           "score": round(float(p["score"]), 3)})
+
+    if not trades:
+        return {"trades": 0, "total_return": 0.0, "avg_return": None, "win_rate": None, "results": []}
+    rets = [t["return"] for t in trades]
+    win = sum(1 for r in rets if r > 0) / len(rets)
+    equity = float((pd.Series(rets) + 1).prod() - 1)
+    return {"trades": len(trades), "avg_return": float(pd.Series(rets).mean()),
+            "win_rate": win, "total_return": equity, "results": trades}
+
+
+if __name__ == "__main__":
+    import argparse
+
+    from src.strategy import load_config
+
+    ap = argparse.ArgumentParser(description="三步首板擒龙 历史回测（TSP 本地数据）")
+    ap.add_argument("--start", required=True, help="起始日 YYYY-MM-DD")
+    ap.add_argument("--end", required=True, help="结束日 YYYY-MM-DD")
+    ap.add_argument("--hold", type=int, default=1, help="持有交易日数")
+    ap.add_argument("--top", type=int, default=5, help="每日出票数")
+    ap.add_argument("--config", default="config/strategy.json", help="策略配置路径")
+    args = ap.parse_args()
+
+    tsp = TSPLocalDataSource()
+    if not tsp.available():
+        raise SystemExit("TSP 本地数据不可用（G:/TSP/data/kline_daily 不存在）")
+    result = run_historical_backtest(
+        tsp, args.start, args.end, load_config(args.config),
+        hold_days=args.hold, top_per_day=args.top)
+    print(json.dumps({k: v for k, v in result.items() if k != "results"},
+                     ensure_ascii=False, indent=2))
+    for t in result.get("results", []):
+        print(f"{t['date']} {t['code']} {t['name']} [{t['sector']}] "
+              f"买{t['buy']} 卖{t['sell']} 收益{t['return']:+.2%} 分{t['score']}")

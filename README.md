@@ -19,12 +19,12 @@
 
 ## 安装与测试
 
-要求 Python 3.11+。
+要求 Python 3.11+。若默认 `python` 指向的解释器没有项目依赖，请用已安装依赖的解释器（例如 `py -3.12`），或先执行安装命令。
 
 ```bash
-pip install -r requirements.txt      # pandas、numpy、pytest
-pip install fastapi uvicorn          # 可选：运行 HTTP 接口
-python -m pytest                     # 在项目根目录运行
+python -m pip install -r requirements.txt   # pandas、numpy、httpx、pyarrow、pytest
+python -m pip install fastapi uvicorn       # 可选：运行 HTTP 接口
+python -m pytest                            # 在项目根目录运行
 ```
 
 所有示例都在项目根目录执行。
@@ -162,11 +162,17 @@ asyncio.run(demo())
 - `pm.unload_plugin("momentum_factor")` 卸载插件；`PluginManager().load_plugin("src.plugins.momentum_factor")` 或传入 `.py` 路径单独加载。
 - 市场阶段检测需要 `close`、`limit_up`、`limit_down`、`up_count`、`down_count` 五列（`volume` 可选），缺少时抛出 `ValueError`；结果为 `BULLISH` / `BEARISH` / `RANGE`。
 
-## HTTP 接口
+## UI 面板与 HTTP 接口
+
+**一键启动**：双击项目根目录的 `start_ui.bat`（或在根目录执行 `start_ui.bat`），脚本会自动选择带依赖的 Python 解释器、启动后端并在浏览器打开面板 `http://127.0.0.1:8002`。若 `src/frontend/dist` 尚未构建会自动执行 `npm run build`；关闭脚本窗口即停止服务。若 8002 已被占用，脚本只打开浏览器，不会重复启动进程。
+
+手动启动：
 
 ```bash
-uvicorn src.services.api:app --port 8000
+uvicorn src.services.api:app --port 8002
 ```
+
+端口 8000 常被本机其他程序占用，如 8002 也冲突可修改 `start_ui.bat` 中的 `PORT` 或换其他空闲端口。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -176,9 +182,70 @@ uvicorn src.services.api:app --port 8000
 | POST | `/api/dsl/parse` | `{"expression": "...", "variables": ["close"]}`（`variables` 可省略） |
 | POST | `/api/backtest` | `{"dates": [...], "close": [...], "signals": [...], "sample_out_sizes": [60], "rolling_window": 60}` |
 | POST | `/api/scoring` | `{"rows": [{"date", "stock", "close", ...}], "universe": [...], "as_of": "2024-12-31"}` |
-| POST | `/api/screening` | 选股：`{"scope": "market", "query": "主力净流入"}` 或 `{"scope": "board", "board": "白酒"}` |
+| POST | `/api/screening` | 选股：`{"scope": "market", "query": "主力净流入"}` 或 `{"scope": "board", "board": "白酒"}`；默认 `exclude_cold=true` 剔除创业板/科创板/北交所/B股/银行/证券/保险/ST，传 `false` 可关闭；通达信配额耗尽时自动降级妙想并在响应里带 `degraded`/`provider`/`quote_time` |
+| GET | `/api/screening/smart` | 按大盘情绪自动选股（`?top_n=3&price_min=4&price_max=15`）：主线资金跟随 + 不追高，返回策略档位与主力净额排序结果 |
+| GET | `/api/screening/tech` | 8 条件技术形态选股（`?top_n=3&price_min=4&price_max=15`）：涨幅 2–5%、流通市值 50–200 亿、换手 4–10%、量比>1、成交量>1、量价齐升、均线多头排列、强于大盘、分时主力流入；前 5 项+主力流入为硬门槛，形态项按命中数+主力净额排序 |
+| GET | `/api/market/review` | 大盘复盘（默认最新交易日，可加 `?date=YYYY-MM-DD`） |
+| GET | `/api/market/reviews` | 大盘复盘历史列表 |
+| POST | `/api/market/review/sync` | 从 Daily Stock Analysis 复盘库同步最新复盘 |
+| GET | `/api/stock-news` | 个股利好细化报告（默认最新交易日，可加 `?date=YYYY-MM-DD`） |
+| GET | `/api/stock-news/history` | 个股利好报告历史列表 |
+| POST | `/api/stock-news/sync` | `{"run_extractor": false}` 同步报告；`true` 先调用提取器无界面抓取一次 |
+| GET | `/api/stock-profiles` | 已建档个股列表（本地 `var/stock_profiles/`） |
+| GET | `/api/stock-profile/{code}` | 建立或读取个股档案（`?cached=true` 只读本地缓存）：行情/估值/财务/技术/利好事件，标注来源与时点 |
+| GET | `/api/stock-profile/{code}/history` | 个股历史档案：从 `data/legacy/` 只读查询资金画像、股性快照与涨停事件 |
+| GET | `/api/daily-picks` | 每日选股归档：返回按交易日倒序的日期列表与最新一日入选股票 |
+| GET | `/api/daily-picks/{date}` | 按指定交易日读取每日选股归档（`YYYY-MM-DD`） |
+| POST | `/api/daily-picks/generate` | 执行当日选股（大盘情绪 + 8 条件技术形态）并落盘到 `var/daily_picks/`，供 UI 展示 |
+| GET | `/api/watchlist` | 关注池清单 + 快照列表 + 最新跟踪快照（板块聚合 / 异动 / 利好命中） |
+| GET | `/api/watchlist/snapshot` | 最新跟踪快照；`GET /api/watchlist/snapshot/{date}` 按交易日读取 |
+| POST | `/api/watchlist/import` | 从 CSV 重新导入关注池（可选 `{"csv_path": "绝对路径.csv"}`，源文件只读） |
+| POST | `/api/watchlist/refresh` | 批量取最近交易日行情并生成/覆盖当日跟踪快照（可选 `{"date": "YYYY-MM-DD"}`） |
+| GET | `/api/auction-picks` | 集合竞价双方案选股结果（A 强势动量 / B 温和高开性价比，含全候选池因子打分、板块共振）；默认昨日首板口径，`?universe=watchlist` 取 27 只对照口径 |
+| GET | `/api/first-board-pool` | 昨日首板池及连板剔除依据（妙想「连续涨停天数」字段） |
+| GET | `/api/auction-picks/track` | 全天跟踪摘要：两方案自开盘价等权收益、胜率、超额、盘中回撤与优劣结论 |
+| POST | `/api/auction-picks/evaluate` | 立即采样并生成收盘评估快报 `output/竞价选股_<日期>_全天评估.md` |
+| GET | `/api/tools/catalog` | 工具发现目录：返回选股/复盘/利好/个股档案/每日选股/关注池/竞价选股工具清单与入参说明，供 AI Agent 按需发现 |
+| POST | `/api/tools/call` | 按工具目录中的 `name` 统一分发调用，如 `{"name": "screen_tech", "arguments": {"top_n": 3}}` |
 
 参数不合法时返回 400，并在 `detail` 中写明原因。
+
+### 关注池跟踪
+
+`src/data/watchlist.py` 把外部 CSV 清单（`G:/表格_20261225.csv`，可用环境变量 `WATCHLIST_CSV` 覆盖）解析为「板块 → 股票名称 + 6 位代码」的关注池，落盘 `var/watchlist.json`；启动时自动导入，源 CSV 只读、不修改。
+
+按交易日跟踪的快照落在 `var/watchlist_snapshots/<YYYY-MM-DD>.json`：行情由东方财富妙想 `mx_ashare_finance_data` 一次批量取全部关注股（单次最多 500 只，当前 27 只一次完成）最近交易日的收盘价、涨跌幅、成交额、换手率，`as_of` 以返回列头日期为准；事件侧匹配本地 `var/stock_news.json` 最新个股利好报告。快照含逐只明细、板块聚合（平均涨跌/涨跌家数/涨停数/成交额/领涨股）、异动清单（涨停/大涨/大跌/跌停/高换手/放量/利好/利空）与上一份快照的涨跌幅环比，所有字段标注 `as_of`、`provider`、`sources`，缺失项留空并记入 `warnings`，不臆造数值。盘前/盘中口径由 `market_session` 标注，行情始终为最近交易日收盘，不冒充实时盘中价。
+
+UI 面板「关注池跟踪」页支持快照日期切换、板块筛选、一键刷新与跳转个股档案；工具目录新增 `watchlist` 工具，`POST /api/tools/call` 可用 `{"name": "watchlist", "arguments": {"date": "YYYY-MM-DD"}}` 读取。工作日盘后有自动化任务定时刷新快照并汇报异动。
+
+### 集合竞价双方案选股与全天跟踪
+
+**正式候选池口径：早盘选股在「昨天的首板」基础上进行**（老板口径）。`src/strategy/first_board.py` 从上一交易日关注池快照的涨停清单出发，用妙想 `mx_ashare_finance_data` 的「连续涨停天数」字段判定：连续涨停天数 = 1 为首板，≥2 为连板并剔除，落盘 `var/auction_picks/prev_day_first_board.json`（含判定依据、被剔除连板股、来源时点）。2026-12-24 的 8 只涨停候选中，首板 6 只（002212、002708、002724、601777、603009、603106），连板剔除 2 只（002017 东信和平、002086 东方海洋，均 2 连板）。原关注池 27 只保留为对照口径（`--universe watchlist`）。
+
+`src/strategy/auction_picks.py` 默认以首板池为候选池（`--universe first_board`），用通达信实时行情通道取竞价虚拟匹配价 / 开盘价（`HQInfo.Now`）、量比（`LB`）、竞价匹配量（`BspInfo[0]`）、涨跌停价与流通股本，按两套独立打分各取 Top N：
+
+- **方案 A 竞价强势动量（追强）**：竞价涨幅 30 + 量比 25 + 竞价额/流通市值 20 + 净委买 10 + 板块共振 10 + 距涨停 5；硬过滤「必须高开、量比≥1、排除真一字涨停」。
+- **方案 B 温和高开性价比（防高开低走）**：温和高开钟形 25 + 温和量比 15 + 竞价换手适中 10 + 昨日未过热/超跌回补 15 + 利好命中 10 + 板块共振 10 + 净委买 10 + 可买性 5；硬过滤「高开≤7%、低开≥-3%、量比 1~12、排除一字涨停」。
+
+结果落 `var/auction_picks/<date>.json` 与 `output/竞价选股_<YYYYMMDD>_移交.md`；9:25 后 `BspInfo` 转为五档盘口量，故 09:24 竞价末段采样 `var/auction_picks/<date>_pre0925.json` 的竞价量因子会回填到 9:27 正式结果，并单独标注 `post_open_bid_lots`。全天按 9:35 / 10:35 / 11:35 / 13:35 / 14:35 / 15:35 采样，以开盘价为等权买入基准，落 `var/auction_picks/<date>_track.jsonl` 与 `_track.json`，收盘由 `--mode evaluate` 按等权收益、胜率、相对 27 只关注池等权基准超额、盘中最大回撤判定哪套方案更合适，产出 `output/竞价选股_<YYYYMMDD>_全天评估.md`。
+
+通道降级：竞价与盘中优先走通达信实时行情；上游配额耗尽时，竞价结果回退到 `09:24` 竞价末段真实采样并标注「虚拟匹配价，非最终开盘价」，盘中采样改走 `MXClient` 直连东方财富妙想 `mx_ashare_finance_data` 取当日实时最新价（27 只一次批量，带 `HH:MM` 时点）；两条通道都失效时不写空样本、不编造价格，保留上一份摘要并记入 `<date>_track_errors.log`。
+
+首板口径产物为 `var/auction_picks/<date>_first_board.json` 与 `output/竞价选股_<YYYYMMDD>_首板口径.md`；全天采样同时产出 `<date>_first_board_track.json`（正式口径）与 `<date>_track.json`（对照口径），收盘评估以首板口径结论为准并列出对照口径。
+
+命令：`python -m src.strategy.auction_picks --mode auction|track|evaluate [--top 5] [--universe first_board|watchlist]`；首板池刷新 `python -c "from src.strategy import first_board; first_board.refresh_pool()"`；当日定时调度见 `var/auction_scheduler.py`。工具目录新增 `auction_picks` / `auction_track` / `first_board_pool` 工具（共 12 个）。
+
+### 标准化选股数据模型
+
+`src/data/standard_models.py` 定义跨数据源统一的 `ScreeningQuote` 与 `parse_screener_row` 纯函数，集中解析通达信带日期后缀的动态指标列（换手率、量比、流通市值、成交量、主力净额、形态标签），并统一输出 `as_of`（交易日）与 `provider`（来源）元数据；`screen_stocks_page`、`screen_stocks_raw` 与 8 条件技术选股共用该契约，新增数据源只需产出同样结构。
+
+### 大盘复盘接入
+
+`src/data/market_review.py` 只读读取 `G:\TSP\Daily Stock Analysis\data\stock_analysis.db` 中 `analysis_history` 表的 `market_review` 记录（可用环境变量 `DSA_DB_PATH` 覆盖路径），解析结构化复盘 payload 与 Markdown 正文，按交易日去重（同日保留最新生成的一条）后写入系统本地 `var/market_reviews.json`。后端启动时自动同步一次，UI 面板「大盘复盘」页默认展示最新复盘，点击「同步最新复盘」可随时增量更新；源库不存在时不影响系统启动，仍展示已保存的复盘。
+
+### 个股利好接入
+
+`src/data/stock_news.py` 只读解析 `个股利好提取V1.3/个股利好报告/` 中的 `YYYYMMDD_个股利好细化报告.md` 与 `历史提取记录.jsonl`（可用环境变量 `STOCK_NEWS_REPORT_DIR` 覆盖），把利好五级 / 利空三级、类别与评级分布、当日主线、风险提示、沪深主板三段代码清单及代码名称对照表规范化后写入 `var/stock_news.json`。后端启动时自动同步一次，UI 面板「个股利好」页支持评级/层级/关键词过滤、代码清单一键复制与完整 Markdown 报告查看；点击「立即提取（近24小时）」会调用 `个股利好提取器.exe --run` 无界面抓取并同步最新报告（约 10–40 秒），源报告目录不存在时静默降级、仍展示已保存报告。
 
 ## 目录结构
 
@@ -190,6 +257,15 @@ src/
   core/plugin_manager.py     插件管理器
   core/snapshot_mgr.py       快照管理
   data/tdx_client.py         通达信数据服务客户端
+  data/mx_client.py          东方财富妙想回退客户端
+  data/degrade.py            数据源降级判定（单一入口）
+  data/market_review.py      大盘复盘只读接入与本地同步
+  data/stock_news.py         个股利好提取器 v1.3 只读接入与本地同步
+  data/watchlist.py          关注池与跟踪快照
+  data/stock_profile.py      个股档案
+  data/pool.py               股票池批量评分/回测
+  data/standard_models.py    跨源统一选股数据模型
+  strategy/                  主线/技术/情绪/竞价/每日选股/首板池
   plugins/                   动量因子、市场阶段、惰性因子、多盘快照、通知、TDX 数据源
   scoring/engine.py          评分引擎
   services/api.py           HTTP 接口
@@ -206,7 +282,7 @@ docs/                        设计、审核、整改文档
 ```bash
 cd src/frontend
 npm install
-npm run dev          # 开发服务器，/api 代理到 http://127.0.0.1:8000
+npm run dev          # 开发服务器，/api 代理到 http://127.0.0.1:8002
 ```
 
 ## 通知
@@ -262,6 +338,14 @@ results = RollingBacktestEngine(RollingBacktestParams([60], 60)).run(kline, sign
 - `kline()` 返回 `DatetimeIndex` 的 DataFrame，列 `open/high/low/close/volume/amount`，可直接喂给回测/评分。
 - `quotes()` 返回实时快照，`BspInfo` 是十档盘口（L2 档位数据，交易时段才有值）。
 - `f10(entry, code, ...)` 查询 F10 深度资料（财务报表、股东、资金流向等，接口名见 `tdx_api_data` 说明）。
+
+### 备用数据源（东方财富妙想）
+
+通达信返回配额耗尽或鉴权错误时，行情、日线、股票池评分/回测、决策信号与智能问答会自动回退到东方财富妙想，无需手工切换。凭证按 `MX_API_KEY` 环境变量 → `var/settings.json` 的 `mx_apikey` → `docs/MCP_妙想配置指南.md` 顺序读取（不写入代码库）。
+
+**条件选股降级（2026-12-25 起）**：`src/data/screening_fallback.py` 把妙想 `mx_stocks_screener` 的结构化 sheet 解析成既有 `ScreeningQuote` 标准行；`TDXClient.screen_stocks_page` / `screen_stocks_raw` 捕获配额 / 鉴权 / 连接类错误后自动降级，因此 `/api/screening`、智能选股、8 条件技术形态选股、工具目录分发与每日选股共用同一条兜底。响应新增 `provider`、`degraded`、`degrade_reason`、`as_of`、`quote_time`、`coverage_note`、`notes`，前端「选股」页显示黄色降级提示条而非报错。妙想口径差异：成交量单位为股（通达信为手）、主力净额/流通市值单位为元、无通达信形态标签、条件语义由妙想筛选器解释；盘中时点从列名 `-HH:MM` 后缀提取，交易日从 `-YYYY.MM.DD` 后缀提取，均不编造。非配额类错误不降级，照常抛错。板块成分股解析仍依赖通达信接口。
+
+实测（2026-12-25 10:34 盘中，通达信 `MCP error -32603: Your usage quota has been reached`）：`/api/screening` 返回 200、`degraded=true`、妙想命中 30 只本地过滤后取 5 只；`tests/test_screening_fallback.py` 8 项单测覆盖解析、剔除规则、双入口回退与 API 元信息。
 
 ### 股票池批量回测 / 评分
 

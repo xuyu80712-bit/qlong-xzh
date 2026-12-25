@@ -64,3 +64,16 @@ def test_publish_10001_times_does_not_block():
 
     run(go())
     assert True
+
+
+def test_publish_timestamps_are_strictly_increasing():
+    bus = EventBus()
+    timestamps = []
+    bus.subscribe(EventType.DATA_FETCHED, lambda e: timestamps.append(e.timestamp))
+
+    async def go():
+        for i in range(20):
+            await bus.publish(EventType.DATA_FETCHED, {"i": i})
+
+    run(go())
+    assert all(a < b for a, b in zip(timestamps, timestamps[1:]))

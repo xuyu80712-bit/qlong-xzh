@@ -82,7 +82,26 @@ def _to_float(value: Any) -> Optional[float]:
         return None
 
 
+def _dynamic_value(row: Dict[str, Any], prefix: str) -> Optional[float]:
+    """提取动态列名（如「换手率(%)<br>2026.12.24」）对应的数值"""
+    for key, value in row.items():
+        if str(key).startswith(prefix) and value not in (None, ""):
+            return _to_float(value)
+    return None
+
+
+def _net_inflow(row: Dict[str, Any]) -> Optional[float]:
+    """提取动态列名如「主力净额<br>2026.12.24」对应的净流入金额（元）"""
+    return _dynamic_value(row, "主力净额")
+
+
 _BOARD_RE = re.compile(r"【(\d+)】([^\n]*)\n\s*类型:\s*板块代码\s*\|\s*setcode:\s*(\d+)")
+
+
+def _should_fallback_screening(exc: BaseException) -> bool:
+    """选股通道是否属于可降级的配额 / 连接故障（与 pool.py 口径一致）。"""
+    from src.data.degrade import is_quota_error
+    return is_quota_error(exc)
 
 
 def _parse_boards(text: str) -> List[Dict[str, str]]:
@@ -158,6 +177,8 @@ class TDXClient:
         content = first.get("result", {}).get("content", [])
         texts = [c.get("text", "") for c in content if c.get("type") == "text"]
         joined = "\n".join(texts)
+        if re.match(r"MCP error\s+-\d+", joined.strip()):
+            raise RuntimeError(f"工具 {tool} 调用失败: {joined.strip()}")
         parsed = _extract_json_object(joined)
         return parsed if parsed is not None else joined
 
@@ -259,22 +280,129 @@ class TDXClient:
             raise ValueError(f"板块 {board_name!r} 没有筛选到成分股")
         return out[:max_constituents] if max_constituents else out
 
-    def screen_stocks(self, query: str, page_size: int = 20) -> List[Dict[str, Any]]:
-        """自然语言选股（tdx_screener）→ [{code, name, price, change, market, sector}]"""
-        data = self.call("tdx_screener", {"message": query, "pageNo": "1", "pageSize": str(page_size)})
+    def screen_stocks_page(self, query: str, page_size: int = 20,
+                           exclude_cold: bool = True) -> Dict[str, Any]:
+        """自然语言选股；通达信配额/通道故障时自动降级到妙想条件选股。"""
+        try:
+            return self._screen_stocks_page_tdx(query, page_size, exclude_cold)
+        except Exception as e:
+            if not _should_fallback_screening(e):
+                raise
+            from src.data.screening_fallback import screen_stocks_mx
+            logger.warning("通达信选股失败(%s)，回退东方财富妙想条件选股", e)
+            mx = screen_stocks_mx(query, page_size=page_size,
+                                   exclude_cold=exclude_cold, degrade_reason=str(e))
+            return {"total": mx["total"], "as_of": mx["as_of"],
+                    "quote_time": mx["quote_time"], "as_of_source": mx["as_of_source"],
+                    "provider": mx["provider"], "degraded": True,
+                    "degrade_reason": mx["degrade_reason"],
+                    "coverage_note": mx["coverage_note"], "notes": mx["notes"],
+                    "results": mx["results"]}
+
+    def _screen_stocks_page_tdx(self, query: str, page_size: int = 20,
+                                exclude_cold: bool = True) -> Dict[str, Any]:
+        """自然语言选股（tdx_screener）→ {total: 上游命中总数, results: [...]}
+
+        exclude_cold=True 时默认剔除创业板/科创板/北交所/B股/银行/证券/保险/ST，
+        先由上游「剔除」语句过滤，再对结果做本地双保险，必要时翻页补足条数。
+        """
+        from src.data.screening_filter import build_query, filter_rows
+        from src.data.standard_models import parse_screener_row
+
+        q = build_query(query, exclude_cold)
+        # 上游已按「剔除」语句过滤，本地过滤仅作双保险；无需 3 倍冗余拉大页导致耗时翻倍
+        fetch_size = max(min(page_size, 100), 60) if exclude_cold else page_size
+        total = 0
+        as_of = None
+        out: List[Dict[str, Any]] = []
+        seen = set()
+        for page_no in range(1, 6):
+            data = self.call("tdx_screener", {
+                "message": q, "pageNo": str(page_no), "pageSize": str(fetch_size)})
+            if not isinstance(data, dict) or not data.get("data"):
+                break
+            if page_no == 1:
+                meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+                try:
+                    total = int(meta.get("total") or len(data["data"]))
+                except (TypeError, ValueError):
+                    total = len(data["data"])
+            batch = []
+            for r in data["data"]:
+                if not isinstance(r, dict):
+                    continue
+                code = str(r.get("sec_code", ""))
+                if not code or code in seen:
+                    continue
+                seen.add(code)
+                quote = parse_screener_row(r, as_of=as_of)
+                as_of = as_of or quote.as_of
+                batch.append(quote.to_dict())
+            out.extend(filter_rows(batch, exclude_cold))
+            if len(out) >= page_size or len(batch) < fetch_size:
+                break
+        return {"total": total, "as_of": as_of, "provider": "tdx",
+                "degraded": False, "degrade_reason": None, "quote_time": None,
+                "notes": [], "results": out[:page_size]}
+
+    def screen_stocks_raw(self, query: str, page_size: int = 100,
+                          exclude_cold: bool = True) -> Dict[str, Any]:
+        """自然语言选股（保留动态指标列）；通达信故障时自动降级到妙想条件选股。"""
+        try:
+            return self._screen_stocks_raw_tdx(query, page_size, exclude_cold)
+        except Exception as e:
+            if not _should_fallback_screening(e):
+                raise
+            from src.data.screening_fallback import screen_stocks_mx
+            logger.warning("通达信指标选股失败(%s)，回退东方财富妙想条件选股", e)
+            mx = screen_stocks_mx(query, page_size=page_size,
+                                   exclude_cold=exclude_cold, degrade_reason=str(e),
+                                   include_raw=True)
+            return {"total": mx["total"], "as_of": mx["as_of"],
+                    "quote_time": mx["quote_time"], "as_of_source": mx["as_of_source"],
+                    "provider": mx["provider"], "degraded": True,
+                    "degrade_reason": mx["degrade_reason"],
+                    "coverage_note": mx["coverage_note"], "notes": mx["notes"],
+                    "rows": mx["rows"]}
+
+    def _screen_stocks_raw_tdx(self, query: str, page_size: int = 100,
+                               exclude_cold: bool = True) -> Dict[str, Any]:
+        """自然语言选股，保留上游动态指标列（换手率/量比/流通市值/成交量/主力净额/形态标签）。
+
+        返回 {total: 上游命中总数, rows: [{code, name, price, change, market, sector,
+            net_inflow, turnover, volume_ratio, float_mv, volume, ma_bull, stronger,
+            price_volume_tag, raw}]}；上游返回 0 条或纯文本提示时 rows=[]。
+        """
+        from src.data.screening_filter import build_query, filter_rows
+        from src.data.standard_models import parse_screener_row
+
+        q = build_query(query, exclude_cold)
+        data = self.call("tdx_screener", {
+            "message": q, "pageNo": "1", "pageSize": str(page_size)})
         if not isinstance(data, dict) or not data.get("data"):
-            return []
-        out = []
+            return {"total": 0, "as_of": None, "provider": "tdx", "degraded": False,
+                    "degrade_reason": None, "quote_time": None, "notes": [], "rows": []}
+        meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+        try:
+            total = int(meta.get("total") or len(data["data"]))
+        except (TypeError, ValueError):
+            total = len(data["data"])
+        rows: List[Dict[str, Any]] = []
+        as_of = None
         for r in data["data"]:
-            out.append({
-                "code": str(r.get("sec_code", "")),
-                "name": str(r.get("sec_name", "")).replace(" ", ""),
-                "price": _to_float(r.get("now_price")),
-                "change": _to_float(r.get("chg0#")),
-                "market": int(r.get("market", 0) or 0),
-                "sector": str(r.get("所属通达信行业", "")).strip("@"),
-            })
-        return out
+            if not isinstance(r, dict):
+                continue
+            quote = parse_screener_row(r)
+            as_of = as_of or quote.as_of
+            rows.append(quote.to_dict(include_raw=True, raw=r))
+        return {"total": total, "as_of": as_of, "provider": "tdx", "degraded": False,
+                "degrade_reason": None, "quote_time": None, "notes": [],
+                "rows": filter_rows(rows, exclude_cold)}
+
+    def screen_stocks(self, query: str, page_size: int = 20,
+                      exclude_cold: bool = True) -> List[Dict[str, Any]]:
+        """自然语言选股（tdx_screener）→ [{code, name, price, change, market, sector}]"""
+        return self.screen_stocks_page(query, page_size, exclude_cold=exclude_cold)["results"]
 
 
 def get_client() -> TDXClient:

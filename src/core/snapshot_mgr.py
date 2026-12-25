@@ -157,19 +157,63 @@ class FileSnapshotStore(SnapshotStore):
     def list_chunks(self):
         if not self.base_dir.exists():
             return []
-        return sorted(p.stem for p in self.base_dir.glob("*.json"))
+        # 跳过元数据索引等 "_" 前缀文件（分块 id 为 md5 十六进制，不会以 "_" 开头）
+        return sorted(p.stem for p in self.base_dir.glob("*.json") if not p.stem.startswith("_"))
 
     def delete_chunk(self, chunk_id):
         self._path(chunk_id).unlink(missing_ok=True)
 
 
 class SnapshotManager:
-    def __init__(self, store: Optional[SnapshotStore] = None):
+    def __init__(self, store: Optional[SnapshotStore] = None, persist_path: Optional[str] = None):
         self.store = store or InMemorySnapshotStore()
+        # FileSnapshotStore 场景下默认把元数据索引落盘到 <base>/_snapshots.json，实现跨进程恢复
+        self.persist_path = persist_path or (
+            str(store.base_dir / "_snapshots.json") if isinstance(store, FileSnapshotStore) else None)
         self._snapshots: Dict[str, SnapshotMetadata] = {}
+        self._load_index()
 
     def _register(self, meta: SnapshotMetadata) -> None:
         self._snapshots[meta.key] = meta
+
+    # ------------------------------------------------------------ 元数据持久化
+    def _serialize_meta(self, meta: SnapshotMetadata) -> Dict:
+        cfg = meta.config
+        return {
+            "key": meta.key,
+            "config": {"source": cfg.source, "version": cfg.version,
+                       "disk_id": cfg.disk_id, "as_of": cfg.as_of.isoformat()},
+            "checksum": meta.checksum, "row_count": meta.row_count,
+            "size_bytes": meta.size_bytes, "chunk_ids": meta.chunk_ids,
+            "created_at": meta.created_at.isoformat(),
+        }
+
+    def _save_index(self) -> None:
+        if not self.persist_path:
+            return
+        payload = {k: self._serialize_meta(m) for k, m in self._snapshots.items()}
+        os.makedirs(os.path.dirname(os.path.abspath(self.persist_path)), exist_ok=True)
+        with open(self.persist_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+
+    def _load_index(self) -> None:
+        if not self.persist_path or not os.path.isfile(self.persist_path):
+            return
+        try:
+            with open(self.persist_path, encoding="utf-8") as f:
+                payload = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return
+        for key, d in payload.items():
+            cfg = d.get("config") or {}
+            config = SnapshotConfig(
+                cfg.get("source", ""), datetime.fromisoformat(cfg["as_of"]),
+                cfg.get("version", ""), cfg.get("disk_id"))
+            self._snapshots[key] = SnapshotMetadata(
+                key=key, config=config, checksum=d["checksum"],
+                row_count=d["row_count"], size_bytes=d["size_bytes"],
+                chunk_ids=d["chunk_ids"],
+                created_at=datetime.fromisoformat(d["created_at"]))
 
     def _load(self, meta: SnapshotMetadata) -> pd.DataFrame:
         frames = []
@@ -224,6 +268,7 @@ class SnapshotManager:
             row_count=len(kept), size_bytes=int(sum(c.data.memory_usage(deep=True).sum() for c in chunks)),
             chunk_ids=[c.chunk_id for c in chunks])
         self._register(meta)
+        self._save_index()
         return meta
 
     def get_snapshot_at(
@@ -256,6 +301,7 @@ class SnapshotManager:
             raise SnapshotNotFoundError(f"没有键为 {key} 的快照")
         for cid in meta.chunk_ids:
             self.store.delete_chunk(cid)
+        self._save_index()
 
     def list_snapshots(self, source: Optional[str] = None) -> List[SnapshotMetadata]:
         return [m for m in self._snapshots.values() if source is None or m.config.source == source]

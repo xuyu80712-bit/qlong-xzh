@@ -46,7 +46,7 @@ class BacktestResult:
 
     @property
     def cumulative_returns(self) -> pd.Series:
-        return 1 + self.returns.cumsum()
+        return (1 + self.returns).cumprod()
 
     def to_dict(self) -> Dict[str, Any]:
         return {

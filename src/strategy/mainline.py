@@ -52,7 +52,7 @@ def identify_mainlines(client, cfg: Dict[str, Any]) -> Tuple[List[Tuple[str, flo
                 "code": code,
                 "name": str(r.get("sec_name", "")).replace(" ", ""),
                 "price": _f(r.get("now_price")),
-                "change": _f(r.get("chg0#")),
+                "change": _f(r.get("chg0#") if r.get("chg0#") is not None else r.get("chg")),
                 "sector": sector,
                 "kind": kw,
             })

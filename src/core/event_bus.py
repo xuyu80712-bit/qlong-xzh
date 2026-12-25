@@ -3,9 +3,9 @@
 """
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 
 class EventType(Enum):
@@ -45,6 +45,15 @@ class EventBus:
 
     def __init__(self):
         self._subscribers: Dict[EventType, List[tuple]] = {}
+        self._last_timestamp: Optional[datetime] = None
+
+    def _next_timestamp(self) -> datetime:
+        """保证同一总线上连续发布的事件时间戳严格递增，避免时钟精度导致乱序"""
+        now = datetime.now()
+        if self._last_timestamp is not None and now <= self._last_timestamp:
+            now = self._last_timestamp + timedelta(microseconds=1)
+        self._last_timestamp = now
+        return now
 
     def subscribe(self, event_type: EventType, handler: Callable, priority: int = 0) -> None:
         """处理函数可以是 async def handler(event) 或普通函数 handler(event)"""
@@ -61,7 +70,8 @@ class EventBus:
 
     async def publish(self, event_type: EventType, payload: Dict[str, Any], source: str = "") -> Event:
         """发布事件并等待全部处理函数完成；有处理函数出错时抛出 EventBusError"""
-        event = Event(type=event_type, payload=payload, source=source)
+        event = Event(type=event_type, payload=payload, source=source,
+                      timestamp=self._next_timestamp())
         errors = []
         for _, handler in self._subscribers.get(event_type, []):
             try:

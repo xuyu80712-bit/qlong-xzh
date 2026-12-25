@@ -33,7 +33,22 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "price_max": 25.0,
         "pe_max": 80.0,
     },
-    "risk": {"technical_min": 0.0, "funds_min": 0.0},
+    "risk": {
+        "technical_min": 0.0,
+        "funds_min": 0.0,
+        "breadth_min": 60,
+        "exclude_yizi": True,
+        "only_first_board": False,
+        "turnover_min": 0.03,
+        "turnover_max": 0.30,
+        "seal_ratio_min": 0.0,
+        "float_mcap_min": 10_000_000_000,
+        "float_mcap_max": None,
+    },
+    "timing": {
+        "index_ma": 10,
+        "breadth_ma": 0,
+    },
     "output": {"top_n": 20, "dir": "var/strategy"},
 }
 

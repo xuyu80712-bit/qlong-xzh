@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 REQUIRED_COLUMNS = ("close", "limit_up", "limit_down", "up_count", "down_count")
 MIN_LOOKBACK = 60  # 计算 60 日均线所需
 
-# 各项输入在判定中的最大权重，合计 1.0
+# 各项输入在判定中的最大权重（volume 为可选列，未提供时按其余四项之和归一）
 WEIGHTS = {"trend": 0.25, "limit": 0.20, "volume": 0.15, "breadth": 0.20, "index_vs_ma60": 0.10}
 STAGE_THRESHOLD = 0.2
 

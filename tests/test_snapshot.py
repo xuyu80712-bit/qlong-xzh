@@ -88,3 +88,21 @@ def test_delete_removes_chunks():
     assert len(store.list_chunks()) == 3
     sm.delete_snapshot(meta.key)
     assert store.list_chunks() == [] and sm.list_snapshots() == []
+
+
+def test_file_snapshot_survives_process_restart(tmp_path):
+    """FileSnapshotStore 场景下，用同一 store 重建 manager 能从元数据索引恢复快照"""
+    base = str(tmp_path / "snap")
+    sm = SnapshotManager(FileSnapshotStore(base))
+    meta = sm.create_snapshot(DATA, "src", datetime(2024, 1, 19), chunk_size=10)
+    key = meta.key
+
+    sm2 = SnapshotManager(FileSnapshotStore(base))
+    assert sm2.get_snapshot_at("src", datetime(2024, 1, 19)).key == key
+    back = sm2.load_snapshot(key)
+    assert len(back) == 15 and list(back["close"]) == list(DATA["close"].iloc[:15])
+
+    sm2.delete_snapshot(key)
+    sm3 = SnapshotManager(FileSnapshotStore(base))
+    with pytest.raises(SnapshotNotFoundError):
+        sm3.get_snapshot_at("src", datetime(2024, 1, 19))

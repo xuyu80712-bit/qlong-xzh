@@ -5,9 +5,9 @@
 
     SMTP_HOST=smtp.qq.com
     SMTP_PORT=465
-    SMTP_USER=940784306@qq.com
+    SMTP_USER=your_account@qq.com
     SMTP_PASS=<授权码>
-    SMTP_TO=940784306@qq.com
+    SMTP_TO=your_account@qq.com
 
 也可以在构造时显式传入，或通过环境变量设置。
 """

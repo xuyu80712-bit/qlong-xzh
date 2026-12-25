@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026年12月25日 个股利好消息细化报告</title>
+<style>
+:root{--red:#d9251d;--ink:#151a21;--ink2:#5d6775;--line:#e5e9f0;--bg:#eef1f6;--card:#fff;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:14px/1.75 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 18px 56px}
+.hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;
+ background:linear-gradient(135deg,#1b2430,#2a3646);color:#fff;border-radius:14px;
+ padding:20px 22px;box-shadow:0 6px 18px rgba(20,30,45,.18)}
+.hd h1{margin:0 0 10px;font-size:22px;letter-spacing:.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+ border-radius:999px;padding:3px 11px;font-size:12px;color:#dfe6f0}
+.chip b{color:#ffcf4d;font-weight:600}
+.hd-side{text-align:right;font-size:12px;color:#9fb0c6;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+ box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.kpi b{display:block;font-size:26px;line-height:1.2;font-family:Consolas,Menlo,monospace}
+.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.hl b{color:var(--red)}
+.kpi.neg b{color:#a81d16}
+.kpi.neg{border-color:#f4d9d6;background:#fffbfa}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+ padding:16px 18px;margin:14px 0;box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.card h2{margin:0 0 12px;font-size:16px;padding-left:10px;border-left:4px solid var(--red)}
+.hint{font-size:12px;color:var(--ink2);font-weight:400;margin-left:6px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 46px;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-track{background:#f0f3f8;border-radius:6px;height:12px;overflow:hidden}
+.bar-track i{display:block;height:100%;border-radius:6px}
+.bar-num{text-align:right;font-family:Consolas,monospace;color:var(--ink2)}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#kw{flex:1;min-width:240px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+ font-size:13px;outline:none;font-family:inherit}
+#kw:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,37,29,.08)}
+.fstat{font-size:12px;color:var(--ink2)}
+.cat-block{margin-bottom:16px}
+.cat-block h3{font-size:14px;margin:0 0 8px;padding-left:8px;border-left:3px solid var(--red)}
+.cat-block h3 em{font-style:normal;font-size:11px;background:#f0f3f8;color:var(--ink2);
+ border-radius:999px;padding:1px 8px;margin-left:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fcfdff}
+.item:hover{border-color:#f0b4b0;box-shadow:0 3px 10px rgba(217,37,29,.08)}
+.i-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nm{font-weight:700;font-size:14px;color:var(--red)}
+.cd{font-family:Consolas,monospace;font-size:12px;background:#fdecea;color:#a81d16;
+ border-radius:5px;padding:1px 7px}
+.src{font-size:11px;color:#8792a3;margin-left:auto}
+.i-tx{margin:0;font-size:12.5px;color:#3a4453;line-height:1.65}
+.i-ft{font-size:11px;color:#98a3b3;margin-top:6px;font-family:Consolas,monospace}
+.item[data-fold]{cursor:pointer}
+.item[data-fold]:hover{background:#fff9f8}
+.i-full{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:#3a4453;
+ font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.i-more{float:right;color:var(--red);font-size:11px;font-family:inherit}
+.codes{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.cc{font-family:Consolas,monospace;font-size:13px;background:#fdecea;color:#a81d16;
+ border:1px solid #f6cfcb;border-radius:6px;padding:3px 10px}
+.btn{border:none;border-radius:8px;padding:7px 14px;background:var(--red);color:#fff;
+ font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#c11d16}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tbl th{background:#f7f9fc;color:var(--ink2);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:#f7f9fc;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.tag em{font-style:normal;color:var(--red);font-weight:700;margin-left:5px;font-family:Consolas,monospace}
+.lst{margin:6px 0 12px;padding-left:20px}
+.lst li{margin:5px 0;font-size:13px;color:#3a4453}
+.lst li b{color:var(--red)}
+.lst li .cd{margin:0 6px}
+h4{font-size:13px;margin:10px 0 2px}
+h4.t-hard{color:var(--red)}
+h4.t-soft{color:var(--amber)}
+h4.t-rumor{color:#6b7280}
+.warn{border-left:4px solid var(--amber)}
+.empty,.note{font-size:12.5px;color:#98a3b3;margin:0 0 10px}
+.lv{display:inline-block;font-size:11px;font-weight:700;color:#fff;border-radius:5px;
+ padding:1px 7px;letter-spacing:.3px;white-space:nowrap;font-family:Consolas,monospace}
+.tier{font-size:11px;background:#f0f3f8;color:var(--ink2);border:1px solid var(--line);
+ border-radius:999px;padding:1px 8px;white-space:nowrap}
+.negcat{font-size:11px;background:#fdecea;color:#8b0000;border:1px solid #f6cfcb;
+ border-radius:5px;padding:1px 7px;white-space:nowrap}
+.mt{font-size:11px;color:#98a3b3}
+.card.negcard h2{border-left-color:#8b0000}
+.item.neg{background:#fffbfb;border-color:#f4d9d6}
+.item.neg:hover{border-color:#e3a49d;box-shadow:0 3px 10px rgba(139,0,0,.08)}
+.item.neg .nm{color:#a81d16}
+.item.neg .cd{background:#f7eeee;color:#8b0000}
+.codes.neg .cc{background:#f7eeee;color:#8b0000;border-color:#e8cfcc}
+.clh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
+.clh h4{margin:0;font-size:13px;color:var(--ink)}
+.lgd{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.lgd span{font-size:11.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px}
+footer{margin-top:18px;text-align:center;font-size:12px;color:#93a0b0}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}
+ .hd{flex-direction:column;align-items:flex-start}.hd-side{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><div>
+<h1>2026年12月25日 个股利好消息细化报告</h1>
+<div class="meta">
+<span class="chip">数据日期 <b>2026-12-25</b></span>
+<span class="chip">数据窗口 <b>最近 24 小时（滚动窗口，截至 2026-12-25 10:54）</b></span>
+<span class="chip">抓取来源 <b>东方财富、新浪财经、财联社、巨潮公告（失败源：华尔街见闻(URLError)）</b></span>
+<span class="chip">识别范围 <b>本地缓存 5946 只</b></span>
+</div></div>
+<div class="hd-side">手动提取 · v1.3<br>2026-12-25 10:54</div>
+</header>
+<section class="kpis">
+<div class="kpi"><b>313</b><span>窗口内消息</span></div>
+<div class="kpi hl"><b>107</b><span>个股利好</span></div>
+<div class="kpi hl"><b>50</b><span>L5 硬利好</span></div>
+<div class="kpi hl"><b>63</b><span>订单落地</span></div>
+<div class="kpi neg"><b>0</b><span>个股利空</span></div>
+<div class="kpi neg"><b>0</b><span>N3 重大利空</span></div>
+</section>
+<section class="card"><h2>一、跟踪概览<span class="hint">利好 107 条 · 利空 0 条</span></h2>
+<div class="lgd"><span><i style="background:#c81e12"></i>L5 硬利好</span><span><i style="background:#e0561f"></i>L4 准硬利好</span><span><i style="background:#c2410c"></i>L3 强催化</span><span><i style="background:#1d70b8"></i>L2 软利好</span><span><i style="background:#6b7280"></i>L1 传闻预期</span></div>
+<div class="bars">
+<div class="bar-row"><span><span class="lv" style="background:#c81e12">L5 硬利好</span></span><span class="bar-track"><i style="width:100%;background:#c81e12"></i></span><span class="bar-num">50</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#e0561f">L4 准硬利好</span></span><span class="bar-track"><i style="width:26%;background:#e0561f"></i></span><span class="bar-num">13</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#c2410c">L3 强催化</span></span><span class="bar-track"><i style="width:16%;background:#c2410c"></i></span><span class="bar-num">8</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#1d70b8">L2 软利好</span></span><span class="bar-track"><i style="width:60%;background:#1d70b8"></i></span><span class="bar-num">30</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#6b7280">L1 传闻预期</span></span><span class="bar-track"><i style="width:12%;background:#6b7280"></i></span><span class="bar-num">6</span></div>
+</div>
+<div class="tags"><span class="tag">订单落地<em>63</em></span><span class="tag">概念发酵<em>44</em></span></div>
+<h4>利好事件类别分布</h4><div class="bars">
+<div class="bar-row"><span>增持/回购/分红</span><span class="bar-track"><i style="width:100%;background:#e0561f"></i></span><span class="bar-num">30</span></div>
+<div class="bar-row"><span>技术/产品突破</span><span class="bar-track"><i style="width:83%;background:#b45309"></i></span><span class="bar-num">25</span></div>
+<div class="bar-row"><span>订单/合同</span><span class="bar-track"><i style="width:80%;background:#d9251d"></i></span><span class="bar-num">24</span></div>
+<div class="bar-row"><span>经营改善</span><span class="bar-track"><i style="width:33%;background:#1d4ed8"></i></span><span class="bar-num">10</span></div>
+<div class="bar-row"><span>合作/合资/融资</span><span class="bar-track"><i style="width:26%;background:#0f766e"></i></span><span class="bar-num">8</span></div>
+<div class="bar-row"><span>预期催化/传闻</span><span class="bar-track"><i style="width:20%;background:#6b7280"></i></span><span class="bar-num">6</span></div>
+<div class="bar-row"><span>扩产/投资</span><span class="bar-track"><i style="width:13%;background:#c2410c"></i></span><span class="bar-num">4</span></div>
+</div>
+</section>
+<section class="card"><h2>二、个股利好明细<span class="hint">共 107 条</span></h2>
+<div class="toolbar"><input id="kw" type="search" oninput="applyFilter()" placeholder="过滤：股票名称 / 代码 / L5 / N3 / 关键词（同时作用于利好与利空）"><span id="fstat" class="fstat"></span></div>
+<div class="cat-block"><h3 style="border-color:#d9251d">订单/合同<em>24</em></h3><div class="items">
+<article class="item" data-kw="江龙船艇 300589 江龙船艇(300589)：关于重大销售合同的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">江龙船艇</span><span class="cd">300589</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">江龙船艇(300589)：关于重大销售合同的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 15:50:10</div>
+</article>
+<article class="item" data-kw="超图软件 300036 超图软件(300036)：关于收到中标通知书的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">超图软件</span><span class="cd">300036</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">超图软件(300036)：关于收到中标通知书的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 17:08:09</div>
+</article>
+<article class="item" data-kw="毓恬冠佳 301173 毓恬冠佳(301173)：关于新增募集资金专户并授权签订募集资金监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">毓恬冠佳</span><span class="cd">301173</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">毓恬冠佳(301173)：关于新增募集资金专户并授权签订募集资金监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-24 18:40:07</div>
+</article>
+<article class="item" data-kw="光智科技 300489 光智科技(300489)：关于子公司签订中标合同的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">光智科技</span><span class="cd">300489</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">光智科技(300489)：关于子公司签订中标合同的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="陕建股份 600248 陕建股份(600248)：陕西建工集团股份有限公司重大项目中标公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">陕建股份</span><span class="cd">600248</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">陕建股份(600248)：陕西建工集团股份有限公司重大项目中标公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="行云科技 300209 行云科技(300209)：北京国枫律师事务所关于行云科技股份有限公司签署重大合同的法律意见书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">行云科技</span><span class="cd">300209</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">行云科技(300209)：北京国枫律师事务所关于行云科技股份有限公司签署重大合同的法律意见书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="汇绿生态 001267 汇绿生态(001267)：关于控股子公司签订项目投资合同暨增资进展的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">汇绿生态</span><span class="cd">001267</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">汇绿生态(001267)：关于控股子公司签订项目投资合同暨增资进展的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="润本股份 603193 润本股份(603193)：关于签订租赁合同暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">润本股份</span><span class="cd">603193</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">润本股份(603193)：关于签订租赁合同暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="普源精电 688337 普源精电(688337)：科技股份有限公司关于自愿披露签订日常经营合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">普源精电</span><span class="cd">688337</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">普源精电(688337)：科技股份有限公司关于自愿披露签订日常经营合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="华金资本 000532 华金资本(000532)：关于子公司签署《2027年电力交易合同》暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">华金资本</span><span class="cd">000532</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华金资本(000532)：关于子公司签署《2027年电力交易合同》暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="奥来德 688378 奥来德(688378)：全资子公司签署日常经营重大合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">奥来德</span><span class="cd">688378</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">奥来德(688378)：全资子公司签署日常经营重大合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="中国人保 601319 中国人保(601319)：关于签订募集资金专户存储监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中国人保</span><span class="cd">601319</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中国人保(601319)：关于签订募集资金专户存储监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="工商银行 601398 工商银行(601398)：关于签订募集资金专户存储监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">工商银行</span><span class="cd">601398</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">工商银行(601398)：关于签订募集资金专户存储监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="农业银行 601288 农业银行(601288)：关于签订募集资金专户存储监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">农业银行</span><span class="cd">601288</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">农业银行(601288)：关于签订募集资金专户存储监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="厦门港务 000905 厦门港务(000905)：关于签订募集资金三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">厦门港务</span><span class="cd">000905</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">厦门港务(000905)：关于签订募集资金三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="华银电力 600744 华银电力(600744)：大唐华银电力股份有限公司关于与关联方中国大唐集团资本控股有限公司签订《金融合作服务框架协议》的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">华银电力</span><span class="cd">600744</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华银电力(600744)：大唐华银电力股份有限公司关于与关联方中国大唐集团资本控股有限公司签订《金融合作服务框架协议》的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="通则康威 301718 通则康威(301718)：关于增加募集资金专户并签订三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">通则康威</span><span class="cd">301718</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">通则康威(301718)：关于增加募集资金专户并签订三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="宏盛华源 601096 宏盛华源(601096)：关于签订募集资金专户存储三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宏盛华源</span><span class="cd">601096</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">宏盛华源(601096)：关于签订募集资金专户存储三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="皇冠新材 001381 皇冠新材(001381)：关于开立募集资金临时补充流动资金专项账户并签订募集资金四方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">皇冠新材</span><span class="cd">001381</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">皇冠新材(001381)：关于开立募集资金临时补充流动资金专项账户并签订募集资金四方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="达瑞电子 300976 达瑞电子(300976)：关于签订募集资金三方及四方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">达瑞电子</span><span class="cd">300976</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">达瑞电子(300976)：关于签订募集资金三方及四方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="国旅联合 600358 国旅联合(600358)：国旅文化投资集团股份有限公司关于开设募集资金专项账户并签订募集资金专户存储四方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">国旅联合</span><span class="cd">600358</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">国旅联合(600358)：国旅文化投资集团股份有限公司关于开设募集资金专项账户并签订募集资金专户存储四方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="中海油服 601808 中海油服(601808)：关于与中海石油财务有限责任公司签订《金融服务框架协议》暨日常关联交易公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中海油服</span><span class="cd">601808</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中海油服(601808)：关于与中海石油财务有限责任公司签订《金融服务框架协议》暨日常关联交易公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="贵绳股份 600992 贵绳股份(600992)：贵州钢绳股份有限公司关于签订《异地技改整体搬迁项目货币补偿协议（二）》暨关联交易的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">贵绳股份</span><span class="cd">600992</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">贵绳股份(600992)：贵州钢绳股份有限公司关于签订《异地技改整体搬迁项目货币补偿协议（二）》暨关联交易的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="派斯林 600215 派斯林(600215)：关于签订日常经营重大销售订单的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">派斯林</span><span class="cd">600215</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">派斯林(600215)：关于签订日常经营重大销售订单的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#e0561f">增持/回购/分红<em>30</em></h3><div class="items">
+<article class="item" data-kw="东湖高新 600133 东湖高新(600133)：关于回购股份事项前十大股东及前十大无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">东湖高新</span><span class="cd">600133</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">东湖高新(600133)：关于回购股份事项前十大股东及前十大无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="雷柏科技 002577 雷柏科技(002577)：关于回购公司股份方案的公告暨回购股份报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">雷柏科技</span><span class="cd">002577</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">雷柏科技(002577)：关于回购公司股份方案的公告暨回购股份报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="联诚精密 002921 联诚精密(002921)：关于回购股份用于注销并减少注册资本暨通知债权人的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">联诚精密</span><span class="cd">002921</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">联诚精密(002921)：关于回购股份用于注销并减少注册资本暨通知债权人的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="世运电路 603920 世运电路(603920)：关于2026年第二期股份回购比例达1%及回购实施结果暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">世运电路</span><span class="cd">603920</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">世运电路(603920)：关于2026年第二期股份回购比例达1%及回购实施结果暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="石药景峰 000908 石药景峰(000908)：关于回购股份事项前十名股东和前十名无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">石药景峰</span><span class="cd">000908</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">石药景峰(000908)：关于回购股份事项前十名股东和前十名无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="良信股份 002706 良信股份(002706)：关于股份回购实施结果暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">良信股份</span><span class="cd">002706</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">良信股份(002706)：关于股份回购实施结果暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="概伦电子 688206 概伦电子(688206)：关于公司股东、董事长提议回购公司股份的提示性公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">概伦电子</span><span class="cd">688206</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">概伦电子(688206)：关于公司股东、董事长提议回购公司股份的提示性公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="晶科科技 601778 晶科科技(601778)：关于注销回购股份并减少注册资本暨通知债权人的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">晶科科技</span><span class="cd">601778</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">晶科科技(601778)：关于注销回购股份并减少注册资本暨通知债权人的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="泰嘉股份 002843 泰嘉股份(002843)：关于回购公司股份比例达到1%的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">泰嘉股份</span><span class="cd">002843</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">泰嘉股份(002843)：关于回购公司股份比例达到1%的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="英华特 301272 英华特(301272)：苏州英华特涡旋技术股份有限公司回购股份报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">英华特</span><span class="cd">301272</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">英华特(301272)：苏州英华特涡旋技术股份有限公司回购股份报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="盛屯矿业 600711 盛屯矿业(600711)：集团股份有限公司关于回购股份比例达2%及回购实施完成暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">盛屯矿业</span><span class="cd">600711</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">盛屯矿业(600711)：集团股份有限公司关于回购股份比例达2%及回购实施完成暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="恩捷股份 002812 恩捷股份(002812)：国浩律师（上海）事务所关于云南恩捷新材料（集团）股份有限公司回购注销部分限制性股票及调整回购价格之法律意见书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">恩捷股份</span><span class="cd">002812</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">恩捷股份(002812)：国浩律师（上海）事务所关于云南恩捷新材料（集团）股份有限公司回购注销部分限制性股票及调整回购价格之法律意见书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="华立股份 603038 华立股份(603038)：关于以集中竞价交易方式首次回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">华立股份</span><span class="cd">603038</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华立股份(603038)：关于以集中竞价交易方式首次回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="卓易信息 688258 卓易信息(688258)：江苏卓易信息科技股份有限公司关于取得金融机构股票回购专项贷款承诺函的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">卓易信息</span><span class="cd">688258</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">卓易信息(688258)：江苏卓易信息科技股份有限公司关于取得金融机构股票回购专项贷款承诺函的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="道明光学 002632 道明光学(002632)：关于回购公司股份方案的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">道明光学</span><span class="cd">002632</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">道明光学(002632)：关于回购公司股份方案的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="普邦股份 002663 普邦股份(002663)：关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">普邦股份</span><span class="cd">002663</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">普邦股份(002663)：关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="科瑞技术 002957 科瑞技术(002957)：关于2025年股票期权与限制性股票激励计划之限制性股票回购注销完成的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">科瑞技术</span><span class="cd">002957</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">科瑞技术(002957)：关于2025年股票期权与限制性股票激励计划之限制性股票回购注销完成的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="宏和科技 603256 宏和科技(603256)：关于股份回购实施结果暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宏和科技</span><span class="cd">603256</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">宏和科技(603256)：关于股份回购实施结果暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="凯因科技 688687 凯因科技(688687)：关于新增回购专用证券账户的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">凯因科技</span><span class="cd">688687</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">凯因科技(688687)：关于新增回购专用证券账户的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="中公教育 002607 中公教育(002607)：关于部分董事、高级管理人员及核心骨干员工增持公司股份进展的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中公教育</span><span class="cd">002607</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中公教育(002607)：关于部分董事、高级管理人员及核心骨干员工增持公司股份进展的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="荣盛发展 002146 荣盛发展(002146)：关于公司董事长、实控人增持公司股份计划实施完成的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">荣盛发展</span><span class="cd">002146</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">荣盛发展(002146)：关于公司董事长、实控人增持公司股份计划实施完成的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="洽洽食品 002557 洽洽食品(002557)：上海市通力律师事务所关于洽洽食品股份有限公司实际控制人、董事长兼总经理增持公司股份的法律意见书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">洽洽食品</span><span class="cd">002557</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">洽洽食品(002557)：上海市通力律师事务所关于洽洽食品股份有限公司实际控制人、董事长兼总经理增持公司股份的法律意见书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="长虹华意 000404 长虹华意(000404)：关于公司增持主体增持公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">长虹华意</span><span class="cd">000404</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">长虹华意(000404)：关于公司增持主体增持公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="兆易创新 603986 兆易创新(603986)：股东增持股份结果公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">兆易创新</span><span class="cd">603986</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">兆易创新(603986)：股东增持股份结果公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="山东钢铁 600022 山东钢铁(600022)：股份有限公司董事、高级管理人员增持公司股份结果公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">山东钢铁</span><span class="cd">600022</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">山东钢铁(600022)：股份有限公司董事、高级管理人员增持公司股份结果公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="重庆钢铁 601005 “放大招”次日 重庆钢铁跌超6% 【“放大招”次日 重庆钢铁跌超6%】12月25日截至发稿，重庆钢铁跌6.54%，报1元，市值96.09亿元。上一个交易日，重庆钢铁a股股价早盘最低触及0.87元/股。重庆钢铁午间公告公司董事长王虎祥提议将回购资金总额由此前的7500万元至1.5亿元，大幅上调至5亿元至10亿元。当日午后 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">重庆钢铁</span><span class="cd">601005</span><span class="src">东方财富</span></div>
+<p class="i-tx">“放大招”次日 重庆钢铁跌超6% 【“放大招”次日 重庆钢铁跌超6%】12月25日截至发稿，重庆钢铁跌6.54%，报1元，市值96.09亿元。上一个交易日，重庆钢铁A股股价早盘最低触及0.87元/股。重庆钢铁午间公告公司董事长王虎祥提议将回购资金总额由此前的7500万元至1.5亿元，大幅上调至5亿元至10亿元。当日午后…</p>
+<div class="i-full" hidden>“放大招”次日 重庆钢铁跌超6% 【“放大招”次日 重庆钢铁跌超6%】12月25日截至发稿，重庆钢铁跌6.54%，报1元，市值96.09亿元。上一个交易日，重庆钢铁A股股价早盘最低触及0.87元/股。重庆钢铁午间公告公司董事长王虎祥提议将回购资金总额由此前的7500万元至1.5亿元，大幅上调至5亿元至10亿元。当日午后股价迅速拉升至1.07元，重返1元关口，盘中振幅达20.62%。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:10:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="汇川技术 300124 汇川技术(300124)：关于公司第一大股东增持公司股份计划的进展公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">汇川技术</span><span class="cd">300124</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">汇川技术(300124)：关于公司第一大股东增持公司股份计划的进展公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 16:18:08</div>
+</article>
+<article class="item" data-kw="新研股份 300159 新研股份(300159)：关于控股股东增持计划进展暨权益变动触及1%整数倍的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">新研股份</span><span class="cd">300159</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">新研股份(300159)：关于控股股东增持计划进展暨权益变动触及1%整数倍的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-24 18:56:10</div>
+</article>
+<article class="item" data-kw="青松建化 600425 青松建化(600425)：关于持股5%以上股东及其一致行动人权益变动触及1%刻度暨增持计划实施进展的提示性公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">青松建化</span><span class="cd">600425</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">青松建化(600425)：关于持股5%以上股东及其一致行动人权益变动触及1%刻度暨增持计划实施进展的提示性公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 00:00:00</div>
+</article>
+<article class="item" data-kw="华菱钢铁 000932 华菱钢铁(000932)：关于持股5%以上股东持股变动触及1%整数倍暨后续增持计划公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">华菱钢铁</span><span class="cd">000932</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">华菱钢铁(000932)：关于持股5%以上股东持股变动触及1%整数倍暨后续增持计划公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 00:00:00</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#c2410c">扩产/投资<em>4</em></h3><div class="items">
+<article class="item" data-kw="中国中铁 601390 中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查app显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中国中铁</span><span class="cd">601390</span><span class="src">东方财富</span></div>
+<p class="i-tx">中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查APP显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资…</p>
+<div class="i-full" hidden>中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查APP显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资建设集团有限公司等共同持股。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:23:48<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="太阳能 000591 中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查app显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资 l3 强催化 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">太阳能</span><span class="cd">000591</span><span class="src">东方财富</span></div>
+<p class="i-tx">中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查APP显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资…</p>
+<div class="i-full" hidden>中国中铁等在雄安成立科技公司，含电动汽车充电相关业务 【中国中铁等在雄安成立科技公司，含电动汽车充电相关业务】企查查APP显示，近日，铁工容发（雄安）科技有限公司成立，经营范围包含：电动汽车充电基础设施运营；集中式快速充电站；太阳能发电技术服务；储能技术服务等。企查查股权穿透显示，该公司由中国中铁全资子公司中国铁工投资建设集团有限公司等共同持股。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:23:48<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="宇树科技 688836 宇树科技旗下杭州机器人公司3个月增资264倍 【宇树科技旗下杭州机器人公司3个月增资264倍】天眼查app显示，近日，杭州宇树机器人有限公司发生工商变更，注册资本由2510万人民币增至2650万人民币。今年9月，该公司注册资本由10万人民币增至2510万人民币，增幅25000%。 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">宇树科技</span><span class="cd">688836</span><span class="src">东方财富</span></div>
+<p class="i-tx">宇树科技旗下杭州机器人公司3个月增资264倍 【宇树科技旗下杭州机器人公司3个月增资264倍】天眼查App显示，近日，杭州宇树机器人有限公司发生工商变更，注册资本由2510万人民币增至2650万人民币。今年9月，该公司注册资本由10万人民币增至2510万人民币，增幅25000%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:49:07</div>
+</article>
+<article class="item" data-kw="机器人 300024 宇树科技旗下杭州机器人公司3个月增资264倍 【宇树科技旗下杭州机器人公司3个月增资264倍】天眼查app显示，近日，杭州宇树机器人有限公司发生工商变更，注册资本由2510万人民币增至2650万人民币。今年9月，该公司注册资本由10万人民币增至2510万人民币，增幅25000%。 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">机器人</span><span class="cd">300024</span><span class="src">东方财富</span></div>
+<p class="i-tx">宇树科技旗下杭州机器人公司3个月增资264倍 【宇树科技旗下杭州机器人公司3个月增资264倍】天眼查App显示，近日，杭州宇树机器人有限公司发生工商变更，注册资本由2510万人民币增至2650万人民币。今年9月，该公司注册资本由10万人民币增至2510万人民币，增幅25000%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:49:07</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#b45309">技术/产品突破<em>25</em></h3><div class="items">
+<article class="item" data-kw="恒宝股份 002104 金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃 【金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃】2026年12月25日早盘，金融科技etf博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">恒宝股份</span><span class="cd">002104</span><span class="src">东方财富</span></div>
+<p class="i-tx">金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9…</p>
+<div class="i-full" hidden>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.98%，恒宝股份上涨9.99%，艾融软件，数字认证等个股跟涨。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 09:52:09<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="数字认证 300579 金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃 【金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃】2026年12月25日早盘，金融科技etf博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">数字认证</span><span class="cd">300579</span><span class="src">东方财富</span></div>
+<p class="i-tx">金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9…</p>
+<div class="i-full" hidden>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.98%，恒宝股份上涨9.99%，艾融软件，数字认证等个股跟涨。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 09:52:09<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="星环科技 688031 金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃 【金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃】2026年12月25日早盘，金融科技etf博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">星环科技</span><span class="cd">688031</span><span class="src">东方财富</span></div>
+<p class="i-tx">金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9…</p>
+<div class="i-full" hidden>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.98%，恒宝股份上涨9.99%，艾融软件，数字认证等个股跟涨。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 09:52:09<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="艾融软件 920799 金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃 【金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃】2026年12月25日早盘，金融科技etf博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">艾融软件</span><span class="cd">920799</span><span class="src">东方财富</span></div>
+<p class="i-tx">金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9…</p>
+<div class="i-full" hidden>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.98%，恒宝股份上涨9.99%，艾融软件，数字认证等个股跟涨。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 09:52:09<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="英方软件 688435 金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃 【金融科技etf博时标的指数早盘拉涨超2%，ai安全与量子科技概念活跃】2026年12月25日早盘，金融科技etf博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">英方软件</span><span class="cd">688435</span><span class="src">东方财富</span></div>
+<p class="i-tx">金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.9…</p>
+<div class="i-full" hidden>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月25日早盘，金融科技ETF博时(516860)标的指数中证金融科技主题指数(930986)强势上涨2.03%，成分股英方软件上涨16.16%，星环科技上涨11.98%，恒宝股份上涨9.99%，艾融软件，数字认证等个股跟涨。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 09:52:09<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="比亚迪 002594 李云飞：比亚迪方程豹累计销量突破70万辆。 l4 准硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">比亚迪</span><span class="cd">002594</span><span class="src">新浪财经</span></div>
+<p class="i-tx">李云飞：比亚迪方程豹累计销量突破70万辆。</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:00:40</div>
+</article>
+<article class="item" data-kw="力王股份 920627 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">力王股份</span><span class="cd">920627</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="宁德时代 300750 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">宁德时代</span><span class="cd">300750</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="尚水智能 301513 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">尚水智能</span><span class="cd">301513</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="紫竹高科 002058 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">紫竹高科</span><span class="cd">002058</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="纳科诺尔 920522 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">纳科诺尔</span><span class="cd">920522</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="龙蟠科技 603906 【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及evtol场景；宁德时代已推进20ah试验电芯试产，并规划硫化 l4 准硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">龙蟠科技</span><span class="cd">603906</span><span class="src">财联社</span></div>
+<p class="i-tx">【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化…</p>
+<div class="i-full" hidden>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰田全固态电池已进入生产筹备与产线工艺搭建阶段，目标2027-2028年落地，首批应用跑车、商用车及eVTOL场景；宁德时代已推进20Ah试验电芯试产，并规划硫化物全固态中试线，目标2027年小批量生产。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:16:45<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="立讯精密 002475 立讯精密宣布与华曦达ai home设备全球累计交付突破1000万台 【立讯精密宣布与华曦达ai home设备全球累计交付突破1000万台】12月25日消息，立讯精密宣布，其与华曦达ai home设备全球累计交付突破1000万台。 l4 准硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#e0561f">L4 准硬利好</span><span class="nm">立讯精密</span><span class="cd">002475</span><span class="src">东方财富</span></div>
+<p class="i-tx">立讯精密宣布与华曦达AI Home设备全球累计交付突破1000万台 【立讯精密宣布与华曦达AI Home设备全球累计交付突破1000万台】12月25日消息，立讯精密宣布，其与华曦达AI Home设备全球累计交付突破1000万台。</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-25 10:17:30</div>
+</article>
+<article class="item" data-kw="东信和平 002017 【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（iosco）发布声明，敦促市场参与者加快推进向后量子密码学（pqc）迁移的计划。iosco提及ai进展可能影响密码 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">东信和平</span><span class="cd">002017</span><span class="src">财联社</span></div>
+<p class="i-tx">【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码…</p>
+<div class="i-full" hidden>【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码弱点的发现，但认为目前尚无迫在眉睫的广泛威胁。该声明不具法律约束力且未设定统一期限，IOSCO将在2027年继续将量子准备列为优先事项。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:31:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中孚信息 300659 【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（iosco）发布声明，敦促市场参与者加快推进向后量子密码学（pqc）迁移的计划。iosco提及ai进展可能影响密码 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">中孚信息</span><span class="cd">300659</span><span class="src">财联社</span></div>
+<p class="i-tx">【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码…</p>
+<div class="i-full" hidden>【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码弱点的发现，但认为目前尚无迫在眉睫的广泛威胁。该声明不具法律约束力且未设定统一期限，IOSCO将在2027年继续将量子准备列为优先事项。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:31:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恒宝股份 002104 【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（iosco）发布声明，敦促市场参与者加快推进向后量子密码学（pqc）迁移的计划。iosco提及ai进展可能影响密码 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">恒宝股份</span><span class="cd">002104</span><span class="src">财联社</span></div>
+<p class="i-tx">【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码…</p>
+<div class="i-full" hidden>【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码弱点的发现，但认为目前尚无迫在眉睫的广泛威胁。该声明不具法律约束力且未设定统一期限，IOSCO将在2027年继续将量子准备列为优先事项。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:31:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="天融信 002212 【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（iosco）发布声明，敦促市场参与者加快推进向后量子密码学（pqc）迁移的计划。iosco提及ai进展可能影响密码 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">天融信</span><span class="cd">002212</span><span class="src">财联社</span></div>
+<p class="i-tx">【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码…</p>
+<div class="i-full" hidden>【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码弱点的发现，但认为目前尚无迫在眉睫的广泛威胁。该声明不具法律约束力且未设定统一期限，IOSCO将在2027年继续将量子准备列为优先事项。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:31:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="楚天龙 003040 【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（iosco）发布声明，敦促市场参与者加快推进向后量子密码学（pqc）迁移的计划。iosco提及ai进展可能影响密码 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">楚天龙</span><span class="cd">003040</span><span class="src">财联社</span></div>
+<p class="i-tx">【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码…</p>
+<div class="i-full" hidden>【量子科技延续强势 天融信、恒宝股份双双涨停】财联社12月25日电，早盘量子科技延续此前强势，天融信走出8天4板，恒宝股份走出5天4板，东信和平、中孚信息、东信和平、楚天龙等跟涨。消息面上，国际证监会组织（IOSCO）发布声明，敦促市场参与者加快推进向后量子密码学（PQC）迁移的计划。IOSCO提及AI进展可能影响密码弱点的发现，但认为目前尚无迫在眉睫的广泛威胁。该声明不具法律约束力且未设定统一期限，IOSCO将在2027年继续将量子准备列为优先事项。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:31:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中金公司 601995 【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">中金公司</span><span class="cd">601995</span><span class="src">财联社</span></div>
+<p class="i-tx">【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:02</div>
+</article>
+<article class="item" data-kw="中银证券 601696 【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">中银证券</span><span class="cd">601696</span><span class="src">财联社</span></div>
+<p class="i-tx">【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:02</div>
+</article>
+<article class="item" data-kw="华安证券 600909 【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">华安证券</span><span class="cd">600909</span><span class="src">财联社</span></div>
+<p class="i-tx">【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:02</div>
+</article>
+<article class="item" data-kw="长江证券 000783 【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">长江证券</span><span class="cd">000783</span><span class="src">财联社</span></div>
+<p class="i-tx">【证券板块表现活跃 中银证券触及涨停】财联社12月25日电，证券板块表现活跃，中银证券触及涨停，长江证券、湘财证券、中金公司、华安证券跟涨。消息面上，财政部发布2026年1-11月财政收支情况，1-11月，印花税收入4907亿元，同比增长21.3%。其中，证券交易印花税收入2675亿元，同比增长44.2%。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:02</div>
+</article>
+<article class="item" data-kw="比亚迪 002594 比亚迪汽车：12月27日19:00举行比亚迪智能化发布会。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">比亚迪</span><span class="cd">002594</span><span class="src">新浪财经</span></div>
+<p class="i-tx">比亚迪汽车：12月27日19:00举行比亚迪智能化发布会。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:10:16</div>
+</article>
+<article class="item" data-kw="海目星 688559 海目星micro-led晶圆无接触el巨量检测设备正式发布 【海目星micro-led晶圆无接触el巨量检测设备正式发布】海目星micro-led晶圆无接触el巨量检测设备正式发布，设备采用无接触电致发光检测方式：外部检测电极不与芯片接触，也不向led注入载流子，而是在垂直于多量子阱层方向建立电场，隔空激发芯片电致发光 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">海目星</span><span class="cd">688559</span><span class="src">东方财富</span></div>
+<p class="i-tx">海目星Micro-LED晶圆无接触EL巨量检测设备正式发布 【海目星Micro-LED晶圆无接触EL巨量检测设备正式发布】海目星Micro-LED晶圆无接触EL巨量检测设备正式发布，设备采用无接触电致发光检测方式：外部检测电极不与芯片接触，也不向LED注入载流子，而是在垂直于多量子阱层方向建立电场，隔空激发芯片电致发光…</p>
+<div class="i-full" hidden>海目星Micro-LED晶圆无接触EL巨量检测设备正式发布 【海目星Micro-LED晶圆无接触EL巨量检测设备正式发布】海目星Micro-LED晶圆无接触EL巨量检测设备正式发布，设备采用无接触电致发光检测方式：外部检测电极不与芯片接触，也不向LED注入载流子，而是在垂直于多量子阱层方向建立电场，隔空激发芯片电致发光。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:12:00<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="上海钢联 300226 上海钢联发布数据显示，今日mmlc电池级碳酸锂（早盘）中间价报90350元/吨，较上日16:30价格下跌750元/吨。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">上海钢联</span><span class="cd">300226</span><span class="src">新浪财经</span></div>
+<p class="i-tx">上海钢联发布数据显示，今日MMLC电池级碳酸锂（早盘）中间价报90350元/吨，较上日16:30价格下跌750元/吨。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:31:40</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#0f766e">合作/合资/融资<em>8</em></h3><div class="items">
+<article class="item" data-kw="东方海洋 002086 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">东方海洋</span><span class="cd">002086</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="启明星辰 002439 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">启明星辰</span><span class="cd">002439</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="宇树科技 688836 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">宇树科技</span><span class="cd">688836</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="盛和资源 600392 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">盛和资源</span><span class="cd">600392</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="蓝色光标 300058 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">蓝色光标</span><span class="cd">300058</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="瑞芯微 603893 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">瑞芯微</span><span class="cd">603893</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="英洛华 000795 【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，n羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">英洛华</span><span class="cd">000795</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力…</p>
+<div class="i-full" hidden>【主力资金：瑞芯微净卖出超5亿】截至目前，今日主力资金净流出204.37亿；净流入预盈预增、稀土永磁、信息安全等板块，其中预盈预增板块净流入12.46亿；净流出转融券标的、融资融券、深股通等板块，其中转融券标的板块净流出159.73亿。
+  
+个股方面，N羲禾净买入15.65亿元位居首位，盛和资源、启明星辰、英洛华主力资金净流入居前；瑞芯微净卖出5.66亿元位居首位，蓝色光标、东方海洋、宇树科技净流出额居前。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:40:04<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="建元信托 600816 【建元信托接手威马汽车旗下苏州零部件公司】天眼查app显示，近日，威马新能源汽车零部件（苏州）有限公司发生工商变更，原股东苏州威马智慧出行科技有限公司退出，新增建元信托旗下上海威驭信管企业管理有限公司为全资股东。值得一提的是，此前，上海威驭信管企业管理有限公司已接手威马融资租赁（天津）有限公司、威马新能源汽车销售（深圳 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">建元信托</span><span class="cd">600816</span><span class="src">新浪财经</span></div>
+<p class="i-tx">【建元信托接手威马汽车旗下苏州零部件公司】天眼查App显示，近日，威马新能源汽车零部件（苏州）有限公司发生工商变更，原股东苏州威马智慧出行科技有限公司退出，新增建元信托旗下上海威驭信管企业管理有限公司为全资股东。值得一提的是，此前，上海威驭信管企业管理有限公司已接手威马融资租赁（天津）有限公司、威马新能源汽车销售（深圳…</p>
+<div class="i-full" hidden>【建元信托接手威马汽车旗下苏州零部件公司】天眼查App显示，近日，威马新能源汽车零部件（苏州）有限公司发生工商变更，原股东苏州威马智慧出行科技有限公司退出，新增建元信托旗下上海威驭信管企业管理有限公司为全资股东。值得一提的是，此前，上海威驭信管企业管理有限公司已接手威马融资租赁（天津）有限公司、威马新能源汽车销售（深圳）有限公司、晖马合远新能源汽车销售（厦门）有限公司。该公司成立于2019年12月，法定代表人为周晨，注册资本1亿人民币，经营范围包括汽车及零配件、汽车制造设备、汽车办公自动化设备及配件、计算机、软件及辅助设备的销售等。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:42:03<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#1d4ed8">经营改善<em>10</em></h3><div class="items">
+<article class="item" data-kw="北特科技 603009 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">北特科技</span><span class="cd">603009</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恒锋工具 300488 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">恒锋工具</span><span class="cd">300488</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="秦川机床 000837 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">秦川机床</span><span class="cd">000837</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="维宏股份 300508 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">维宏股份</span><span class="cd">300508</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="联域股份 001326 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">联域股份</span><span class="cd">001326</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恒而达 300946 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">恒而达</span><span class="cd">300946</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="机器人 300024 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">机器人</span><span class="cd">300024</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="欧科亿 688308 【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和ai需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">欧科亿</span><span class="cd">688308</span><span class="src">财联社</span></div>
+<p class="i-tx">【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动…</p>
+<div class="i-full" hidden>【人形机器人概念探底回升 联域股份5天3板】财联社12月25日电，早盘人形机器人概念探底回升，联域股份5天3板，此前秦川机床2连板，恒而达涨超10%，欧科亿、维宏股份、恒锋工具、北特科技跟涨。消息面上，据媒体从多家机器人公司获悉，近半年来，由于人形机器人和AI需求快速增长，带动整个上游需求增加，包括谐波减速器在内的自动化供应链的货期和价格都较为紧张，谐波减速器已涨价。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:47:40<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="驱动力 920275 花旗最新预测：ai投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点 【花旗最新预测：ai投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点】花旗银行在最新一份研究报告中指出，美联储很可能会在2027年年底前转向降息。花旗表示，政策利率已经达到可能放缓ai相关投资的水 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">驱动力</span><span class="cd">920275</span><span class="src">东方财富</span></div>
+<p class="i-tx">花旗最新预测：AI投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点 【花旗最新预测：AI投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点】花旗银行在最新一份研究报告中指出，美联储很可能会在2027年年底前转向降息。花旗表示，政策利率已经达到可能放缓AI相关投资的水…</p>
+<div class="i-full" hidden>花旗最新预测：AI投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点 【花旗最新预测：AI投资放缓 美联储或在2027年下半年降息 6月、9月和11月各降息25个基点】花旗银行在最新一份研究报告中指出，美联储很可能会在2027年年底前转向降息。花旗表示，政策利率已经达到可能放缓AI相关投资的水平，而AI投资正是美国经济增长的关键驱动力。如果美联储明年由鹰转鸽，科技股、黄金等有望迎来新的机会。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:12:28<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="羲禾科技 688815 科创板“硅光芯片第一股”诞生 上海企业乘ai算力东风成功上市 【科创板“硅光芯片第一股”诞生 上海企业乘ai算力东风成功上市】今天上午，上海羲禾科技股份有限公司登陆上海证券交易所科创板，成为科创板“硅光芯片第一股”。2021年5月，中国科学院研究员武爱民创立羲禾科技时，没有想到公司仅用5年时间就成功上市。人工智能算力规 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">羲禾科技</span><span class="cd">688815</span><span class="src">东方财富</span></div>
+<p class="i-tx">科创板“硅光芯片第一股”诞生 上海企业乘AI算力东风成功上市 【科创板“硅光芯片第一股”诞生 上海企业乘AI算力东风成功上市】今天上午，上海羲禾科技股份有限公司登陆上海证券交易所科创板，成为科创板“硅光芯片第一股”。2021年5月，中国科学院研究员武爱民创立羲禾科技时，没有想到公司仅用5年时间就成功上市。人工智能算力规…</p>
+<div class="i-full" hidden>科创板“硅光芯片第一股”诞生 上海企业乘AI算力东风成功上市 【科创板“硅光芯片第一股”诞生 上海企业乘AI算力东风成功上市】今天上午，上海羲禾科技股份有限公司登陆上海证券交易所科创板，成为科创板“硅光芯片第一股”。2021年5月，中国科学院研究员武爱民创立羲禾科技时，没有想到公司仅用5年时间就成功上市。人工智能算力规模快速增长的东风，让这家企业乘势而上，如今已是全球排名第一的独立第三方硅光集成芯片厂商。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 10:33:39<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#6b7280">预期催化/传闻<em>6</em></h3><div class="items">
+<article class="item" data-kw="中信建投 601066 三时纪启动ipo辅导 【三时纪启动ipo辅导】证监会网站披露，浙江三时纪科技股份有限公司于2026年12月24日在浙江证监局办理辅导备案登记，拟首次公开发行股票并上市，辅导券商为中信建投证券。辅导备案报告显示，该公司控股股东为李文，直接持有公司41.53%的股份，并通过衢州新时纪企业管理合伙企业（有限合伙）间接控制公司 l1 传闻预期 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">中信建投</span><span class="cd">601066</span><span class="src">东方财富</span></div>
+<p class="i-tx">三时纪启动IPO辅导 【三时纪启动IPO辅导】证监会网站披露，浙江三时纪科技股份有限公司于2026年12月24日在浙江证监局办理辅导备案登记，拟首次公开发行股票并上市，辅导券商为中信建投证券。辅导备案报告显示，该公司控股股东为李文，直接持有公司41.53%的股份，并通过衢州新时纪企业管理合伙企业（有限合伙）间接控制公司…</p>
+<div class="i-full" hidden>三时纪启动IPO辅导 【三时纪启动IPO辅导】证监会网站披露，浙江三时纪科技股份有限公司于2026年12月24日在浙江证监局办理辅导备案登记，拟首次公开发行股票并上市，辅导券商为中信建投证券。辅导备案报告显示，该公司控股股东为李文，直接持有公司41.53%的股份，并通过衢州新时纪企业管理合伙企业（有限合伙）间接控制公司10.91%的股份，合计控制公司52.44%的股份。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:07:41<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中信银行 601998 【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">中信银行</span><span class="cd">601998</span><span class="src">财联社</span></div>
+<p class="i-tx">【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:58:19</div>
+</article>
+<article class="item" data-kw="交通银行 601328 【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">交通银行</span><span class="cd">601328</span><span class="src">财联社</span></div>
+<p class="i-tx">【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:58:19</div>
+</article>
+<article class="item" data-kw="农业银行 601288 【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">农业银行</span><span class="cd">601288</span><span class="src">财联社</span></div>
+<p class="i-tx">【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:58:19</div>
+</article>
+<article class="item" data-kw="建设银行 601939 【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">建设银行</span><span class="cd">601939</span><span class="src">财联社</span></div>
+<p class="i-tx">【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:58:19</div>
+</article>
+<article class="item" data-kw="齐鲁银行 601665 【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。 l1 传闻预期 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#6b7280">L1 传闻预期</span><span class="nm">齐鲁银行</span><span class="cd">601665</span><span class="src">财联社</span></div>
+<p class="i-tx">【银行板块震荡拉升 中信银行涨近3%创历史新高】财联社12月25日电，银行板块震荡拉升，中信银行涨近3%创历史新高，交通银行、农业银行、建设银行、齐鲁银行跟涨。消息面上，中信证券银行板块2027年投资策略指出，展望2027年，银行资产负债表有望延续速度稳定、质量占优策略，助力银行业务长期可持续发展。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-25 09:58:19</div>
+</article>
+</div></div>
+</section>
+<section class="card"><h2>三、重点点评<span class="hint">按五级评级分层</span></h2>
+<h4 class="t-hard"><span class="lv" style="background:#c81e12">L5 硬利好</span> 订单/合同已落地、增持/回购/分红（50 条）</h4>
+<ul class="lst">
+<li><b>江龙船艇</b><span class="cd">300589</span>江龙船艇(300589)：关于重大销售合同的进展公告…</li>
+<li><b>超图软件</b><span class="cd">300036</span>超图软件(300036)：关于收到中标通知书的公告…</li>
+<li><b>毓恬冠佳</b><span class="cd">301173</span>毓恬冠佳(301173)：关于新增募集资金专户并授权签订募集资金监管协议的公告…</li>
+<li><b>光智科技</b><span class="cd">300489</span>光智科技(300489)：关于子公司签订中标合同的进展公告…</li>
+<li><b>陕建股份</b><span class="cd">600248</span>陕建股份(600248)：陕西建工集团股份有限公司重大项目中标公告…</li>
+<li><b>行云科技</b><span class="cd">300209</span>行云科技(300209)：北京国枫律师事务所关于行云科技股份有限公司签署重大合同的法律意见书…</li>
+<li><b>汇绿生态</b><span class="cd">001267</span>汇绿生态(001267)：关于控股子公司签订项目投资合同暨增资进展的公告…</li>
+<li><b>润本股份</b><span class="cd">603193</span>润本股份(603193)：关于签订租赁合同暨关联交易的公告…</li>
+</ul>
+<h4 class="t-hard"><span class="lv" style="background:#e0561f">L4 准硬利好</span> 量产/交付/获批/投产等产能资质落地（13 条）</h4>
+<ul class="lst">
+<li><b>恒宝股份</b><span class="cd">002104</span>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月2…</li>
+<li><b>数字认证</b><span class="cd">300579</span>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月2…</li>
+<li><b>星环科技</b><span class="cd">688031</span>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月2…</li>
+<li><b>艾融软件</b><span class="cd">920799</span>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月2…</li>
+<li><b>英方软件</b><span class="cd">688435</span>金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃 【金融科技ETF博时标的指数早盘拉涨超2%，AI安全与量子科技概念活跃】2026年12月2…</li>
+<li><b>比亚迪</b><span class="cd">002594</span>李云飞：比亚迪方程豹累计销量突破70万辆。…</li>
+<li><b>力王股份</b><span class="cd">920627</span>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰…</li>
+<li><b>宁德时代</b><span class="cd">300750</span>【固态电池概念震荡拉升 龙蟠科技逼近涨停】财联社12月25日电，固态电池概念震荡拉升，龙蟠科技逼近涨停，纳科诺尔、尚水智能、紫竹高科、力王股份跟涨。消息面上，丰…</li>
+</ul>
+<h4 class="t-soft"><span class="lv" style="background:#c2410c">L3 强催化</span> 扩产投资/定增合资、拟回购拟增持（8 条）</h4>
+<p class="note">汇川技术、新研股份、青松建化、华菱钢铁、中国中铁、太阳能、宇树科技、机器人 等，资本开支或未落地股东动作，兑现周期较长。</p>
+<h4 class="t-soft"><span class="lv" style="background:#1d70b8">L2 软利好</span> 合作融资/经营改善/产品发布上线（30 条）</h4>
+<p class="note">东信和平、中孚信息、恒宝股份、天融信、楚天龙、中金公司、中银证券、华安证券、长江证券、北特科技 等，多处于新设公司/小批量/产能爬坡阶段，短期业绩弹性有限。</p>
+<h4 class="t-rumor"><span class="lv" style="background:#6b7280">L1 传闻预期</span> 传闻/据悉/有望/拟/计划，未证实（6 条）</h4>
+<p class="note">中信建投、中信银行、交通银行、农业银行、建设银行、齐鲁银行 等，属传闻或计划类信息，需甄别，勿当落地利好。</p>
+</section>
+<section class="card"><h2>四、当日利好主线<span class="hint">只统计提取到个股利好的消息</span></h2>
+<div class="tags">
+<span class="tag">股东回报<em>29</em></span>
+<span class="tag">AI算力<em>21</em></span>
+<span class="tag">新能源<em>9</em></span>
+<span class="tag">贵金属/有色<em>7</em></span>
+<span class="tag">半导体/先进封装<em>6</em></span>
+</div>
+</section>
+<section class="card negcard"><h2>五、个股利空跟踪（三级警示）<span class="hint">共 0 条</span></h2>
+<div class="lgd"><span><i style="background:#8b0000"></i>N3 重大利空</span><span><i style="background:#c0392b"></i>N2 实质利空</span><span><i style="background:#a1756f"></i>N1 软利空</span></div>
+<p class="empty">窗口内未提取到个股利空事件。</p>
+</section>
+<section class="card warn"><h2>六、风险与甄别提示</h2><ul class="lst">
+<li>传闻/计划类信息未证实，需以公司公告为准；</li>
+<li>订单、框架协议类利好存在履约周期与兑现时点，短期业绩弹性有限；</li>
+<li>主题型利好（新设公司、小批量供货等）暂难计入业绩；</li>
+<li>利空明细只做规则归类，立案、处罚等事项以监管机构与公司公告为准；</li>
+<li>外部压制因素：美联储加息、美债收益率高位、日本央行加息等全球流动性变化；</li>
+<li>本报告基于公开财经快讯规则提取，可能存在遗漏或误分类，仅供信息参考。</li>
+</ul></section>
+<section class="card"><h2>七、结论</h2>
+<p>窗口内提取个股利好 <b>107</b> 条（订单落地 <b>63</b> 条、概念发酵 <b>44</b> 条，其中 L5 硬利好 <b>50</b> 条）；个股利空 <b>0</b> 条（N3 重大 <b>0</b> 条）。建议按『订单落地』与『概念发酵』两个层级分别跟踪，利空标的优先规避。</p></section>
+<section class="card"><h2>八、代码清单（仅沪深主板）</h2>
+<p class="note">已剔除 ST/*ST/退市、科创板(688)、创业板(300、301)、北交所、港股，只保留沪深主板标的，便于直接复制。</p>
+<div class="clh"><h4>利好·订单落地（42 只）</h4><button id="btn-landed" class="btn" onclick="copyCodes(this,'code-landed')">一键复制</button></div>
+<div id="code-landed" class="codes">
+<span class="cc" title="长虹华意">000404</span>
+<span class="cc" title="华金资本">000532</span>
+<span class="cc" title="厦门港务">000905</span>
+<span class="cc" title="石药景峰">000908</span>
+<span class="cc" title="汇绿生态">001267</span>
+<span class="cc" title="皇冠新材">001381</span>
+<span class="cc" title="紫竹高科">002058</span>
+<span class="cc" title="恒宝股份">002104</span>
+<span class="cc" title="荣盛发展">002146</span>
+<span class="cc" title="立讯精密">002475</span>
+<span class="cc" title="洽洽食品">002557</span>
+<span class="cc" title="雷柏科技">002577</span>
+<span class="cc" title="比亚迪">002594</span>
+<span class="cc" title="中公教育">002607</span>
+<span class="cc" title="道明光学">002632</span>
+<span class="cc" title="普邦股份">002663</span>
+<span class="cc" title="良信股份">002706</span>
+<span class="cc" title="恩捷股份">002812</span>
+<span class="cc" title="泰嘉股份">002843</span>
+<span class="cc" title="联诚精密">002921</span>
+<span class="cc" title="科瑞技术">002957</span>
+<span class="cc" title="山东钢铁">600022</span>
+<span class="cc" title="东湖高新">600133</span>
+<span class="cc" title="派斯林">600215</span>
+<span class="cc" title="陕建股份">600248</span>
+<span class="cc" title="国旅联合">600358</span>
+<span class="cc" title="盛屯矿业">600711</span>
+<span class="cc" title="华银电力">600744</span>
+<span class="cc" title="贵绳股份">600992</span>
+<span class="cc" title="重庆钢铁">601005</span>
+<span class="cc" title="宏盛华源">601096</span>
+<span class="cc" title="农业银行">601288</span>
+<span class="cc" title="中国人保">601319</span>
+<span class="cc" title="工商银行">601398</span>
+<span class="cc" title="晶科科技">601778</span>
+<span class="cc" title="中海油服">601808</span>
+<span class="cc" title="华立股份">603038</span>
+<span class="cc" title="润本股份">603193</span>
+<span class="cc" title="宏和科技">603256</span>
+<span class="cc" title="龙蟠科技">603906</span>
+<span class="cc" title="世运电路">603920</span>
+<span class="cc" title="兆易创新">603986</span>
+</div>
+<div class="clh"><h4>利好·概念发酵（28 只）</h4><button id="btn-concept" class="btn" onclick="copyCodes(this,'code-concept')">一键复制</button></div>
+<div id="code-concept" class="codes">
+<span class="cc" title="太阳能">000591</span>
+<span class="cc" title="长江证券">000783</span>
+<span class="cc" title="英洛华">000795</span>
+<span class="cc" title="秦川机床">000837</span>
+<span class="cc" title="华菱钢铁">000932</span>
+<span class="cc" title="联域股份">001326</span>
+<span class="cc" title="东信和平">002017</span>
+<span class="cc" title="东方海洋">002086</span>
+<span class="cc" title="恒宝股份">002104</span>
+<span class="cc" title="天融信">002212</span>
+<span class="cc" title="启明星辰">002439</span>
+<span class="cc" title="比亚迪">002594</span>
+<span class="cc" title="楚天龙">003040</span>
+<span class="cc" title="盛和资源">600392</span>
+<span class="cc" title="青松建化">600425</span>
+<span class="cc" title="建元信托">600816</span>
+<span class="cc" title="华安证券">600909</span>
+<span class="cc" title="中信建投">601066</span>
+<span class="cc" title="农业银行">601288</span>
+<span class="cc" title="交通银行">601328</span>
+<span class="cc" title="中国中铁">601390</span>
+<span class="cc" title="齐鲁银行">601665</span>
+<span class="cc" title="中银证券">601696</span>
+<span class="cc" title="建设银行">601939</span>
+<span class="cc" title="中金公司">601995</span>
+<span class="cc" title="中信银行">601998</span>
+<span class="cc" title="北特科技">603009</span>
+<span class="cc" title="瑞芯微">603893</span>
+</div>
+<div class="clh"><h4>利空（0 只）</h4><button id="btn-neg" class="btn" style="background:#8b0000" onclick="copyCodes(this,'code-neg')">一键复制</button></div>
+<div id="code-neg" class="codes neg">
+</div>
+<table class="tbl"><thead><tr><th>代码</th><th>名称</th><th>类型</th></tr></thead><tbody>
+<tr><td class="cd">000404</td><td>长虹华意</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000532</td><td>华金资本</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000905</td><td>厦门港务</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000908</td><td>石药景峰</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">001267</td><td>汇绿生态</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">001381</td><td>皇冠新材</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002058</td><td>紫竹高科</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002104</td><td>恒宝股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002146</td><td>荣盛发展</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002475</td><td>立讯精密</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002557</td><td>洽洽食品</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002577</td><td>雷柏科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002594</td><td>比亚迪</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002607</td><td>中公教育</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002632</td><td>道明光学</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002663</td><td>普邦股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002706</td><td>良信股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002812</td><td>恩捷股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002843</td><td>泰嘉股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002921</td><td>联诚精密</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002957</td><td>科瑞技术</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600022</td><td>山东钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600133</td><td>东湖高新</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600215</td><td>派斯林</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600248</td><td>陕建股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600358</td><td>国旅联合</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600711</td><td>盛屯矿业</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600744</td><td>华银电力</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600992</td><td>贵绳股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601005</td><td>重庆钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601096</td><td>宏盛华源</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601288</td><td>农业银行</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601319</td><td>中国人保</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601398</td><td>工商银行</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601778</td><td>晶科科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601808</td><td>中海油服</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603038</td><td>华立股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603193</td><td>润本股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603256</td><td>宏和科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603906</td><td>龙蟠科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603920</td><td>世运电路</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603986</td><td>兆易创新</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000591</td><td>太阳能</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000783</td><td>长江证券</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000795</td><td>英洛华</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000837</td><td>秦川机床</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000932</td><td>华菱钢铁</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">001326</td><td>联域股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002017</td><td>东信和平</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002086</td><td>东方海洋</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002104</td><td>恒宝股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002212</td><td>天融信</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002439</td><td>启明星辰</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002594</td><td>比亚迪</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">003040</td><td>楚天龙</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600392</td><td>盛和资源</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600425</td><td>青松建化</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600816</td><td>建元信托</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600909</td><td>华安证券</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601066</td><td>中信建投</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601288</td><td>农业银行</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601328</td><td>交通银行</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601390</td><td>中国中铁</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601665</td><td>齐鲁银行</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601696</td><td>中银证券</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601939</td><td>建设银行</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601995</td><td>中金公司</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601998</td><td>中信银行</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603009</td><td>北特科技</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603893</td><td>瑞芯微</td><td>利好·概念发酵</td></tr>
+</tbody></table>
+</section>
+<footer>本报告由程序基于公开财经快讯自动整理，仅供信息参考，不构成任何投资建议。<br>生成时间：2026-12-25 10:54　·　个股利好提取器 v1.3（利好五级 + 利空三级）</footer>
+</div>
+<script>
+function toggleItem(it){
+  var full=it.querySelector('.i-full');
+  if(!full)return;
+  var tag=it.querySelector('.i-more'), open=full.hasAttribute('hidden');
+  if(open){full.removeAttribute('hidden');}else{full.setAttribute('hidden','');}
+  if(tag)tag.textContent=open?'点击收起':'点击展开全文';
+}
+document.addEventListener('click',function(e){
+  var it=e.target.closest?e.target.closest('.item'):null;
+  if(it&&it.getAttribute('data-fold'))toggleItem(it);
+});
+function applyFilter(){
+  var kw=(document.getElementById('kw').value||'').trim().toLowerCase();
+  var items=document.querySelectorAll('.item'), hit=0, i;
+  for(i=0;i<items.length;i++){
+    var ok=!kw||(items[i].getAttribute('data-kw')||'').indexOf(kw)>=0;
+    items[i].style.display=ok?'':'none';
+    if(ok)hit++;
+  }
+  var blocks=document.querySelectorAll('.cat-block'), j, k;
+  for(j=0;j<blocks.length;j++){
+    var sub=blocks[j].querySelectorAll('.item'), vis=0;
+    for(k=0;k<sub.length;k++){if(sub[k].style.display!=='none')vis++;}
+    blocks[j].style.display=vis?'':'none';
+  }
+  document.getElementById('fstat').textContent=kw?('命中 '+hit+' 条'):('');
+}
+function copyCodes(btn,listId){
+  var nodes=document.querySelectorAll('#'+listId+' .cc'), arr=[], i;
+  for(i=0;i<nodes.length;i++)arr.push(nodes[i].textContent.trim());
+  if(!arr.length)return;
+  var txt=arr.join('\r\n'), ta=document.createElement('textarea'), ok=false;
+  ta.value=txt;ta.style.position='fixed';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{ok=document.execCommand('copy');}catch(e){ok=false;}
+  document.body.removeChild(ta);
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt);ok=true;}
+  var old=btn.textContent;
+  btn.textContent=ok?('已复制 '+arr.length+' 只'):'复制失败，请手动选择';
+  setTimeout(function(){btn.textContent=old;},1600);
+}
+</script>
+</body>
+</html>

@@ -19,10 +19,23 @@
   },
   "risk": {
     "technical_min": 0.0,
-    "funds_min": 0.0
+    "funds_min": 0.0,
+    "breadth_min": 60,
+    "exclude_yizi": true,
+    "only_first_board": false,
+    "turnover_min": 0.03,
+    "turnover_max": 0.30,
+    "seal_ratio_min": 0.0,
+    "float_mcap_min": 10000000000,
+    "float_mcap_max": null
+  },
+  "timing": {
+    "index_ma": 10,
+    "breadth_ma": 0
   },
   "output": {
     "top_n": 20,
     "dir": "var/strategy"
-  }
+  },
+  "transaction_cost": 0.001
 }

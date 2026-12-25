@@ -131,8 +131,12 @@ class PluginManager:
                 continue
             for _, cls in inspect.getmembers(module, _is_plugin_class):
                 if cls.__module__ == module_name and cls.name not in self.plugins:
-                    instance = cls()
-                    instance.initialize()
+                    try:
+                        instance = cls()
+                        instance.initialize()
+                    except Exception as e:
+                        logger.error("初始化插件失败 %s.%s：%s", module_name, cls.__name__, e)
+                        continue
                     self.plugins[instance.name] = instance
                     found[instance.name] = module_name
         return found
