@@ -235,7 +235,7 @@ UI 面板「关注池跟踪」页支持快照日期切换、板块筛选、一�
 
 首板口径产物为 `var/auction_picks/<date>_first_board.json` 与 `output/竞价选股_<YYYYMMDD>_首板口径.md`；全天采样同时产出 `<date>_first_board_track.json`（正式口径）与 `<date>_track.json`（对照口径），收盘评估以首板口径结论为准并列出对照口径。
 
-命令：`python -m src.strategy.auction_picks --mode auction|track|evaluate [--top 5] [--universe first_board|watchlist]`；首板池刷新 `python -c "from src.strategy import first_board; first_board.refresh_pool()"`；当日定时调度见 `var/auction_scheduler.py`。工具目录新增 `auction_picks` / `auction_track` / `first_board_pool` 工具（共 12 个）。
+命令：`python -m src.strategy.auction_picks --mode auction|track|evaluate [--top 5] [--universe first_board|watchlist]`；首板池刷新 `python -c "from src.strategy import first_board; first_board.refresh_pool()"`；当日定时调度见 `src/auction_scheduler.py`。工具目录新增 `auction_picks` / `auction_track` / `first_board_pool` 工具（共 12 个）。
 
 ### 标准化选股数据模型
 
