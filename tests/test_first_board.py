@@ -1,10 +1,31 @@
 """昨日首板池：连板数据解析、首板判定、池构造与 API 端点单测。"""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from src.strategy import first_board as fb
 from src.strategy import auction_picks as ap
+
+_FIRST_BOARD = [("002212", "天融信"), ("002708", "光洋股份"), ("002724", "海洋王"),
+                ("601777", "千里科技"), ("603009", "北特科技"), ("603106", "恒银股份")]
+
+
+@pytest.fixture(autouse=True)
+def fixed_pool(tmp_path, monkeypatch):
+    """首板池用固定样例：var/ 下的真实首板池每个交易日都会按行情重建，测试不得依赖其内容。"""
+    pool = {
+        "base_date": "2026-12-24",
+        "first_board": [{"code": c, "name": n, "board": "网安 / 量子科技", "streak_days": 1.0} for c, n in _FIRST_BOARD],
+        "first_board_count": len(_FIRST_BOARD),
+        "excluded_limit_up": [{"code": "002017", "name": "东信和平", "streak_days": 2.0},
+                              {"code": "002086", "name": "东方海洋", "streak_days": 2.0}],
+        "excluded_count": 2,
+    }
+    path = tmp_path / "prev_day_first_board.json"
+    path.write_text(json.dumps(pool, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(fb, "POOL_FILE", path)
 
 
 def _sample_data():

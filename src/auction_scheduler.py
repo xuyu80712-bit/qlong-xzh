@@ -10,6 +10,9 @@
 轮询每 15 秒一次，错过 3 分钟内仍补跑；状态落盘避免重复执行。
 状态机：执行前记 running（锁文件写入持有进程 PID），成功后改记完成时间；
 进程中途被重启时，新进程回收「持有者已退出」的 running 任务，窗口内重跑。
+交易日：启动时按交易所交易日历判断，休市日直接退出；日历不可用时以 09:24 报价的行情日期二次校验。
+行情通道用量：通达信配额与其他应用共用，当天打满后整天不可用；本调度器只在 09:24（其他应用
+09:25 之后的高峰之前）采样一次，09:27 竞价选股复用该采样，不再调用行情通道。
 启动：python src/auction_scheduler.py   （后台常驻）
 """
 from __future__ import annotations
@@ -47,6 +50,9 @@ SCHEDULE = [
 
 # 调度按北京时间执行，显式用 Asia/Shanghai 时区，避免主机处于其他时区时 cron 语义漂移
 _TZ = ZoneInfo("Asia/Shanghai")
+
+# 09:24 采样的有效报价下限：达到才允许 09:27 复用、以及据此判定休市
+_PRE_MIN_VALID = 5
 
 
 def _now() -> datetime:
@@ -138,8 +144,58 @@ def recover_interrupted(state: dict) -> dict:
     return state
 
 
+def _load_pre_quotes() -> Optional[dict]:
+    """读取当日 09:24 采样；有效报价不足时返回 None（由 09:27 任务改为实时取数）。"""
+    path = ap.PICK_DIR / f"{_now().strftime('%Y-%m-%d')}_pre0925.json"
+    if not path.exists():
+        return None
+    try:
+        pre = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    valid = sum(1 for k, q in (pre.get("quotes") or {}).items()
+                if not k.startswith("_") and isinstance(q, dict) and q.get("price") is not None)
+    return pre if valid >= _PRE_MIN_VALID else None
+
+
+def market_closed_today(pre: dict) -> bool:
+    """休市二次校验：有效报价足够且行情日期全部不是当日 → 当日休市。
+
+    仅在交易日历不可用时使用；交易日开盘后报价日期即为当日（已由实盘采样验证）。
+    """
+    today = _now().strftime("%Y%m%d")
+    valid = [str(q.get("as_of")) for k, q in (pre.get("quotes") or {}).items()
+             if not k.startswith("_") and isinstance(q, dict) and q.get("price") is not None]
+    return len(valid) >= _PRE_MIN_VALID and all(as_of != today for as_of in valid)
+
+
+def refresh_first_board_pool() -> str:
+    """首板池基准日不是上一交易日时，用上一交易日的收盘跟踪快照重建（妙想通道，不占通达信配额）。"""
+    from src.data.trading_calendar import prev_trading_day
+    from src.strategy import first_board
+
+    base = prev_trading_day()
+    pool = first_board.load_pool() or {}
+    if not base:
+        return f"交易日历不可用，首板池沿用基准日 {pool.get('base_date') or '无'}"
+    # 交易日历为 YYYYMMDD，快照文件名与首板池基准日为 YYYY-MM-DD
+    base = f"{base[:4]}-{base[4:6]}-{base[6:]}"
+    if pool.get("base_date") == base:
+        return f"首板池基准日 {base}，无需更新"
+    snapshot = ap.ROOT / "var" / "watchlist_snapshots" / f"{base}.json" if base else None
+    if snapshot is None or not snapshot.exists():
+        return f"缺少 {base} 的收盘跟踪快照，首板池仍为基准日 {pool.get('base_date') or '无'}（早盘选股将沿用旧池）"
+    try:
+        new = first_board.refresh_pool(base)
+    except Exception as exc:  # 更新失败保留旧池，不阻断当日任务
+        return f"首板池更新失败：{type(exc).__name__}: {str(exc)[:120]}；仍为基准日 {pool.get('base_date') or '无'}"
+    return f"首板池已更新为基准日 {base}：首板 {new.get('first_board_count')} 只，剔除连板 {new.get('excluded_count')} 只"
+
+
 def do_pre() -> str:
+    # 同时覆盖关注池与首板池，保证 09:27 竞价选股（昨日首板口径）能直接复用本次采样
     cands = ap._candidates()
+    cands.update(ap._candidates("first_board"))
     quotes = ap.fetch_quotes(list(cands))
     now = _now()
     path = ap.PICK_DIR / f"{now.strftime('%Y-%m-%d')}_pre0925.json"
@@ -159,13 +215,19 @@ def _money(v):
 
 
 def do_auction() -> str:
-    r = ap.run_auction(top=5)
+    # 复用 09:24 采样：09:27 不再调用行情通道（该时点为其他应用的取数高峰）
+    pre = _load_pre_quotes()
+    r = ap.run_auction(top=5, quotes_override=(pre["quotes"] if pre else None))
     f = r.get("data_fallback") or {}
+    if pre and f.get("used"):
+        f["sampled_at"] = pre.get("sampled_at")
     price_label = "竞价虚拟匹配价" if f.get("used") else "开盘价"
     L = [f"# 9:27 移交｜集合竞价双方案选股 · {r['date']}", "",
          f"> 生成 {r['generated_at']}｜行情时点 {r['as_of']} {r['quote_time'] or ''}｜状态 {r['market_phase']}",
          f"> 来源 {r['provider']}；候选池 {r['candidate_source']}；覆盖 {r['quoted_count']}/{r['candidate_count']} 只", ""]
-    if f.get("used"):
+    if f.get("used") and str(f.get("reason", "")).startswith("复用"):
+        L += [f"> 行情口径：09:24 竞价末段采样（{f['coverage']}，采样于 {f['sampled_at']}），09:27 未重复调用行情通道。{f['caveat']}", ""]
+    elif f.get("used"):
         L += [f"> ⚠ **数据回退**：{f['reason']}；改用 {f['source']}（{f['coverage']}，采样于 {f['sampled_at']}）。{f['caveat']}", ""]
     for k in ("A", "B"):
         p = r["plans"][k]
@@ -252,15 +314,26 @@ def run_job(kind: str) -> str:
 
 
 def main() -> None:
+    from src.data.trading_calendar import is_trading_day
+
     log("调度器启动，时间表 " + ", ".join(f"{t}:{k}" for t, k, _ in SCHEDULE))
-    state = load_state()
     today = _now().strftime("%Y-%m-%d")
+    trading = is_trading_day()
+    if trading is False:
+        log(f"{today} 为交易所休市日，当日任务跳过，退出")
+        return
+    if trading is None:
+        log("交易日历不可用：按交易日运行，并以 09:24 报价的行情日期校验是否休市")
+    log(refresh_first_board_pool())
+
+    state = load_state()
     state = {k: v for k, v in state.items() if k.startswith(today)}
     state = recover_interrupted(state)
     save_state(state)
     while True:
         now = _now()
         cur = now.hour * 60 + now.minute
+        closed = False
         for hhmm, key, kind in SCHEDULE:
             h, m = map(int, hhmm.split(":"))
             target = h * 60 + m
@@ -277,15 +350,26 @@ def main() -> None:
                     continue
                 state[sk] = RUNNING
                 save_state(state)
+                succeeded = False
                 try:
                     log(f"执行 {key} → {run_job(kind)}")
                     state[sk] = now.isoformat(timespec="seconds")
+                    succeeded = True
                 except Exception:
                     log(f"任务 {key} 失败：\n{traceback.format_exc()}")
                     state.pop(sk, None)
                     lock.unlink(missing_ok=True)
                 save_state(state)
-        if cur > 15 * 60 + 40:
+                if kind == "pre" and succeeded and trading is None:
+                    pre = _load_pre_quotes()
+                    if pre and market_closed_today(pre):
+                        log(f"行情日期非 {today}，判定当日休市，跳过当日剩余任务，退出")
+                        for _, later_key, _ in SCHEDULE:
+                            state.setdefault(f"{today}_{later_key}", "休市跳过")
+                        save_state(state)
+                        closed = True
+                        break
+        if closed or cur > 15 * 60 + 40:
             log("当日时间表执行完毕，退出")
             break
         time.sleep(15)

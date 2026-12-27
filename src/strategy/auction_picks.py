@@ -478,15 +478,21 @@ def run_auction(top: int = 5, use_pre0925_volume: bool = True,
     if universe == "first_board":
         from src.strategy import first_board
         pool = first_board.load_pool() or {}
-        result["candidate_source"] = (f"昨日（{pool.get('base_date') or '上一交易日'}）首板池 "
-                                     f"var/auction_picks/prev_day_first_board.json，"
-                                     f"{pool.get('first_board_count') or len(cands)} 只；"
-                                     f"剔除连板 {pool.get('excluded_count') or 0} 只")
+        base = pool.get("base_date") or "上一交易日"
+        if pool.get("first_board_count"):
+            result["candidate_source"] = (f"昨日（{base}）首板池 "
+                                         f"var/auction_picks/prev_day_first_board.json，"
+                                         f"{pool.get('first_board_count')} 只；"
+                                         f"剔除连板 {pool.get('excluded_count') or 0} 只")
+            result["notes"].append("候选池口径：早盘选股在昨日首板基础上进行；连续涨停天数≥2 的连板股已剔除")
+        else:
+            result["candidate_source"] = (f"昨日（{base}）首板池为空（涨停股均为连板或无涨停），"
+                                          f"回退关注池 {len(cands)} 只")
+            result["notes"].append("候选池口径：昨日首板池为空，本次按关注池全量选股")
         result["pool_source"] = {"provider": pool.get("provider"), "base_date": pool.get("base_date"),
                                  "definition": pool.get("definition"),
                                  "excluded": [{"code": x["code"], "name": x["name"], "streak_days": x["streak_days"]}
                                               for x in (pool.get("excluded_limit_up") or [])]}
-        result["notes"].append("候选池口径：早盘选股在昨日首板基础上进行；连续涨停天数≥2 的连板股已剔除")
     if quotes_override is not None and not fallback:
         fallback = {"used": True, "reason": "复用 09:24 竞价末段采样（未重复调用行情通道）",
                     "source": pre_path.name, "sampled_at": None, "coverage": f"{live_ok}/{len(cands)}",
