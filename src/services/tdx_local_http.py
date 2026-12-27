@@ -147,8 +147,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?")[0]
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self._send(400, {"detail": "invalid Content-Length"})
+            return
+        if length < 0 or length > MAX_BODY:
             self._send(413, {"detail": "request body too large"})
             return
         try:

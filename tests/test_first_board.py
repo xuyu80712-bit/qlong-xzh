@@ -82,7 +82,7 @@ def test_api_auction_picks_universe(universe, count):
     from fastapi.testclient import TestClient
     from src.services.api import app
     c = TestClient(app)
-    r = c.get("/api/auction-picks", params={"universe": universe})
+    r = c.get("/api/auction-picks", params={"universe": universe, "date": "2026-12-25"})
     assert r.status_code == 200
     assert r.json()["candidate_count"] == count
     r2 = c.get("/api/first-board-pool")

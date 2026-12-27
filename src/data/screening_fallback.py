@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from src.data.degrade import QUOTA_MARKERS, is_quota_error
@@ -49,6 +49,13 @@ _FIELD_PREFIXES: Sequence[tuple] = (
 
 _TIME_RE = re.compile(r"-([01]\d|2[0-3]):[0-5]\d")
 _DATE_RE = re.compile(r"(20\d{2})[.-](\d{2})[.-](\d{2})")
+
+
+def _last_weekday(dt: datetime) -> datetime:
+    """回退到最近一个工作日（周一~周五），避免周末被标成交易日。"""
+    while dt.weekday() >= 5:
+        dt -= timedelta(days=1)
+    return dt
 
 
 def _column_label(column: Any) -> str:
@@ -102,7 +109,6 @@ def parse_mx_screener_payload(payload: Dict[str, Any], *,
     sheets = payload.get("data") if isinstance(payload, dict) else None
     sheets = sheets if isinstance(sheets, list) else []
     rows: List[Dict[str, Any]] = []
-    total = 0
     as_of = quote_time = None
     for sheet in sheets:
         if not isinstance(sheet, dict):
@@ -115,7 +121,6 @@ def parse_mx_screener_payload(payload: Dict[str, Any], *,
         meta = _meta(columns)
         as_of = as_of or meta["as_of"]
         quote_time = quote_time or meta["quote_time"]
-        total += len(items)
         for item in items:
             code = _cell(item, idx.get("code"))
             # 妙想支持多品种，降级只接 A 股 6 位代码；ST 股另按上游标记剔除
@@ -140,6 +145,7 @@ def parse_mx_screener_payload(payload: Dict[str, Any], *,
                 volume_ratio=parse_number(values.get("volume_ratio")),
                 float_mv=parse_number(values.get("float_mv")),
                 volume=parse_number(values.get("volume")),
+                volume_unit="share",
                 ma_bull=None,
                 stronger=None,
                 price_volume_tag=False,
@@ -149,7 +155,7 @@ def parse_mx_screener_payload(payload: Dict[str, Any], *,
             out = quote.to_dict(include_raw=include_raw, raw=raw)
             out["amount"] = parse_number(values.get("amount"))
             rows.append(out)
-    return {"rows": rows, "total": total, "as_of": as_of,
+    return {"rows": rows, "total": len(rows), "as_of": as_of,
             "quote_time": quote_time,
             "as_of_source": "mx_column_suffix" if as_of else "not_provided_by_upstream"}
 
@@ -180,8 +186,8 @@ def screen_stocks_mx(query: str, page_size: int = 20, exclude_cold: bool = True,
     parsed = parse_mx_screener_payload(payload, include_raw=include_raw)
     rows = filter_rows(parsed["rows"], exclude_cold)
     if not parsed["as_of"]:
-        # 上游未提供时点时只标本地交易日，并显式说明来源，避免伪装成上游时点
-        parsed["as_of"] = datetime.now().strftime("%Y-%m-%d")
+        # 上游未提供时点时回退到最近一个工作日，并显式说明来源，避免伪装成上游时点
+        parsed["as_of"] = _last_weekday(datetime.now()).strftime("%Y-%m-%d")
         parsed["as_of_source"] = "local_trading_date_fallback"
     note = (f"⚠ 数据源降级：{degrade_reason}；改用东方财富妙想 {SCREENER_TOOL} "
             f"全市场条件选股（盘中时点 {parsed['quote_time'] or '未标注'}）。{_COVERAGE_NOTE}")

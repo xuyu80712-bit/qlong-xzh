@@ -2,12 +2,39 @@
 
 个股层用选股接口抓涨停/首板/连板；「涨停」这类通用查询不带行业字段，
 故对每只涨停股补一次公司基本资料查询，取其「通达信研究行业」作为板块归属；
-政策层用配置里的关键词 → 板块映射加成。
+政策层优先用短线主线情报验证智能体抓取的动态关键词缓存
+（var/mainline_intel/dynamic_keywords.json）替换 config/strategy.json 静态列表，
+缓存缺失时才回退静态配置。
 """
+import json
 from collections import defaultdict
-from typing import Any, Dict, List, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 _GSGK_ENTRY = "TdxSharePCCW.tdxf10_gg_gsgk"
+_DYNAMIC_KEYWORDS = Path(__file__).resolve().parents[2] / "var" / "mainline_intel" / "dynamic_keywords.json"
+
+
+def load_dynamic_keywords(path: Optional[Path] = None) -> Dict[str, List[str]]:
+    """读取定时抓取的动态关键词表；不存在或未标记替换时返回空字典。"""
+    target = path if path is not None else _DYNAMIC_KEYWORDS
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not data.get("replace_static"):
+        return {}
+    kws = data.get("keywords") or {}
+    return {str(k): [str(v) for v in vals] for k, vals in kws.items() if isinstance(vals, list) and vals}
+
+
+def load_policy_keywords(cfg: Dict[str, Any]) -> List[str]:
+    """动态关键词替换静态 policy_keywords；动态缓存为空时回退静态配置。"""
+    dyn = load_dynamic_keywords()
+    if dyn:
+        return [kw for vals in dyn.values() for kw in vals]
+    mc = cfg.get("mainline", {})
+    return [k for v in (mc.get("policy_keywords") or {}).values() for k in v]
 
 
 def _f(value: Any):
@@ -74,8 +101,8 @@ def identify_mainlines(client, cfg: Dict[str, Any]) -> Tuple[List[Tuple[str, flo
         if n >= mc["limit_up_min"]:
             strength[sector] = min(1.0, n / 10.0) * mc["limit_up_weight"]
 
-    # 政策层：关键词命中板块 → 加政策权重
-    policy_kws = [k for v in mc["policy_keywords"].values() for k in v]
+    # 政策层：动态抓取关键词（替换静态配置）命中板块 → 加政策权重
+    policy_kws = load_policy_keywords(cfg)
     for sector in list(strength):
         if any(k.lower() in sector.lower() for k in policy_kws):
             strength[sector] = min(1.0, strength[sector] + mc["policy_weight"])

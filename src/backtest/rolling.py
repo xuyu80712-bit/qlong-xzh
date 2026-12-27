@@ -106,35 +106,77 @@ def simulate(
     target_positions: pd.Series,
     initial_capital: float = 100_000.0,
     transaction_cost: float = 0.001,
+    *,
+    market_data: Optional[pd.DataFrame] = None,
+    lot_size: int = 100,
+    slippage: float = 0.0,
+    stamp_tax: float = 0.0005,
 ) -> Dict[str, Any]:
     """
-    按目标仓位逐日模拟（整数股）。
-    target_positions 为当日的目标仓位（1 多头 / 0 空仓），应在当日收盘价成交。
-    返回 equity（净值）、returns（日收益）、trades、closed_trip_profits。
+    按目标仓位逐日模拟。target_positions 为当日的目标仓位（1 多头 / 0 空仓），当日收盘价成交。
+
+    交易约束（可配置）：
+    - lot_size：A 股整手（默认 100 股），按整手向下取整；
+    - slippage：成交滑点（默认 0）；买入价 = 收盘价 × (1+滑点)，卖出价 = 收盘价 × (1-滑点)；
+    - stamp_tax：卖出印花税（默认 0.0005 = 0.05%，仅卖出计）；
+    - market_data 提供 limit_up / limit_down / suspended 列时：收盘封涨停不买、封跌停不卖、停牌不交易。
+
+    返回 equity（净值）、returns（日收益）、trades、trip_profits。
     """
     if initial_capital <= 0:
         raise ValueError("initial_capital 必须大于 0")
     if not 0 <= transaction_cost < 1:
         raise ValueError("transaction_cost 必须在 [0, 1) 之间")
+    if lot_size < 1:
+        raise ValueError("lot_size 必须 ≥ 1")
+    if not 0 <= slippage < 1:
+        raise ValueError("slippage 必须在 [0, 1) 之间")
+    if not 0 <= stamp_tax < 1:
+        raise ValueError("stamp_tax 必须在 [0, 1) 之间")
+
+    limit_up = limit_down = suspended = None
+    if market_data is not None:
+        if "limit_up" in market_data.columns:
+            limit_up = market_data["limit_up"]
+        if "limit_down" in market_data.columns:
+            limit_down = market_data["limit_down"]
+        if "suspended" in market_data.columns:
+            suspended = market_data["suspended"]
+    lu = limit_up.to_numpy() if limit_up is not None else None
+    ld = limit_down.to_numpy() if limit_down is not None else None
+    sus = suspended.to_numpy() if suspended is not None else None
+
     cash, shares, prev_equity = float(initial_capital), 0, float(initial_capital)
     entry_price = entry_fee = 0.0
     equities, returns, trades, trip_profits = [], [], [], []
-    for date, price, target in zip(prices.index, prices.to_numpy(), target_positions.to_numpy()):
+    for k, (date, price, target) in enumerate(zip(prices.index, prices.to_numpy(), target_positions.to_numpy())):
         if np.isnan(price):
             raise ValueError(f"{date.date()} 的收盘价缺失，无法成交")
-        if target == 1 and shares == 0:
-            shares = int(cash / (price * (1 + transaction_cost)))
-            if shares > 0:
-                entry_fee = shares * price * transaction_cost
-                cash -= shares * price + entry_fee
-                entry_price = price
-                trades.append({"type": "BUY", "timestamp": date, "price": price, "shares": shares, "fee": entry_fee})
-        elif target != 1 and shares > 0:
-            exit_fee = shares * price * transaction_cost
-            cash += shares * price - exit_fee
-            trip_profits.append((price - entry_price) * shares - entry_fee - exit_fee)
-            trades.append({"type": "SELL", "timestamp": date, "price": price, "shares": shares, "fee": exit_fee})
-            shares = 0
+        halted = bool(sus[k]) if sus is not None else False
+        if target == 1 and shares == 0 and not halted:
+            if lu is not None and not np.isnan(lu[k]) and price >= lu[k]:
+                pass  # 收盘封涨停，买不进
+            else:
+                fill = price * (1 + slippage)
+                cost_per = fill * (1 + transaction_cost)
+                shares = int(cash / cost_per / lot_size) * lot_size
+                if shares > 0:
+                    entry_fee = shares * fill * transaction_cost
+                    cash -= shares * fill + entry_fee
+                    entry_price = fill
+                    trades.append({"type": "BUY", "timestamp": date, "price": fill, "shares": shares, "fee": entry_fee})
+        elif target != 1 and shares > 0 and not halted:
+            if ld is not None and not np.isnan(ld[k]) and price <= ld[k]:
+                pass  # 收盘封跌停，卖不出
+            else:
+                fill = price * (1 - slippage)
+                exit_fee = shares * fill * transaction_cost
+                tax = shares * fill * stamp_tax
+                cash += shares * fill - exit_fee - tax
+                trip_profits.append((fill - entry_price) * shares - entry_fee - exit_fee - tax)
+                trades.append({"type": "SELL", "timestamp": date, "price": fill, "shares": shares,
+                               "fee": exit_fee, "stamp_tax": tax})
+                shares = 0
         equity = cash + shares * price
         equities.append(equity)
         returns.append(equity / prev_equity - 1)
@@ -186,12 +228,14 @@ class RollingBacktestEngine:
                 f"数据只有 {n} 个交易日，窗口 {w} + 样本外 {sample_out} 超出范围，无法回测")
         return folds
 
-    def _run_fold(self, data, positions, i, s, initial_capital, transaction_cost, params=None):
+    def _run_fold(self, data, positions, i, s, initial_capital, transaction_cost, params=None,
+                  lot_size=100, slippage=0.0, stamp_tax=0.0005):
         """positions 为该样本外区间（第 i 到 i+s-1 行）各日的目标仓位"""
         seg = data.iloc[i:i + s]
         if len(positions) != len(seg):
             raise ValueError("目标仓位的长度必须与样本外区间一致")
-        sim = simulate(seg["close"], positions, initial_capital, transaction_cost)
+        sim = simulate(seg["close"], positions, initial_capital, transaction_cost,
+                       market_data=seg, lot_size=lot_size, slippage=slippage, stamp_tax=stamp_tax)
         perf = _performance(sim, initial_capital)
         return BacktestResult(
             start_date=seg.index[0], end_date=seg.index[-1], sample_out_days=s,
@@ -206,6 +250,9 @@ class RollingBacktestEngine:
         signals: pd.Series,
         initial_capital: float = 100_000.0,
         transaction_cost: float = 0.001,
+        lot_size: int = 100,
+        slippage: float = 0.0,
+        stamp_tax: float = 0.0005,
     ) -> List[BacktestResult]:
         """信号固定的滚动评估。每个样本外长度各返回若干段结果，失败时抛出异常而不是跳过"""
         data = _validate_frame(market_data, signals)
@@ -213,7 +260,8 @@ class RollingBacktestEngine:
         results = []
         for s in self.params.sample_out_sizes:
             for i, _ in self._folds(len(data), s):
-                results.append(self._run_fold(data, positions.iloc[i:i + s], i, s, initial_capital, transaction_cost))
+                results.append(self._run_fold(data, positions.iloc[i:i + s], i, s, initial_capital, transaction_cost,
+                                              lot_size=lot_size, slippage=slippage, stamp_tax=stamp_tax))
         self.results = results
         return results
 
@@ -225,10 +273,16 @@ class RollingBacktestEngine:
         initial_capital: float = 100_000.0,
         transaction_cost: float = 0.001,
         select_by: str = "sharpe_ratio",
+        lot_size: int = 100,
+        slippage: float = 0.0,
+        stamp_tax: float = 0.0005,
     ) -> List[BacktestResult]:
         """
         真正的滚动优化：每段只用此前的 rolling_window 个交易日（样本内）挑选参数，
         再用选中的参数在紧随其后的样本外区间评估。signal_func(params, data) 返回与 data 索引对齐的信号。
+
+        样本外信号按「逐日因果」计算：第 t 日的信号只用不晚于 t 的数据（data.iloc[:t+1]），
+        杜绝 signal_func 做全窗口归一化 / rank(pct) / z-score 等非因果运算时把未来信息泄漏进样本外。
         """
         grid = list(param_grid)
         if not grid:
@@ -243,15 +297,23 @@ class RollingBacktestEngine:
                     sig = signal_func(params, data.iloc[i - w:i])
                     _validate_frame(data.iloc[i - w:i], sig)
                     perf = _performance(
-                        simulate(data["close"].iloc[i - w:i], _to_positions(sig), initial_capital, transaction_cost),
+                        simulate(data["close"].iloc[i - w:i], _to_positions(sig), initial_capital, transaction_cost,
+                                 market_data=data.iloc[i - w:i], lot_size=lot_size, slippage=slippage, stamp_tax=stamp_tax),
                         initial_capital)
                     key = perf[select_by]
                     if best_key is None or key > best_key:
                         best, best_key = params, key
-                sig = signal_func(best, data.iloc[i - w:i + s])
-                _validate_frame(data.iloc[i - w:i + s], sig)
-                pos = _to_positions(sig)
-                results.append(self._run_fold(data, pos.iloc[w:], i, s, initial_capital, transaction_cost, dict(best)))
+                # 逐日因果计算样本外信号：第 t 日信号只用 ≤t 的数据，防止未来函数
+                out_sig = []
+                for t in range(i, i + s):
+                    window = data.iloc[:t + 1]
+                    sig_t = signal_func(best, window)
+                    _validate_frame(window, sig_t)
+                    out_sig.append(float(sig_t.iloc[-1]))
+                sig = pd.Series(out_sig, index=data.index[i:i + s])
+                pos = _to_positions(sig)  # 当日仓位 = 前一交易日信号
+                results.append(self._run_fold(data, pos, i, s, initial_capital, transaction_cost, dict(best),
+                                              lot_size=lot_size, slippage=slippage, stamp_tax=stamp_tax))
         self.results = results
         return results
 

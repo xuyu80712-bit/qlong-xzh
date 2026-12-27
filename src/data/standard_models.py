@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-_DATE_RE = re.compile(r"20\d{2}\.\d{2}\.\d{2}")
+_DATE_RE = re.compile(r"(20\d{2})[.-](\d{2})[.-](\d{2})")
 
 
 def to_float(value: Any) -> Optional[float]:
@@ -36,11 +36,11 @@ def dynamic_value(row: Dict[str, Any], prefix: str) -> Optional[float]:
 
 
 def extract_as_of(row: Dict[str, Any]) -> Optional[str]:
-    """从动态列名里的 2026.12.24 提取交易日（YYYY-MM-DD）。"""
+    """从动态列名里的 2026.12.24 或 2026-12-24 提取交易日（YYYY-MM-DD）。"""
     for key in row:
         m = _DATE_RE.search(str(key))
         if m:
-            return m.group(0).replace(".", "-")
+            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
     return None
 
 
@@ -58,6 +58,7 @@ class ScreeningQuote(BaseModel):
     volume_ratio: Optional[float] = None
     float_mv: Optional[float] = None
     volume: Optional[float] = None
+    volume_unit: str = "hand"  # hand=手（通达信），share=股（东方财富妙想）
     ma_bull: Optional[str] = None
     stronger: Optional[str] = None
     price_volume_tag: bool = False

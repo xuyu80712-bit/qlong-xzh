@@ -9,7 +9,7 @@ from typing import Any
 # 命中即视为可降级的配额 / 通道故障（对 str(exc) 做小写子串匹配）
 QUOTA_MARKERS = (
     "quota", "usage limit", "usage quota", "mcp error", "401", "429",
-    "timeout", "timed out", "没有取到", "配额", "额度", "连接", "connection",
+    "timeout", "timed out", "配额", "额度", "连接", "connection",
 )
 
 

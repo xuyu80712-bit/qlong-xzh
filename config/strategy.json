@@ -13,8 +13,8 @@
   },
   "scoring": {
     "weights": { "mainline": 0.4, "technical": 0.25, "funds": 0.25, "safety": 0.1 },
-    "price_min": 5.0,
-    "price_max": 25.0,
+    "price_min": 4.0,
+    "price_max": 15.0,
     "pe_max": 80.0
   },
   "risk": {

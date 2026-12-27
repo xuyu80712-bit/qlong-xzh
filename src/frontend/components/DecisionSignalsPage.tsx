@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { api, DecisionSignal } from '../api';
+import BoardPicker from './BoardPicker';
 
 type Scope = 'board' | 'codes';
 
@@ -33,7 +34,7 @@ function formatFactor(key: string, value: number): string {
 
 const DecisionSignalsPage: React.FC = () => {
   const [scope, setScope] = useState<Scope>('board');
-  const [board, setBoard] = useState('白酒');
+  const [board, setBoard] = useState('半导体');
   const [codesText, setCodesText] = useState('600519,300750,002594');
   const [topN, setTopN] = useState(20);
 
@@ -84,10 +85,7 @@ const DecisionSignalsPage: React.FC = () => {
             </select>
           </div>
           {scope === 'board' ? (
-            <div className="field">
-              <label>板块（名称或代码）</label>
-              <input value={board} onChange={(e) => setBoard(e.target.value)} placeholder="例如：白酒 / 880766" />
-            </div>
+            <BoardPicker value={board} onChange={setBoard} label="板块" datalistId="ds-board-options" />
           ) : (
             <div className="field">
               <label>代码列表（逗号分隔）</label>

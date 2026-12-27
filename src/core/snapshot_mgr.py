@@ -77,11 +77,18 @@ def _make_chunk(chunk_id: str, start_row: int, df: pd.DataFrame) -> SnapshotChun
 
 
 def _parse_payload(payload: str) -> pd.DataFrame:
-    obj = pd.read_json(io.StringIO(payload), orient="split")
-    if "index" in obj.columns:
-        obj = obj.set_index("index")
-    obj.index.name = None
-    return obj
+    """手动解析 to_json(orient="split") 的 JSON。
+    不用 pd.read_json：它会对全数字字符串列做类型推理，"000001" 这类前导零代码
+    会被转成整数（值永久损坏 → 回读校验和必然失败）。
+    手动解析保留 JSON 原生类型，精确 dtype 还原由 _deserialize 按存储的 dtypes 负责。
+    与旧格式文件完全兼容（split JSON 结构不变）。"""
+    obj = json.loads(payload)
+    df = pd.DataFrame(obj["data"], columns=obj["columns"])
+    idx = obj.get("index")
+    if idx is not None:
+        df.index = pd.Index(idx)
+    df.index.name = None
+    return df
 
 
 def _serialize(chunk: SnapshotChunk) -> str:
@@ -284,6 +291,16 @@ class SnapshotManager:
         if meta is None:
             raise SnapshotNotFoundError(f"没有 source={source!r}、version={version!r}、as_of={as_of} 的快照")
         return meta
+
+    def get_snapshot(self, as_of) -> Optional[pd.DataFrame]:
+        """按日期取最近一个不晚于 as_of 的快照数据（execute_pick 主链路入口）。
+        找不到返回 None（调用方按 no_snapshot 分支处理）。"""
+        ts = pd.Timestamp(as_of)
+        cands = [m for m in self._snapshots.values() if m.config.as_of <= ts]
+        if not cands:
+            return None
+        latest = max(cands, key=lambda m: (m.config.as_of, m.created_at))
+        return self._load(latest)
 
     def get_snapshot_by_key(self, key: str) -> SnapshotMetadata:
         meta = self._snapshots.get(key)

@@ -16,6 +16,8 @@ def test_is_quota_error_rejects_unrelated_errors():
 
 
 def test_merged_markers_superset_of_legacy_pool_markers():
-    # pool 旧的 _FALLBACK_ERRORS 里的关键字都必须仍被识别
-    for legacy in ("quota", "401", "mcp error", "没有取到"):
+    # 真实配额/通道故障关键字必须仍被识别
+    for legacy in ("quota", "401", "mcp error"):
         assert is_quota_error(RuntimeError(f"x {legacy}"))
+    # "没有取到"（合法无数据）不应再被当作配额耗尽，避免误降级掩盖真实错误
+    assert not is_quota_error(RuntimeError("没有取到 600000 的行情数据"))

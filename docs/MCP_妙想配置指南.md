@@ -1,8 +1,10 @@
 # 妙想 MCP Server 配置指南
 
+> ⚠️ 请勿把真实 API Key 提交到仓库。密钥统一放在项目根 `.env` 的 `MX_API_KEY`，或 `var/settings.json` 的 `mx_apikey`（两者均已 gitignore）。下文占位符处填你自己的 Key。
+
 ## 已获取的凭证
 
-- **API Key**: `em_8Jmezrq5jDCrvMYPzhLzgeR9RDsRmQqH`
+- **API Key**: `<在此填写你的妙想 API Key>`
 - **MCP Server URL**: `https://mxapi.eastmoney.com/mxds/mcp`
 - **传输协议**: StreamableHttp
 
@@ -22,7 +24,7 @@
         "connectTimeout": 10,
         "timeout": 120,
         "headers": {
-          "em_api_key": "em_8Jmezrq5jDCrvMYPzhLzgeR9RDsRmQqH"
+          "em_api_key": "<在此填写你的妙想 API Key>"
         }
       }
     }
@@ -44,7 +46,7 @@
 
 ```powershell
 # 测试 MCP 连接
-curl.exe -s "https://mxapi.eastmoney.com/mxds/mcp" -H "em_api_key: em_8Jmezrq5jDCrvMYPzhLzgeR9RDsRmQqH" | ConvertFrom-Json
+curl.exe -s "https://mxapi.eastmoney.com/mxds/mcp" -H "em_api_key: <在此填写你的妙想 API Key>" | ConvertFrom-Json
 ```
 
 ## 常见问题

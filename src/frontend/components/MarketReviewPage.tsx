@@ -194,6 +194,23 @@ const MarketReviewPage: React.FC = () => {
     }
   };
 
+  const handleGenerate = async () => {
+    setSyncMsg('');
+    setLoading(true);
+    setError('');
+    try {
+      const r = await api.generateMarketReview();
+      setReview(r);
+      setSelected(r.date);
+      setSyncMsg('本地复盘已生成（通达信指数 + Tushare 全市场宽度）');
+      await loadList();
+    } catch (e) {
+      setError(`生成失败：${String(e)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const light = review?.market_light ?? {};
   const breadth = review?.breadth ?? {};
   const summary = review?.summary ?? {};
@@ -223,6 +240,9 @@ const MarketReviewPage: React.FC = () => {
           </div>
           <button className="btn" onClick={handleSync} disabled={loading} style={{ alignSelf: 'flex-end' }}>
             {loading ? '处理中…' : '同步最新复盘'}
+          </button>
+          <button className="btn ghost" onClick={handleGenerate} disabled={loading} style={{ alignSelf: 'flex-end' }}>
+            {loading ? '处理中…' : '生成本地复盘'}
           </button>
         </div>
         {syncMsg && <div className="mr-hint">{syncMsg}</div>}
@@ -271,7 +291,7 @@ const MarketReviewPage: React.FC = () => {
             <div className="mr-table-wrap">
               <table className="mr-table">
                 <thead>
-                  <tr><th>指数</th><th>最新</th><th>涨跌幅</th><th>成交额(亿)</th><th>点评</th></tr>
+                  <tr><th>指数</th><th>最新</th><th>涨跌幅</th><th>开盘</th><th>最高</th><th>最低</th><th>成交额(亿)</th><th>点评</th></tr>
                 </thead>
                 <tbody>
                   {(review.indices ?? []).map((idx) => (
@@ -281,6 +301,9 @@ const MarketReviewPage: React.FC = () => {
                       <td className="mono" style={{ color: pctColor(idx.change_pct), fontWeight: 700 }}>
                         {pctText(idx.change_pct)}
                       </td>
+                      <td className="mono">{idx.open?.toFixed(2) ?? '—'}</td>
+                      <td className="mono">{idx.high?.toFixed(2) ?? '—'}</td>
+                      <td className="mono">{idx.low?.toFixed(2) ?? '—'}</td>
                       <td className="mono">{idx.amount != null ? (idx.amount / 1e8).toFixed(0) : '—'}</td>
                       <td className="mr-muted">{idx.comment}</td>
                     </tr>
@@ -289,6 +312,18 @@ const MarketReviewPage: React.FC = () => {
               </table>
             </div>
           </div>
+
+          {(review.sections ?? []).length > 0 && (
+            <div className="card" style={{ marginBottom: 14 }}>
+              <h3>复盘正文 <span className="tag">结构化章节</span></h3>
+              {(review.sections ?? []).map((sec) => (
+                <div key={sec.key} style={{ marginTop: 10 }}>
+                  <h4 className="mr-subtitle">{sec.title}</h4>
+                  <MarkdownBlock text={sec.markdown} />
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="grid c2" style={{ marginBottom: 14 }}>
             <div className="card">

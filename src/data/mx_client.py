@@ -1,6 +1,6 @@
 """东方财富妙想数据服务客户端（通达信配额耗尽时的回退数据源）
 
-凭证读取顺序：环境变量 MX_API_KEY → var/settings.json 的 mx_apikey → docs/MCP_妙想配置指南.md。
+凭证读取顺序：环境变量 MX_API_KEY → var/settings.json 的 mx_apikey。
 接口为 MCP StreamableHttp（JSON-RPC over HTTP），不引入额外依赖。
 """
 import json
@@ -36,13 +36,6 @@ def _load_api_key() -> Optional[str]:
         if key:
             return str(key).strip()
     except (OSError, json.JSONDecodeError):
-        pass
-    try:
-        with open("docs/MCP_妙想配置指南.md", encoding="utf-8") as f:
-            m = re.search(r"API Key\*\*:\s*`([^`]+)`", f.read())
-        if m:
-            return m.group(1).strip()
-    except OSError:
         pass
     return None
 
@@ -94,11 +87,13 @@ class MXClient:
             raise RuntimeError("妙想服务返回空 SSE 响应")
         return resp.json()
 
-    def _tool_payload(self, tool_name: str, query: str, mid: int = 2) -> Dict[str, Any]:
+    def _tool_payload(self, tool_name: str, query: str, mid: int = 2,
+                      extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """调用单个妙想工具并解析 JSON 文本返回（call / call_tool 共用）。"""
         if not self.configured:
             raise ValueError("未配置东方财富妙想 API Key")
-        msg = self._post("tools/call", {"name": tool_name, "arguments": {"query": query}}, mid=mid)
+        args = {"query": query, **(extra or {})}
+        msg = self._post("tools/call", {"name": tool_name, "arguments": args}, mid=mid)
         if "error" in msg:
             raise RuntimeError(f"妙想查询失败: {msg['error']}")
         content = msg.get("result", {}).get("content", [])
@@ -116,15 +111,16 @@ class MXClient:
             except json.JSONDecodeError:
                 continue
         if parsed is None:
-            return {"data": []}
+            raise RuntimeError(f"妙想返回无法解析的内容: {joined.strip()[:200] or '(空响应)'}")
         return parsed
 
     def call(self, query: str) -> Dict[str, Any]:
         return self._tool_payload(_QUERY_TOOL, query)
 
-    def call_tool(self, tool_name: str, query: str) -> Dict[str, Any]:
+    def call_tool(self, tool_name: str, query: str,
+                  extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """调用指定妙想工具（如 mx_stocks_screener 条件选股），返回结构化 payload。"""
-        return self._tool_payload(tool_name, query)
+        return self._tool_payload(tool_name, query, extra=extra)
 
     # ---------------------------------------------------------- 常用查询
     @staticmethod

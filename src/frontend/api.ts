@@ -457,6 +457,9 @@ export const api = {
     signals: number[];
     sample_out_sizes?: number[];
     rolling_window?: number;
+    lot_size?: number;
+    slippage?: number;
+    stamp_tax?: number;
   }) =>
     post<{ count: number; by_sample_out: Record<string, unknown>; results: BacktestResult[] }>('/backtest', body),
   runBacktestPool: (body: {
@@ -468,12 +471,15 @@ export const api = {
     sample_out_sizes?: number[];
     initial_capital?: number;
     transaction_cost?: number;
+    lot_size?: number;
+    slippage?: number;
+    stamp_tax?: number;
   }) =>
     post<{ total: number; results: BacktestStockResult[] }>('/backtest/run', body),
   getDecisions: (body: { board?: string; codes?: string[]; top_n?: number }) =>
     post<{ as_of: string; total: number; signals: DecisionSignal[] }>('/signals/decisions', body),
   runScoring: (rows: unknown[], universe: string[], asOf: string) =>
-    post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, asOf }),
+    post<{ count: number; results: ScoringResult[] }>('/scoring', { rows, universe, as_of: asOf }),
   screenStocks: (body: { query: string; scope: 'market' | 'board'; board?: string; page_size?: number; exclude_cold?: boolean }) =>
     post<{ total: number; match_total?: number; results: ScreeningResult[];
            as_of?: string; exclude_cold?: boolean;
@@ -502,10 +508,21 @@ export const api = {
     get<StockProfile>(`/stock-profile/${code}${cached ? '?cached=true' : ''}`),
   getStockProfileHistory: (code: string) =>
     get<StockProfileHistory>(`/stock-profile/${code}/history`),
+  getStockAnalysis: (code: string) =>
+    get<{
+      code: string; name: string | null; as_of: string | null; report: string; verdict: string;
+      capital: Record<string, number | null> | null;
+      chip: {
+        available: boolean; price: number; profit_ratio: number; avg_cost: number;
+        concentration_90: number | null; cost_range_90_lo: number | null; cost_range_90_hi: number | null;
+        prices: number[]; chips: number[];
+      } | null;
+    }>(`/stock-analysis/${code}`),
   getDailyPicks: () => get<DailyPicksArchive>('/daily-picks'),
   getDailyPicksByDate: (date: string) => get<DailyPicks>(`/daily-picks/${date}`),
   generateDailyPicks: () => post<DailyPicks>('/daily-picks/generate', {}),
   listPlugins: () => get<{ name: string; version: string; class: string }[]>('/plugins'),
+  listBoards: () => get<{ groups: { name: string; boards: string[] }[]; total: number }>('/boards'),
   getSignals: (limit = 20) =>
     get<{ total: number; summary: Record<string, unknown>; signals: SignalRecord[] }>(`/signals?limit=${limit}`),
   getPortfolio: () =>
@@ -517,7 +534,8 @@ export const api = {
   addAlert: (body: { code: string; name?: string; direction: string; threshold: number }) =>
     post<AlertItem>('/alerts', body),
   deleteAlert: (id: string) => del<{ deleted: string }>(`/alerts/${id}`),
-  sendChat: (message: string) => post<{ reply: string }>('/chat', { message }),
+  sendChat: (message: string) =>
+    post<{ reply: string; code?: string; name?: string | null; verdict?: string }>('/chat', { message }),
   getSettings: () => get<Settings>('/settings'),
   updateSettings: (body: Partial<Settings>) => post<Settings>('/settings', body),
   getMarketReview: (date?: string) =>
@@ -528,6 +546,8 @@ export const api = {
     post<{ added: number; updated: number; total: number; latest_date: string | null; db_available: boolean }>(
       '/market/review/sync', {},
     ),
+  generateMarketReview: () =>
+    post<MarketReview & { avg_change_pct?: number | null }>('/market/review/generate', {}),
   getStockNews: (date?: string) =>
     get<StockNewsReport>(date ? `/stock-news?date=${encodeURIComponent(date)}` : '/stock-news'),
   getStockNewsHistory: () =>

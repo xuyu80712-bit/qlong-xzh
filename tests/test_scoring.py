@@ -19,6 +19,14 @@ def make_data():
     return pd.DataFrame(rows).set_index("date")
 
 
+def test_volume_ratio_uses_15_day_base():
+    # 前 15 日基准应取 index 1..15（1.0），不含 index 0（100.0 离群值）
+    vol = [100.0] + [1.0] * 15 + [2.0] * 5  # 21 行：index0=离群, 1..15=前15日, 16..20=近5日
+    h = pd.DataFrame({"volume": vol})
+    r = ScoringEngine()._calc_volume_ratio(h)
+    assert r == pytest.approx(2.0)  # 近 5 日均量 2.0 / 前 15 日均量 1.0
+
+
 def test_two_different_stocks_get_different_scores_and_all_appear():
     results = ScoringEngine().score_universe(make_data(), ["UP", "DOWN", "FLAT"], AS_OF)
     assert [r.universe_id for r in results] == ["UP", "DOWN", "FLAT"]

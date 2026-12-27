@@ -30,6 +30,8 @@ SCORING_CONTRACT_V1 = {
 
 DEFAULT_WEIGHTS = {"momentum": 0.3, "volatility": 0.2, "volume_ratio": 0.2, "market_cap": 0.3}
 # 1：数值越大越好；-1：数值越小越好
+# 注意 market_cap=1 表示「大市值加分」；若做小市值/小盘动量策略应显式传 directions 把 market_cap 设为 -1，
+# 避免默认方向与策略意图相悖。
 DEFAULT_DIRECTIONS = {"momentum": 1, "volatility": -1, "volume_ratio": 1, "market_cap": 1}
 MOMENTUM_WINDOW = 20
 VOLATILITY_WINDOW = 20
@@ -41,6 +43,7 @@ class ScoringResult:
     as_of: datetime
     factor_scores: Dict[str, float] = field(default_factory=dict)   # 可用因子的原始值
     factor_errors: Dict[str, str] = field(default_factory=dict)    # 不可用因子及原因
+    factor_weights: Dict[str, float] = field(default_factory=dict)  # 实际生效的归一化权重（缺失因子被剔除后重新归一）
     score: Optional[float] = None
     percentile: Optional[float] = None
     normalization_version: str = SCORING_CONTRACT_V1["version"]
@@ -82,6 +85,7 @@ class ScoringResult:
             "score": self.score,
             "percentile": self.percentile,
             "factor_scores": self.factor_scores,
+            "factor_weights": self.factor_weights,
             "factor_errors": self.factor_errors,
         }
 
@@ -132,7 +136,7 @@ class ScoringEngine:
         if len(h) < 21:
             raise ValueError(f"只有 {len(h)} 个交易日，不足 21 个")
         vol = h["volume"].astype(float)
-        base = vol.iloc[-21:-5].mean()
+        base = vol.iloc[-20:-5].mean()
         if not base > 0:
             raise ValueError("前 15 日平均成交量为 0 或缺失，无法计算比值")
         return float(vol.iloc[-5:].mean() / base)
@@ -220,7 +224,8 @@ class ScoringEngine:
                     r.factor_errors.setdefault(name, "股票池中该因子的有效样本不足 2 只，无法排名")
                 continue
             wsum = sum(self.weights[n] for n in pcts)
-            scores[r.universe_id] = sum(pcts[n] * self.weights[n] for n in pcts) / wsum
+            r.factor_weights = {n: self.weights[n] / wsum for n in pcts}
+            scores[r.universe_id] = sum(pcts[n] * r.factor_weights[n] for n in pcts)
 
         score_series = pd.Series(scores, dtype=float)
         for r in results:

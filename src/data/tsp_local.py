@@ -11,6 +11,8 @@
 from pathlib import Path
 from typing import List, Optional
 
+import os
+
 import pandas as pd
 
 _KLINE_DIR = "kline_daily"
@@ -29,8 +31,8 @@ def _symbol_suffix(code: str) -> str:
 
 
 class TSPLocalDataSource:
-    def __init__(self, base_path: str = r"G:/TSP/data"):
-        self.base = Path(base_path)
+    def __init__(self, base_path: Optional[str] = None):
+        self.base = Path(base_path or os.getenv("TSP_DATA_DIR", r"G:/TSP/data"))
         self._instruments: Optional[pd.DataFrame] = None
         self._kline: Optional[pd.DataFrame] = None
 
@@ -98,3 +100,35 @@ class TSPLocalDataSource:
             return pd.DataFrame()
         df = pd.read_parquet(p)
         return df[df["symbol"] == symbol] if "symbol" in df.columns else df
+
+    def get_float_shares(self) -> pd.DataFrame:
+        """历史流通股本长表（symbol, date, float_shares）。TSP 无此数据时返回空表。"""
+        p = self.base / "financials" / "shares"
+        if not p.is_dir():
+            return pd.DataFrame(columns=["symbol", "date", "float_shares"])
+        files = sorted(f for f in p.glob("*.parquet"))
+        if not files:
+            return pd.DataFrame(columns=["symbol", "date", "float_shares"])
+        try:
+            return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+        except Exception:
+            return pd.DataFrame(columns=["symbol", "date", "float_shares"])
+
+    def float_shares_for(self, frame: pd.DataFrame) -> pd.Series:
+        """返回与 frame（含 symbol、date 列）逐行对齐的流通股本 Series。
+
+        优先 financials/shares 的历史股本（按 symbol+date 精确对齐），
+        缺失时回退当前 instruments 的 float_shares，并保持 frame 原行序。
+        """
+        instruments = self.get_instruments()
+        current = instruments.set_index("symbol")["float_shares"]
+        out = frame["symbol"].map(current).astype(float)
+        hist = self.get_float_shares()
+        if not hist.empty and {"symbol", "date", "float_shares"} <= set(hist.columns):
+            h = hist.copy()
+            h["date"] = pd.to_datetime(h["date"])
+            key = frame[["symbol", "date"]].copy()
+            key["date"] = pd.to_datetime(key["date"])
+            merged = key.merge(h, on=["symbol", "date"], how="left")
+            out = merged["float_shares"].fillna(out).astype(float)
+        return out

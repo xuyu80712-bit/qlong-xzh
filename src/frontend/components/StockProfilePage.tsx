@@ -25,6 +25,29 @@ const KV: React.FC<{ items: [string, React.ReactNode][] }> = ({ items }) => (
   </div>
 );
 
+const ChipCurve: React.FC<{ prices: number[]; chips: number[]; price: number; avgCost: number }> =
+  ({ prices, chips, price, avgCost }) => {
+    const W = 640, H = 150, padL = 12, padR = 12, padT = 16, padB = 22;
+    const lo = prices[0], hi = prices[prices.length - 1];
+    const n = prices.length;
+    const maxChip = Math.max(...chips, 1e-9);
+    const xs = (i: number) => padL + (i / Math.max(n - 1, 1)) * (W - padL - padR);
+    const ys = (c: number) => padT + (1 - c / maxChip) * (H - padT - padB);
+    const xOf = (p: number) => padL + ((p - lo) / (hi - lo || 1)) * (W - padL - padR);
+    const line = prices.map((_p, i) => `${i === 0 ? 'M' : 'L'}${xs(i).toFixed(1)},${ys(chips[i]).toFixed(1)}`).join(' ');
+    const area = `${line} L${xs(n - 1).toFixed(1)},${(H - padB).toFixed(1)} L${xs(0).toFixed(1)},${(H - padB).toFixed(1)} Z`;
+    return (
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ maxWidth: 680, margin: '10px 0' }}>
+        <path d={area} fill="rgba(56,150,255,0.14)" />
+        <path d={line} fill="none" stroke="#3896ff" strokeWidth="1.6" />
+        <line x1={xOf(price)} y1={padT} x2={xOf(price)} y2={H - padB} stroke="#ff6b6b" strokeWidth="1" strokeDasharray="3,3" />
+        <text x={xOf(price)} y={padT - 4} fill="#ff6b6b" fontSize="10" textAnchor="middle">现价 {price.toFixed(2)}</text>
+        <line x1={xOf(avgCost)} y1={padT} x2={xOf(avgCost)} y2={H - padB} stroke="#ffa940" strokeWidth="1" strokeDasharray="2,2" />
+        <text x={xOf(avgCost)} y={H - padB + 14} fill="#ffa940" fontSize="10" textAnchor="middle">成本 {avgCost.toFixed(2)}</text>
+      </svg>
+    );
+  };
+
 interface Props {
   initialCode?: string;
 }
@@ -36,6 +59,9 @@ const StockProfilePage: React.FC<Props> = ({ initialCode }) => {
   const [profiles, setProfiles] = useState<StockProfileBrief[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [analysis, setAnalysis] = useState<string | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [chipCurve, setChipCurve] = useState<{ prices: number[]; chips: number[]; price: number; avgCost: number } | null>(null);
 
   const refreshList = async () => {
     try {
@@ -74,6 +100,7 @@ const StockProfilePage: React.FC<Props> = ({ initialCode }) => {
     setCode(c);
     setProfile(null);
     setHistory(null);
+    setAnalysis(null);
     setError('');
     const [p, h] = await Promise.all([
       api.getStockProfile(c, true).catch(() => null),
@@ -81,6 +108,28 @@ const StockProfilePage: React.FC<Props> = ({ initialCode }) => {
     ]);
     setProfile(p);
     setHistory(h);
+  };
+
+  const loadAnalysis = async () => {
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError('请输入 6 位股票代码');
+      return;
+    }
+    setAnalysisLoading(true);
+    setError('');
+    try {
+      const r = await api.getStockAnalysis(code.trim());
+      setAnalysis(r.report);
+      if (r.chip?.available && r.chip.prices?.length) {
+        setChipCurve({ prices: r.chip.prices, chips: r.chip.chips, price: r.chip.price, avgCost: r.chip.avg_cost });
+      } else {
+        setChipCurve(null);
+      }
+    } catch (e) {
+      setError(`综合分析失败：${String(e)}`);
+    } finally {
+      setAnalysisLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -110,6 +159,9 @@ const StockProfilePage: React.FC<Props> = ({ initialCode }) => {
             {loading ? '建档中…' : '建立 / 更新档案'}
           </button>
           <button className="btn ghost" onClick={() => void load(true)} disabled={loading}>读本地缓存</button>
+          <button className="btn" onClick={() => void loadAnalysis()} disabled={analysisLoading}>
+            {analysisLoading ? '分析中…' : '综合分析'}
+          </button>
           <span style={{ opacity: 0.6, fontSize: 12 }}>数据源：通达信 2026-12-24 收盘口径 + 本地利好报告</span>
         </div>
         {profiles.length > 0 && (
@@ -125,6 +177,15 @@ const StockProfilePage: React.FC<Props> = ({ initialCode }) => {
       </div>
 
       {error && <div className="empty" style={{ color: 'var(--down)', marginBottom: 14 }}>建档失败：{error}</div>}
+
+      {analysis && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <h3>综合分析报告</h3>
+          {chipCurve && <ChipCurve {...chipCurve} />}
+          <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'var(--mono), monospace',
+                        fontSize: 12.5, lineHeight: 1.7, color: 'var(--text)', margin: 0 }}>{analysis}</pre>
+        </div>
+      )}
 
       {history && (
         <div className="grid c2" style={{ marginBottom: 14 }}>

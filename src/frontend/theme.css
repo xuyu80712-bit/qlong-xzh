@@ -151,6 +151,10 @@ tr:last-child td { border-bottom: none; }
 .msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
 .msg.ai { background: var(--panel2); border: 1px solid var(--border); }
 .msg.me { background: var(--accent-dim); border: 1px solid rgba(0, 212, 255, .3); margin-left: auto; }
+/* 综合分析报告类消息：放宽宽度，便于表格与章节排版 */
+.msg.report { max-width: 100%; width: 100%; }
+.msg.report .mr-md { font-size: 12.8px; }
+.msg.report .mr-md-h { font-size: 14px; margin: 14px 0 6px; }
 .chat-input { display: flex; gap: 10px; margin-top: 12px; }
 .chat-input input {
   flex: 1; background: var(--panel2); border: 1px solid var(--border);

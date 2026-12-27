@@ -36,6 +36,7 @@ class SignalMonitorService:
         self._subscribers: Dict[str, List[Callable]] = {}
         self._recent_signals: deque = deque(maxlen=max_recent)
         self._aggregated_signals: Dict[str, List[SignalEvent]] = {}
+        self._max_stock_signals = max_recent
         self._running = False
 
     async def start(self) -> None:
@@ -71,7 +72,10 @@ class SignalMonitorService:
     async def publish_signal(self, event: SignalEvent) -> None:
         """记录一条信号并通知订阅者"""
         self._recent_signals.append(event)
-        self._aggregated_signals.setdefault(event.stock, []).append(event)
+        lst = self._aggregated_signals.setdefault(event.stock, [])
+        lst.append(event)
+        if len(lst) > self._max_stock_signals:
+            del lst[:-self._max_stock_signals]
         for callback in self._subscribers.get(event.signal_type, []) + self._subscribers.get("signal", []):
             if asyncio.iscoroutinefunction(callback):
                 await callback(event)
@@ -96,8 +100,7 @@ class SignalMonitorService:
     def get_aggregated_score(self, stock: str, since: Optional[datetime] = None, window_days: int = 30) -> Optional[float]:
         """近期信号的加权平均分，时间越近权重越大（权重 = 1 / 距今秒数）"""
         now = datetime.now()
-        cutoff = now - timedelta(days=window_days)
-        recent = [e for e in self.get_stock_signals(stock, since) if e.timestamp >= cutoff]
+        recent = self.get_stock_signals(stock, since, days=window_days)
         if not recent:
             return None
         weights = [1.0 / max((now - e.timestamp).total_seconds(), MIN_WEIGHT_SECONDS) for e in recent]

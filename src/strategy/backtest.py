@@ -17,13 +17,13 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+from src.data.degrade import is_quota_error
 from src.data.tsp_local import TSPLocalDataSource
 
 _GSGK_ENTRY = "TdxSharePCCW.tdxf10_gg_gsgk"
 _INDUSTRY_FETCH_WORKERS = 6
 _INDUSTRY_FETCH_TIMEOUT = 5.0
 _INDUSTRY_FETCH_LIMIT = 80
-_QUOTA_ERROR_MARKERS = ("quota", "429", "额度")
 
 
 def _is_20pct(symbol: str) -> bool:
@@ -31,19 +31,60 @@ def _is_20pct(symbol: str) -> bool:
     return code.startswith(("300", "301", "688", "689"))
 
 
+def _limit_ratio(symbol: str, is_st: bool = False) -> float:
+    """涨停幅度：ST 5%、创业板/科创板 20%、北交所 30%、主板 10%。"""
+    if is_st:
+        return 1.05
+    if _is_20pct(symbol):
+        return 1.20
+    code = symbol.split(".")[0]
+    if code.startswith(("4", "8", "920")):
+        return 1.30
+    return 1.10
+
+
+def round_trip_return(k: pd.DataFrame, i: int, hold_days: int, symbol: str,
+                      is_st: bool = False, cost: float = 0.001,
+                      slippage: float = 0.0, stamp_tax: float = 0.0005):
+    """按「次日开盘买入、持有 hold_days 后开盘卖出」模拟一笔，返回 (ret, buy_fill, sell_fill)。
+
+    k：该股票按日期升序、reset_index 后的日线（含 open/high/low/close）。
+    i：信号日的位置索引；买入日 = i+1，卖出日 = i+1+hold_days。
+    不可成交（越界 / 价格<=0 / 买入日一字板或涨停开盘）时返回 None。
+    """
+    if i + 1 + hold_days >= len(k):
+        return None
+    buy_row = k.iloc[i + 1]
+    sell_row = k.iloc[i + 1 + hold_days]
+    buy, sell = buy_row["open"], sell_row["open"]
+    if buy <= 0 or sell <= 0:
+        return None
+    limit_price = round(float(k.iloc[i]["close"]) * _limit_ratio(symbol, is_st), 2)
+    buy_is_yizi = (buy_row["open"] == buy_row["high"] == buy_row["low"] == buy_row["close"])
+    if buy_is_yizi or buy >= limit_price - 0.005:
+        return None
+    buy_fill = float(buy) * (1 + slippage)
+    sell_fill = float(sell) * (1 - slippage)
+    ret = sell_fill / buy_fill - 1 - 2 * cost - stamp_tax
+    return ret, buy_fill, sell_fill
+
+
 _LU_COLS = ["symbol", "date", "open", "high", "low", "close", "volume", "amount",
             "prev_close", "limit_price", "streak", "kind"]
 
 
-def detect_limit_up(pool: pd.DataFrame) -> pd.DataFrame:
+def detect_limit_up(pool: pd.DataFrame, st_codes: Optional[set] = None) -> pd.DataFrame:
     """识别涨停/首板/连板。pool 长表需含 symbol/date/open/high/low/close/volume/amount
 
     向量化实现：per-symbol 计算前收/涨停价，连续涨停计数得到首板/连板。
+    涨停幅度按 ST(5%) / 创业板科创板(20%) / 北交所(30%) / 主板(10%) 四档。
     """
     if pool.empty:
         return pd.DataFrame(columns=_LU_COLS)
     p = pool.sort_values(["symbol", "date"]).copy()
-    ratio = p["symbol"].map(_is_20pct).map({True: 1.20, False: 1.10})
+    st = set(st_codes or ())
+    ratio = p["symbol"].map(lambda s: _limit_ratio(s, s.split(".")[0] in st))
+    # 前收取 TSP 未复权上一交易日收盘；除权日应以交易所除权后前收为准（当前数据无，近似处理）
     p["prev_close"] = p.groupby("symbol")["close"].shift(1)
     p["limit_price"] = (p["prev_close"] * ratio).round(2)
     is_limit = p["close"] >= (p["limit_price"] - 0.005)
@@ -125,8 +166,7 @@ def load_industry_map(codes: List[str], cache_path: str = "var/industry_map.json
                 return code, None
             return code, str(rows[0].get("通达信研究行业", "") or "未分类")
         except Exception as e:
-            msg = str(e).lower()
-            if any(marker in msg for marker in _QUOTA_ERROR_MARKERS):
+            if is_quota_error(e):
                 stop.set()
             return code, None
 
@@ -146,6 +186,17 @@ def load_industry_map(codes: List[str], cache_path: str = "var/industry_map.json
     return {**m, **{c: "未分类" for c in missing if c not in m}}
 
 
+def _compound_daily_equal_weight(trades: List[Dict[str, Any]]) -> float:
+    """按信号日分组，当日入选交易收益等权平均后再逐日复利，得到组合累计收益。
+
+    对应「每日最多 top_per_day 只等权」的资金口径，避免把每笔交易当作满仓单笔连乘。
+    """
+    if not trades:
+        return 0.0
+    daily_ret = pd.DataFrame(trades).groupby("date")["return"].mean()
+    return float((daily_ret + 1).prod() - 1)
+
+
 def run_historical_backtest(
     tsp: TSPLocalDataSource,
     start: str,
@@ -158,13 +209,13 @@ def run_historical_backtest(
     instruments = tsp.get_instruments()
     instruments["code"] = instruments["code"].astype(str)
     code_to_name = dict(zip(instruments["code"], instruments["name"]))
-    float_map = dict(zip(instruments["symbol"], instruments["float_shares"]))
+    st_codes = set(instruments.loc[instruments["name"].astype(str).str.contains("ST", case=False, na=False), "code"])
 
     pool = tsp.get_pool_kline(instruments["symbol"].tolist(), start, end)
     pool["date"] = pd.to_datetime(pool["date"])
     pool = pool.sort_values(["symbol", "date"])
 
-    lu = detect_limit_up(pool)
+    lu = detect_limit_up(pool, st_codes=st_codes)
     if lu.empty:
         return {"trades": 0, "total_return": 0.0, "avg_return": None, "win_rate": None, "results": []}
 
@@ -191,9 +242,10 @@ def run_historical_backtest(
     lu = lu[mask]
 
     # 增强特征（纯本地可算）：换手率 / 封板比 / 流通市值 / 一字板
-    lu["turnover"] = lu["volume"] * 100.0 / lu["symbol"].map(float_map)
+    fs = tsp.float_shares_for(lu)   # 优先历史流通股本，缺失回退当前股本
+    lu["turnover"] = lu["volume"] * 100.0 / fs
     lu["seal_ratio"] = lu["close"] / lu["limit_price"].replace(0, float("nan"))
-    lu["float_mcap"] = lu["close"] * lu["symbol"].map(float_map)
+    lu["float_mcap"] = lu["close"] * fs
     lu["is_yizi"] = ((lu["open"] == lu["high"]) & (lu["high"] == lu["low"])
                      & (lu["low"] == lu["close"]))
 
@@ -223,6 +275,8 @@ def run_historical_backtest(
     sc = cfg["scoring"]
     w = sc["weights"]
     cost = cfg.get("transaction_cost", 0.001)
+    slippage = cfg.get("slippage", 0.0)
+    stamp_tax = cfg.get("stamp_tax", 0.0005)
 
     trades: List[Dict[str, Any]] = []
     for T, day in lu.groupby("date"):
@@ -247,26 +301,25 @@ def run_historical_backtest(
             if len(day_positions) == 0:
                 continue
             i = int(day_positions[0])
-            if i + 1 + hold_days >= len(k):
+            is_st = p["symbol"].split(".")[0] in st_codes
+            rt = round_trip_return(k, i, hold_days, p["symbol"], is_st, cost, slippage, stamp_tax)
+            if rt is None:
                 continue
-            buy = k.iloc[i + 1]["open"]
-            sell = k.iloc[i + 1 + hold_days]["open"]
-            if buy <= 0 or sell <= 0:
-                continue
-            ret = float(sell) / float(buy) - 1 - 2 * cost
+            ret, buy_fill, sell_fill = rt
             trades.append({"date": str(T.date()), "code": p["code"],
                            "name": code_to_name.get(p["code"], p["code"]),
-                           "sector": p["sector"], "buy": round(float(buy), 2),
-                           "sell": round(float(sell), 2), "return": round(ret, 4),
+                           "sector": p["sector"], "buy": round(buy_fill, 2),
+                           "sell": round(sell_fill, 2), "return": round(ret, 4),
                            "score": round(float(p["score"]), 3)})
 
     if not trades:
         return {"trades": 0, "total_return": 0.0, "avg_return": None, "win_rate": None, "results": []}
     rets = [t["return"] for t in trades]
     win = sum(1 for r in rets if r > 0) / len(rets)
-    equity = float((pd.Series(rets) + 1).prod() - 1)
+    equity = _compound_daily_equal_weight(trades)
     return {"trades": len(trades), "avg_return": float(pd.Series(rets).mean()),
-            "win_rate": win, "total_return": equity, "results": trades}
+            "win_rate": win, "total_return": equity, "results": trades,
+            "caveats": ["流通股本优先取 TSP 历史股本（financials/shares），缺失时回退当前 instruments 近似口径"]}
 
 
 if __name__ == "__main__":

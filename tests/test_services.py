@@ -98,6 +98,27 @@ def test_json_store_delete_returns_removed_count(tmp_path):
     assert [d["code"] for d in s.all()] == ["B"]
 
 
+def test_scoring_accepts_camelcase_asOf():
+    client = TestClient(app)
+    body = {"rows": [{"date": "2024-01-01", "stock": "A", "close": 1}],
+            "universe": ["A"], "asOf": "2024-01-01"}
+    r = client.post("/api/scoring", json=body)
+    assert r.status_code == 200
+    assert r.json()["results"][0]["score_unavailable"] is True
+
+
+def test_aggregated_score_uses_full_window():
+    svc = SignalMonitorService()
+    now = datetime.now()
+    svc._aggregated_signals["X"] = [
+        SignalEvent(timestamp=now - timedelta(days=3), stock="X", signal_type="BUY", score=80.0),
+        SignalEvent(timestamp=now - timedelta(days=10), stock="X", signal_type="BUY", score=20.0),
+    ]
+    score30 = svc.get_aggregated_score("X", window_days=30)
+    assert score30 is not None and 20.0 < score30 < 80.0  # 30 天窗口含两笔
+    assert svc.get_aggregated_score("X", window_days=7) == pytest.approx(80.0)  # 7 天窗口仅含 3 天前那笔
+
+
 def test_signals_rejects_non_positive_limit():
     from src.services.api import app
     client = TestClient(app)

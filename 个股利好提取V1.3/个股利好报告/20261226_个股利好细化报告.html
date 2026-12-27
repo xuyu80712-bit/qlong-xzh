@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026年12月26日 个股利好消息细化报告</title>
+<style>
+:root{--red:#d9251d;--ink:#151a21;--ink2:#5d6775;--line:#e5e9f0;--bg:#eef1f6;--card:#fff;--amber:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:14px/1.75 "Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 18px 56px}
+.hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;
+ background:linear-gradient(135deg,#1b2430,#2a3646);color:#fff;border-radius:14px;
+ padding:20px 22px;box-shadow:0 6px 18px rgba(20,30,45,.18)}
+.hd h1{margin:0 0 10px;font-size:22px;letter-spacing:.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+ border-radius:999px;padding:3px 11px;font-size:12px;color:#dfe6f0}
+.chip b{color:#ffcf4d;font-weight:600}
+.hd-side{text-align:right;font-size:12px;color:#9fb0c6;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+ box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.kpi b{display:block;font-size:26px;line-height:1.2;font-family:Consolas,Menlo,monospace}
+.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.hl b{color:var(--red)}
+.kpi.neg b{color:#a81d16}
+.kpi.neg{border-color:#f4d9d6;background:#fffbfa}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+ padding:16px 18px;margin:14px 0;box-shadow:0 2px 8px rgba(20,30,45,.05)}
+.card h2{margin:0 0 12px;font-size:16px;padding-left:10px;border-left:4px solid var(--red)}
+.hint{font-size:12px;color:var(--ink2);font-weight:400;margin-left:6px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 46px;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar-track{background:#f0f3f8;border-radius:6px;height:12px;overflow:hidden}
+.bar-track i{display:block;height:100%;border-radius:6px}
+.bar-num{text-align:right;font-family:Consolas,monospace;color:var(--ink2)}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#kw{flex:1;min-width:240px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+ font-size:13px;outline:none;font-family:inherit}
+#kw:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,37,29,.08)}
+.fstat{font-size:12px;color:var(--ink2)}
+.cat-block{margin-bottom:16px}
+.cat-block h3{font-size:14px;margin:0 0 8px;padding-left:8px;border-left:3px solid var(--red)}
+.cat-block h3 em{font-style:normal;font-size:11px;background:#f0f3f8;color:var(--ink2);
+ border-radius:999px;padding:1px 8px;margin-left:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fcfdff}
+.item:hover{border-color:#f0b4b0;box-shadow:0 3px 10px rgba(217,37,29,.08)}
+.i-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nm{font-weight:700;font-size:14px;color:var(--red)}
+.cd{font-family:Consolas,monospace;font-size:12px;background:#fdecea;color:#a81d16;
+ border-radius:5px;padding:1px 7px}
+.src{font-size:11px;color:#8792a3;margin-left:auto}
+.i-tx{margin:0;font-size:12.5px;color:#3a4453;line-height:1.65}
+.i-ft{font-size:11px;color:#98a3b3;margin-top:6px;font-family:Consolas,monospace}
+.item[data-fold]{cursor:pointer}
+.item[data-fold]:hover{background:#fff9f8}
+.i-full{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:#3a4453;
+ font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.i-more{float:right;color:var(--red);font-size:11px;font-family:inherit}
+.codes{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.cc{font-family:Consolas,monospace;font-size:13px;background:#fdecea;color:#a81d16;
+ border:1px solid #f6cfcb;border-radius:6px;padding:3px 10px}
+.btn{border:none;border-radius:8px;padding:7px 14px;background:var(--red);color:#fff;
+ font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#c11d16}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tbl th{background:#f7f9fc;color:var(--ink2);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:#f7f9fc;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.tag em{font-style:normal;color:var(--red);font-weight:700;margin-left:5px;font-family:Consolas,monospace}
+.lst{margin:6px 0 12px;padding-left:20px}
+.lst li{margin:5px 0;font-size:13px;color:#3a4453}
+.lst li b{color:var(--red)}
+.lst li .cd{margin:0 6px}
+h4{font-size:13px;margin:10px 0 2px}
+h4.t-hard{color:var(--red)}
+h4.t-soft{color:var(--amber)}
+h4.t-rumor{color:#6b7280}
+.warn{border-left:4px solid var(--amber)}
+.empty,.note{font-size:12.5px;color:#98a3b3;margin:0 0 10px}
+.lv{display:inline-block;font-size:11px;font-weight:700;color:#fff;border-radius:5px;
+ padding:1px 7px;letter-spacing:.3px;white-space:nowrap;font-family:Consolas,monospace}
+.tier{font-size:11px;background:#f0f3f8;color:var(--ink2);border:1px solid var(--line);
+ border-radius:999px;padding:1px 8px;white-space:nowrap}
+.negcat{font-size:11px;background:#fdecea;color:#8b0000;border:1px solid #f6cfcb;
+ border-radius:5px;padding:1px 7px;white-space:nowrap}
+.mt{font-size:11px;color:#98a3b3}
+.card.negcard h2{border-left-color:#8b0000}
+.item.neg{background:#fffbfb;border-color:#f4d9d6}
+.item.neg:hover{border-color:#e3a49d;box-shadow:0 3px 10px rgba(139,0,0,.08)}
+.item.neg .nm{color:#a81d16}
+.item.neg .cd{background:#f7eeee;color:#8b0000}
+.codes.neg .cc{background:#f7eeee;color:#8b0000;border-color:#e8cfcc}
+.clh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
+.clh h4{margin:0;font-size:13px;color:var(--ink)}
+.lgd{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.lgd span{font-size:11.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px}
+footer{margin-top:18px;text-align:center;font-size:12px;color:#93a0b0}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}
+ .hd{flex-direction:column;align-items:flex-start}.hd-side{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><div>
+<h1>2026年12月26日 个股利好消息细化报告</h1>
+<div class="meta">
+<span class="chip">数据日期 <b>2026-12-26</b></span>
+<span class="chip">数据窗口 <b>最近 24 小时（滚动窗口，截至 2026-12-26 23:28）</b></span>
+<span class="chip">抓取来源 <b>东方财富、财联社、巨潮公告（失败源：新浪财经(timeout)、华尔街见闻(URLError)）</b></span>
+<span class="chip">识别范围 <b>本地缓存 5946 只</b></span>
+</div></div>
+<div class="hd-side">手动提取 · v1.3<br>2026-12-26 23:30</div>
+</header>
+<section class="kpis">
+<div class="kpi"><b>218</b><span>窗口内消息</span></div>
+<div class="kpi hl"><b>64</b><span>个股利好</span></div>
+<div class="kpi hl"><b>45</b><span>L5 硬利好</span></div>
+<div class="kpi hl"><b>49</b><span>订单落地</span></div>
+<div class="kpi neg"><b>0</b><span>个股利空</span></div>
+<div class="kpi neg"><b>0</b><span>N3 重大利空</span></div>
+</section>
+<section class="card"><h2>一、跟踪概览<span class="hint">利好 64 条 · 利空 0 条</span></h2>
+<div class="lgd"><span><i style="background:#c81e12"></i>L5 硬利好</span><span><i style="background:#e0561f"></i>L4 准硬利好</span><span><i style="background:#c2410c"></i>L3 强催化</span><span><i style="background:#1d70b8"></i>L2 软利好</span><span><i style="background:#6b7280"></i>L1 传闻预期</span></div>
+<div class="bars">
+<div class="bar-row"><span><span class="lv" style="background:#c81e12">L5 硬利好</span></span><span class="bar-track"><i style="width:100%;background:#c81e12"></i></span><span class="bar-num">45</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#e0561f">L4 准硬利好</span></span><span class="bar-track"><i style="width:2%;background:#e0561f"></i></span><span class="bar-num">0</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#c2410c">L3 强催化</span></span><span class="bar-track"><i style="width:37%;background:#c2410c"></i></span><span class="bar-num">17</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#1d70b8">L2 软利好</span></span><span class="bar-track"><i style="width:4%;background:#1d70b8"></i></span><span class="bar-num">2</span></div>
+<div class="bar-row"><span><span class="lv" style="background:#6b7280">L1 传闻预期</span></span><span class="bar-track"><i style="width:2%;background:#6b7280"></i></span><span class="bar-num">0</span></div>
+</div>
+<div class="tags"><span class="tag">订单落地<em>49</em></span><span class="tag">概念发酵<em>15</em></span></div>
+<h4>利好事件类别分布</h4><div class="bars">
+<div class="bar-row"><span>增持/回购/分红</span><span class="bar-track"><i style="width:100%;background:#e0561f"></i></span><span class="bar-num">37</span></div>
+<div class="bar-row"><span>订单/合同</span><span class="bar-track"><i style="width:54%;background:#d9251d"></i></span><span class="bar-num">20</span></div>
+<div class="bar-row"><span>扩产/投资</span><span class="bar-track"><i style="width:16%;background:#c2410c"></i></span><span class="bar-num">6</span></div>
+<div class="bar-row"><span>经营改善</span><span class="bar-track"><i style="width:4%;background:#1d4ed8"></i></span><span class="bar-num">1</span></div>
+</div>
+</section>
+<section class="card"><h2>二、个股利好明细<span class="hint">共 64 条</span></h2>
+<div class="toolbar"><input id="kw" type="search" oninput="applyFilter()" placeholder="过滤：股票名称 / 代码 / L5 / N3 / 关键词（同时作用于利好与利空）"><span id="fstat" class="fstat"></span></div>
+<div class="cat-block"><h3 style="border-color:#d9251d">订单/合同<em>20</em></h3><div class="items">
+<article class="item" data-kw="宏盛华源 601096 宏盛华源(601096)：产品中标公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">宏盛华源</span><span class="cd">601096</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">宏盛华源(601096)：产品中标公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="风范股份 601700 风范股份(601700)：关于项目中标的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">风范股份</span><span class="cd">601700</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">风范股份(601700)：关于项目中标的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="高德红外 002414 高德红外(002414)：日常经营合同公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">高德红外</span><span class="cd">002414</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">高德红外(002414)：日常经营合同公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="云煤能源 600792 云煤能源(600792)：云南煤业能源股份有限公司关于签订《大龙山铁路专用线共用合同补充协议》暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">云煤能源</span><span class="cd">600792</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">云煤能源(600792)：云南煤业能源股份有限公司关于签订《大龙山铁路专用线共用合同补充协议》暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="永贵智能 300351 永贵智能(300351)：关于公司控股子公司近期签订货物买卖合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">永贵智能</span><span class="cd">300351</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">永贵智能(300351)：关于公司控股子公司近期签订货物买卖合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="交投生态 002200 交投生态(002200)：关于全资子公司与关联方签订合同暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">交投生态</span><span class="cd">002200</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">交投生态(002200)：关于全资子公司与关联方签订合同暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="天山电子 301379 天山电子(301379)：关于与关联方签署光伏发电节能服务合同暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">天山电子</span><span class="cd">301379</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">天山电子(301379)：关于与关联方签署光伏发电节能服务合同暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="国科军工 688543 国科军工(688543)：关于全资子公司签订重大销售合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">国科军工</span><span class="cd">688543</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">国科军工(688543)：关于全资子公司签订重大销售合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="罗曼股份 605289 罗曼股份(605289)：关于子公司签订日常经营合同的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">罗曼股份</span><span class="cd">605289</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">罗曼股份(605289)：关于子公司签订日常经营合同的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="蜀道装备 300540 蜀道装备(300540)：关于控股子公司与关联方签署气体供应合同暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">蜀道装备</span><span class="cd">300540</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">蜀道装备(300540)：关于控股子公司与关联方签署气体供应合同暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="哈三联 002900 哈三联(002900)：关于签署《技术转让(专利申请权)合同》的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">哈三联</span><span class="cd">002900</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">哈三联(002900)：关于签署《技术转让(专利申请权)合同》的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="安阳钢铁 600569 安阳钢铁(600569)：股份有限公司关于签订募集资金专户存储三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">安阳钢铁</span><span class="cd">600569</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">安阳钢铁(600569)：股份有限公司关于签订募集资金专户存储三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="嘉诚国际 603535 嘉诚国际(603535)：关于签订募集资金专户存储三方监管协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">嘉诚国际</span><span class="cd">603535</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">嘉诚国际(603535)：关于签订募集资金专户存储三方监管协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="德科立 688205 德科立(688205)：无锡市德科立光电子技术股份有限公司关于开立募集资金专户并签订募集资金专户监管协议及补充协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">德科立</span><span class="cd">688205</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">德科立(688205)：无锡市德科立光电子技术股份有限公司关于开立募集资金专户并签订募集资金专户监管协议及补充协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="香江控股 600162 香江控股(600162)：关于全资子公司签订《技术服务协议》暨关联交易的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">香江控股</span><span class="cd">600162</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">香江控股(600162)：关于全资子公司签订《技术服务协议》暨关联交易的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="领益智造 002600 领益智造(002600)：关于向子公司增资暨签订《股权转让协议》的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">领益智造</span><span class="cd">002600</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">领益智造(002600)：关于向子公司增资暨签订《股权转让协议》的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="合百集团 000417 合百集团(000417)：关于控股子公司签订征收补偿安置协议的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">合百集团</span><span class="cd">000417</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">合百集团(000417)：关于控股子公司签订征收补偿安置协议的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="贵州茅台 600519 【茅台代售佣金规则明确：基底佣金5% 激励包最高8%】财联社12月26日电，“2027年贵州茅台酒全国渠道商会”今日在贵阳召开，贵州茅台在会上提出，2027年公司将健全厂商合作机制，全面推进渠道转型。合作按销售模式分为“物权转移模式”和“物权不转移模式”，前者面向专卖店合作商与直销合作商，后者针对现行代售模式；陈年酒、 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">贵州茅台</span><span class="cd">600519</span><span class="src">财联社</span></div>
+<p class="i-tx">【茅台代售佣金规则明确：基底佣金5% 激励包最高8%】财联社12月26日电，“2027年贵州茅台酒全国渠道商会”今日在贵阳召开，贵州茅台在会上提出，2027年公司将健全厂商合作机制，全面推进渠道转型。合作按销售模式分为“物权转移模式”和“物权不转移模式”，前者面向专卖店合作商与直销合作商，后者针对现行代售模式；陈年酒、…</p>
+<div class="i-full" hidden>【茅台代售佣金规则明确：基底佣金5% 激励包最高8%】财联社12月26日电，“2027年贵州茅台酒全国渠道商会”今日在贵阳召开，贵州茅台在会上提出，2027年公司将健全厂商合作机制，全面推进渠道转型。合作按销售模式分为“物权转移模式”和“物权不转移模式”，前者面向专卖店合作商与直销合作商，后者针对现行代售模式；陈年酒、43度茅台酒单独签订合作合同。其中，代售业务从专卖店合作商中择优选择，并实行“佣金制”激励、“赛马式”竞争，佣金按“超额累进”方式提成，基底销售额佣金按5%计提，“激励包”佣金按6.5%、8%两档计提。 （财联社记者 朱万平）</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 18:00:19<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中信建投 601066 国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元 【国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元】国家创业投资引导基金京津冀基金天津专场签约暨科创对接活动26日在天开高教科创园举行，约200位嘉宾参会。活动现场，京津冀基金与天津子基金管理机构签约，中金资本联合泰达科投、朝希资 l5 硬利好 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中信建投</span><span class="cd">601066</span><span class="src">东方财富</span></div>
+<p class="i-tx">国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元 【国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元】国家创业投资引导基金京津冀基金天津专场签约暨科创对接活动26日在天开高教科创园举行，约200位嘉宾参会。活动现场，京津冀基金与天津子基金管理机构签约，中金资本联合泰达科投、朝希资…</p>
+<div class="i-full" hidden>国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元 【国家创业投资引导基金京津冀基金在津签约 6只子基金落地总规模49亿元】国家创业投资引导基金京津冀基金天津专场签约暨科创对接活动26日在天开高教科创园举行，约200位嘉宾参会。活动现场，京津冀基金与天津子基金管理机构签约，中金资本联合泰达科投、朝希资本、中信建投资本、中信私募等机构签约落地子基金。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 20:46:23<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="恩捷股份 002812 恩捷股份：未来最大增长空间或是储能 公司扩产非常谨慎 【恩捷股份：未来最大增长空间或是储能 公司扩产非常谨慎】“今年前三季度公司销售同比增长40%以上，预计明年订单仍将保持较高增长。”近日，锂电池行业龙头恩捷股份董事长兼创始人李晓明在接受媒体采访时表示，未来最大增长空间或是储能。 l2 软利好 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">恩捷股份</span><span class="cd">002812</span><span class="src">东方财富</span></div>
+<p class="i-tx">恩捷股份：未来最大增长空间或是储能 公司扩产非常谨慎 【恩捷股份：未来最大增长空间或是储能 公司扩产非常谨慎】“今年前三季度公司销售同比增长40%以上，预计明年订单仍将保持较高增长。”近日，锂电池行业龙头恩捷股份董事长兼创始人李晓明在接受媒体采访时表示，未来最大增长空间或是储能。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 15:05:28</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#e0561f">增持/回购/分红<em>37</em></h3><div class="items">
+<article class="item" data-kw="天域生物 603717 天域生物(603717)：关于衢江区沿江景观带ppp项目提前回购的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">天域生物</span><span class="cd">603717</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">天域生物(603717)：关于衢江区沿江景观带PPP项目提前回购的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="绿地控股 600606 绿地控股(600606)：关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">绿地控股</span><span class="cd">600606</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">绿地控股(600606)：关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="博源化工 000683 博源化工(000683)：关于回购注销部分限制性股票的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">博源化工</span><span class="cd">000683</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">博源化工(000683)：关于回购注销部分限制性股票的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="南网能源 003035 南网能源(003035)：关于回购股份用于注销并减少注册资本暨通知债权人的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">南网能源</span><span class="cd">003035</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">南网能源(003035)：关于回购股份用于注销并减少注册资本暨通知债权人的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="晶澳科技 002459 晶澳科技(002459)：关于首次回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">晶澳科技</span><span class="cd">002459</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">晶澳科技(002459)：关于首次回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="长鑫科技 688825 长鑫科技(688825)：关于以集中竞价交易方式首次回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">长鑫科技</span><span class="cd">688825</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">长鑫科技(688825)：关于以集中竞价交易方式首次回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="肯特股份 301591 肯特股份(301591)：关于回购公司股份方案的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">肯特股份</span><span class="cd">301591</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">肯特股份(301591)：关于回购公司股份方案的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="若羽臣 003010 若羽臣(003010)：回购报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">若羽臣</span><span class="cd">003010</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">若羽臣(003010)：回购报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="旷达科技 002516 旷达科技(002516)：关于回购期限提前届满暨回购实施结果的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">旷达科技</span><span class="cd">002516</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">旷达科技(002516)：关于回购期限提前届满暨回购实施结果的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="一品红 300723 一品红(300723)：关于回购公司股份达到总股本1%的进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">一品红</span><span class="cd">300723</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">一品红(300723)：关于回购公司股份达到总股本1%的进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="中国巨石 600176 中国巨石(600176)：关于股份回购实施结果暨股份变动的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">中国巨石</span><span class="cd">600176</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中国巨石(600176)：关于股份回购实施结果暨股份变动的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="长久物流 603569 长久物流(603569)：关于以集中竞价交易方式回购公司股份比例达1%暨回购进展公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">长久物流</span><span class="cd">603569</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">长久物流(603569)：关于以集中竞价交易方式回购公司股份比例达1%暨回购进展公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="法兰泰克 603966 法兰泰克(603966)：关于2024年股票期权与限制性股票激励计划股票期权调整、注销完成暨部分限制性股票回购注销实施公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">法兰泰克</span><span class="cd">603966</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">法兰泰克(603966)：关于2024年股票期权与限制性股票激励计划股票期权调整、注销完成暨部分限制性股票回购注销实施公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="金隅集团 601992 金隅集团(601992)：北京金隅集团股份有限公司关于以集中竞价方式回购股份的回购报告书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">金隅集团</span><span class="cd">601992</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">金隅集团(601992)：北京金隅集团股份有限公司关于以集中竞价方式回购股份的回购报告书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="国邦医药 605507 国邦医药(605507)：关于回购完成暨回购实施结果的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">国邦医药</span><span class="cd">605507</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">国邦医药(605507)：关于回购完成暨回购实施结果的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="衢州发展 600208 衢州发展(600208)：关于控股股东提议公司回购股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">衢州发展</span><span class="cd">600208</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">衢州发展(600208)：关于控股股东提议公司回购股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="九州一轨 688485 九州一轨(688485)：北京九州一轨环境科技股份有限公司关于第四期以集中竞价交易方式首次回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">九州一轨</span><span class="cd">688485</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">九州一轨(688485)：北京九州一轨环境科技股份有限公司关于第四期以集中竞价交易方式首次回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="道明光学 002632 道明光学(002632)：关于回购股份事项前十名股东及前十名无限售条件股东持股情况的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">道明光学</span><span class="cd">002632</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">道明光学(002632)：关于回购股份事项前十名股东及前十名无限售条件股东持股情况的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="山东路桥 000498 山东路桥(000498)：关于注销回购股份并减少注册资本的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">山东路桥</span><span class="cd">000498</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">山东路桥(000498)：关于注销回购股份并减少注册资本的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="佳驰科技 688708 佳驰科技(688708)：关于公司实际控制人提议回购公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">佳驰科技</span><span class="cd">688708</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">佳驰科技(688708)：关于公司实际控制人提议回购公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="安徽合力 600761 安徽合力(600761)：股份有限公司关于控股股东增持股份结果的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">安徽合力</span><span class="cd">600761</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">安徽合力(600761)：股份有限公司关于控股股东增持股份结果的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="神马股份 600810 神马股份(600810)：河南倚天剑律师事务所关于神马实业股份有限公司控股股东增持股份之法律意见书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">神马股份</span><span class="cd">600810</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">神马股份(600810)：河南倚天剑律师事务所关于神马实业股份有限公司控股股东增持股份之法律意见书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="国投电力 600886 国投电力(600886)：北京市环球律师事务所关于国投电力控股股份有限公司控股股东增持公司股份之法律意见书 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">国投电力</span><span class="cd">600886</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">国投电力(600886)：北京市环球律师事务所关于国投电力控股股份有限公司控股股东增持公司股份之法律意见书</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="艾罗能源 688717 艾罗能源(688717)：关于控股股东、实际控制人兼董事长、总经理增持股份结果的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">艾罗能源</span><span class="cd">688717</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">艾罗能源(688717)：关于控股股东、实际控制人兼董事长、总经理增持股份结果的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="山东钢铁 600022 山东钢铁(600022)：股份有限公司董事长增持公司股份结果公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">山东钢铁</span><span class="cd">600022</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">山东钢铁(600022)：股份有限公司董事长增持公司股份结果公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="长虹华意 000404 长虹华意(000404)：关于公司增持主体增持公司股份的公告 l5 硬利好 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c81e12">L5 硬利好</span><span class="nm">长虹华意</span><span class="cd">000404</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">长虹华意(000404)：关于公司增持主体增持公司股份的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="博源化工 000683 博源化工(000683)：上海荣正企业咨询服务（集团）股份有限公司关于内蒙古博源化工股份有限公司2023年限制性股票激励计划首次授予部分第三个解除限售期解除限售条件成就及回购注销部分限制性股票相关事项之独立财务顾问报告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">博源化工</span><span class="cd">000683</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">博源化工(000683)：上海荣正企业咨询服务（集团）股份有限公司关于内蒙古博源化工股份有限公司2023年限制性股票激励计划首次授予部分第三个解除限售期解除限售条件成就及回购注销部分限制性股票相关事项之独立财务顾问报告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="法兰泰克 603966 法兰泰克(603966)：国浩律师（上海）事务所关于公司2024年股票期权与限制性股票激励计划回购注销部分限制性股票之法律意见书 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">法兰泰克</span><span class="cd">603966</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">法兰泰克(603966)：国浩律师（上海）事务所关于公司2024年股票期权与限制性股票激励计划回购注销部分限制性股票之法律意见书</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="绿地控股 600606 绿地控股(600606)：关于公司第一大股东增持计划实施完毕暨增持结果的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">绿地控股</span><span class="cd">600606</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">绿地控股(600606)：关于公司第一大股东增持计划实施完毕暨增持结果的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="武商集团 000501 武商集团(000501)：股份有限公司关于第一大股东增持股份计划实施完毕的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">武商集团</span><span class="cd">000501</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">武商集团(000501)：股份有限公司关于第一大股东增持股份计划实施完毕的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="淮北矿业 600985 淮北矿业(600985)：控股股份有限公司关于控股股东首次增持公司股份暨增持计划进展的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">淮北矿业</span><span class="cd">600985</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">淮北矿业(600985)：控股股份有限公司关于控股股东首次增持公司股份暨增持计划进展的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="国投电力 600886 国投电力(600886)：控股股份有限公司关于控股股东增持股份计划实施结果的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">国投电力</span><span class="cd">600886</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">国投电力(600886)：控股股份有限公司关于控股股东增持股份计划实施结果的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="山东路桥 000498 山东路桥(000498)：关于控股股东及其一致行动人增持股份计划实施期限过半的进展公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">山东路桥</span><span class="cd">000498</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">山东路桥(000498)：关于控股股东及其一致行动人增持股份计划实施期限过半的进展公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="龙江交通 601188 龙江交通(601188)：关于控股股东首次增持公司股份暨增持计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">龙江交通</span><span class="cd">601188</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">龙江交通(601188)：关于控股股东首次增持公司股份暨增持计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="艾罗能源 688717 艾罗能源(688717)：关于控股股东、实际控制人兼董事长、总经理增持股份计划的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">艾罗能源</span><span class="cd">688717</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">艾罗能源(688717)：关于控股股东、实际控制人兼董事长、总经理增持股份计划的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="依顿电子 603328 依顿电子(603328)：关于控股股东增持股份计划进展暨首次增持公司股份的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">依顿电子</span><span class="cd">603328</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">依顿电子(603328)：关于控股股东增持股份计划进展暨首次增持公司股份的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="新筑股份 002480 新筑股份(002480)：关于董事、高级管理人员及其他管理人员增持公司股份计划实施期限届满暨增持结果的公告 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">新筑股份</span><span class="cd">002480</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">新筑股份(002480)：关于董事、高级管理人员及其他管理人员增持公司股份计划实施期限届满暨增持结果的公告</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 00:00:00</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#c2410c">扩产/投资<em>6</em></h3><div class="items">
+<article class="item" data-kw="中复神鹰 688295 中复神鹰(688295)：关于“年产3万吨高性能碳纤维建设项目”部分产线投产的公告 l3 强催化 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中复神鹰</span><span class="cd">688295</span><span class="src">巨潮公告</span></div>
+<p class="i-tx">中复神鹰(688295)：关于“年产3万吨高性能碳纤维建设项目”部分产线投产的公告</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 00:00:00</div>
+</article>
+<article class="item" data-kw="大唐发电 601991 大唐发电：潮州三期项目全容量投产 【大唐发电：潮州三期项目全容量投产】据大唐发电消息，12月25日，潮州发电公司三期2×100万千瓦扩建工程项目6号机组顺利通过168小时满负荷试运行，正式移交生产并投入商业运营。继11月28日5号机组投运后，该项目实现“年内双投”，标志着三期项目全容量投产。至此，该公司在役总装机容量达 l3 强催化 订单落地" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">大唐发电</span><span class="cd">601991</span><span class="src">东方财富</span></div>
+<p class="i-tx">大唐发电：潮州三期项目全容量投产 【大唐发电：潮州三期项目全容量投产】据大唐发电消息，12月25日，潮州发电公司三期2×100万千瓦扩建工程项目6号机组顺利通过168小时满负荷试运行，正式移交生产并投入商业运营。继11月28日5号机组投运后，该项目实现“年内双投”，标志着三期项目全容量投产。至此，该公司在役总装机容量达…</p>
+<div class="i-full" hidden>大唐发电：潮州三期项目全容量投产 【大唐发电：潮州三期项目全容量投产】据大唐发电消息，12月25日，潮州发电公司三期2×100万千瓦扩建工程项目6号机组顺利通过168小时满负荷试运行，正式移交生产并投入商业运营。继11月28日5号机组投运后，该项目实现“年内双投”，标志着三期项目全容量投产。至此，该公司在役总装机容量达到526万千瓦，成为中国大唐在南方区域装机规模最大的火力发电企业。</div>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 14:37:42<span class="i-more">点击展开全文</span></div>
+</article>
+<article class="item" data-kw="中国天楹 000035 中国天楹首批电制甲醇发车 【中国天楹首批电制甲醇发车】中国天楹(000035)消息，12月26日，中国天楹吉林辽源风光储氢氨醇一体化项目的首批电制甲醇产品正式发车，将经陆路运抵港口后交付客户。此次首批发运量约1000吨，距11月30日项目投产仅隔26天，标志着辽源项目首批绿色甲醇产品正式进入集港阶段。 l3 强催化 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中国天楹</span><span class="cd">000035</span><span class="src">东方财富</span></div>
+<p class="i-tx">中国天楹首批电制甲醇发车 【中国天楹首批电制甲醇发车】中国天楹(000035)消息，12月26日，中国天楹吉林辽源风光储氢氨醇一体化项目的首批电制甲醇产品正式发车，将经陆路运抵港口后交付客户。此次首批发运量约1000吨，距11月30日项目投产仅隔26天，标志着辽源项目首批绿色甲醇产品正式进入集港阶段。</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 18:24:00</div>
+</article>
+<article class="item" data-kw="长虹美菱 000521 长虹美菱绵阳洗衣机生产基地投产 规划年产能200万台 【长虹美菱绵阳洗衣机生产基地投产 规划年产能200万台】12月26日，长虹美菱(000521)旗下绵阳洗衣机生产基地正式投产，首台滚筒洗衣机顺利下线。据悉，绵阳基地总投资超5亿元，规划年产能达200万台，自动化率达到75%，定位高附加值智能制造基地。 l3 强催化 订单落地">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">长虹美菱</span><span class="cd">000521</span><span class="src">东方财富</span></div>
+<p class="i-tx">长虹美菱绵阳洗衣机生产基地投产 规划年产能200万台 【长虹美菱绵阳洗衣机生产基地投产 规划年产能200万台】12月26日，长虹美菱(000521)旗下绵阳洗衣机生产基地正式投产，首台滚筒洗衣机顺利下线。据悉，绵阳基地总投资超5亿元，规划年产能达200万台，自动化率达到75%，定位高附加值智能制造基地。</p>
+<div class="i-ft"><span class="tier">订单落地</span> 2026-12-26 20:02:00</div>
+</article>
+<article class="item" data-kw="中国能建 601868 广西横钦高速通车 打造零碳货运廊道 【广西横钦高速通车 打造零碳货运廊道】12月26日，由中国能建葛洲坝集团投资建设的鹿寨至钦州港公路(横县至钦州港段)(简称“横钦高速”)正式通车。这条连接广西茉莉花产区和钦州港的向海通道，打造规模化、全链条零碳货运廊道，与平陆运河在钦州港水陆呼应，构建起公路、水运联动的综合联运体系。 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">中国能建</span><span class="cd">601868</span><span class="src">东方财富</span></div>
+<p class="i-tx">广西横钦高速通车 打造零碳货运廊道 【广西横钦高速通车 打造零碳货运廊道】12月26日，由中国能建葛洲坝集团投资建设的鹿寨至钦州港公路(横县至钦州港段)(简称“横钦高速”)正式通车。这条连接广西茉莉花产区和钦州港的向海通道，打造规模化、全链条零碳货运廊道，与平陆运河在钦州港水陆呼应，构建起公路、水运联动的综合联运体系。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 16:39:16</div>
+</article>
+<article class="item" data-kw="葛洲坝 600068 广西横钦高速通车 打造零碳货运廊道 【广西横钦高速通车 打造零碳货运廊道】12月26日，由中国能建葛洲坝集团投资建设的鹿寨至钦州港公路(横县至钦州港段)(简称“横钦高速”)正式通车。这条连接广西茉莉花产区和钦州港的向海通道，打造规模化、全链条零碳货运廊道，与平陆运河在钦州港水陆呼应，构建起公路、水运联动的综合联运体系。 l3 强催化 概念发酵">
+<div class="i-hd"><span class="lv" style="background:#c2410c">L3 强催化</span><span class="nm">葛洲坝</span><span class="cd">600068</span><span class="src">东方财富</span></div>
+<p class="i-tx">广西横钦高速通车 打造零碳货运廊道 【广西横钦高速通车 打造零碳货运廊道】12月26日，由中国能建葛洲坝集团投资建设的鹿寨至钦州港公路(横县至钦州港段)(简称“横钦高速”)正式通车。这条连接广西茉莉花产区和钦州港的向海通道，打造规模化、全链条零碳货运廊道，与平陆运河在钦州港水陆呼应，构建起公路、水运联动的综合联运体系。</p>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 16:39:16</div>
+</article>
+</div></div>
+<div class="cat-block"><h3 style="border-color:#1d4ed8">经营改善<em>1</em></h3><div class="items">
+<article class="item" data-kw="北特科技 603009 北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人 【北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人】记者注意到，过去两年，北特科技在江苏省昆山市和泰国布局两大丝杠生产基地，总投资约27.5亿元，是2014年上市以来累计净利润的4.4倍。这也折射出北特科技转型人形机器人、发掘“第二增 l2 软利好 概念发酵" data-fold='1'>
+<div class="i-hd"><span class="lv" style="background:#1d70b8">L2 软利好</span><span class="nm">北特科技</span><span class="cd">603009</span><span class="src">东方财富</span></div>
+<p class="i-tx">北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人 【北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人】记者注意到，过去两年，北特科技在江苏省昆山市和泰国布局两大丝杠生产基地，总投资约27.5亿元，是2014年上市以来累计净利润的4.4倍。这也折射出北特科技转型人形机器人、发掘“第二增…</p>
+<div class="i-full" hidden>北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人 【北特科技股价多次涨停背后：汽车零部件厂商27.5亿元押注人形机器人】记者注意到，过去两年，北特科技在江苏省昆山市和泰国布局两大丝杠生产基地，总投资约27.5亿元，是2014年上市以来累计净利润的4.4倍。这也折射出北特科技转型人形机器人、发掘“第二增长曲线”的决心。对于近期股价上涨以及丝杠业务进展等问题，北特科技证券部相关人士日前在接受记者采访时表示，具体情况以公告信息为准。</div>
+<div class="i-ft"><span class="tier">概念发酵</span> 2026-12-26 14:36:01<span class="i-more">点击展开全文</span></div>
+</article>
+</div></div>
+</section>
+<section class="card"><h2>三、重点点评<span class="hint">按五级评级分层</span></h2>
+<h4 class="t-hard"><span class="lv" style="background:#c81e12">L5 硬利好</span> 订单/合同已落地、增持/回购/分红（45 条）</h4>
+<ul class="lst">
+<li><b>宏盛华源</b><span class="cd">601096</span>宏盛华源(601096)：产品中标公告…</li>
+<li><b>风范股份</b><span class="cd">601700</span>风范股份(601700)：关于项目中标的公告…</li>
+<li><b>高德红外</b><span class="cd">002414</span>高德红外(002414)：日常经营合同公告…</li>
+<li><b>云煤能源</b><span class="cd">600792</span>云煤能源(600792)：云南煤业能源股份有限公司关于签订《大龙山铁路专用线共用合同补充协议》暨关联交易的公告…</li>
+<li><b>永贵智能</b><span class="cd">300351</span>永贵智能(300351)：关于公司控股子公司近期签订货物买卖合同的公告…</li>
+<li><b>交投生态</b><span class="cd">002200</span>交投生态(002200)：关于全资子公司与关联方签订合同暨关联交易的公告…</li>
+<li><b>天山电子</b><span class="cd">301379</span>天山电子(301379)：关于与关联方签署光伏发电节能服务合同暨关联交易的公告…</li>
+<li><b>国科军工</b><span class="cd">688543</span>国科军工(688543)：关于全资子公司签订重大销售合同的公告…</li>
+</ul>
+<h4 class="t-soft"><span class="lv" style="background:#c2410c">L3 强催化</span> 扩产投资/定增合资、拟回购拟增持（17 条）</h4>
+<p class="note">中复神鹰、大唐发电、中国天楹、长虹美菱、博源化工、法兰泰克、绿地控股、武商集团、淮北矿业、国投电力 等，资本开支或未落地股东动作，兑现周期较长。</p>
+<h4 class="t-soft"><span class="lv" style="background:#1d70b8">L2 软利好</span> 合作融资/经营改善/产品发布上线（2 条）</h4>
+<p class="note">北特科技、恩捷股份 等，多处于新设公司/小批量/产能爬坡阶段，短期业绩弹性有限。</p>
+</section>
+<section class="card"><h2>四、当日利好主线<span class="hint">只统计提取到个股利好的消息</span></h2>
+<div class="tags">
+<span class="tag">股东回报<em>36</em></span>
+<span class="tag">新能源<em>2</em></span>
+<span class="tag">半导体/先进封装<em>2</em></span>
+<span class="tag">医药/医疗<em>1</em></span>
+<span class="tag">机器人与具身智能<em>1</em></span>
+</div>
+</section>
+<section class="card negcard"><h2>五、个股利空跟踪（三级警示）<span class="hint">共 0 条</span></h2>
+<div class="lgd"><span><i style="background:#8b0000"></i>N3 重大利空</span><span><i style="background:#c0392b"></i>N2 实质利空</span><span><i style="background:#a1756f"></i>N1 软利空</span></div>
+<p class="empty">窗口内未提取到个股利空事件。</p>
+</section>
+<section class="card warn"><h2>六、风险与甄别提示</h2><ul class="lst">
+<li>传闻/计划类信息未证实，需以公司公告为准；</li>
+<li>订单、框架协议类利好存在履约周期与兑现时点，短期业绩弹性有限；</li>
+<li>主题型利好（新设公司、小批量供货等）暂难计入业绩；</li>
+<li>利空明细只做规则归类，立案、处罚等事项以监管机构与公司公告为准；</li>
+<li>外部压制因素：美联储加息、美债收益率高位、日本央行加息等全球流动性变化；</li>
+<li>本报告基于公开财经快讯规则提取，可能存在遗漏或误分类，仅供信息参考。</li>
+</ul></section>
+<section class="card"><h2>七、结论</h2>
+<p>窗口内提取个股利好 <b>64</b> 条（订单落地 <b>49</b> 条、概念发酵 <b>15</b> 条，其中 L5 硬利好 <b>45</b> 条）；个股利空 <b>0</b> 条（N3 重大 <b>0</b> 条）。建议按『订单落地』与『概念发酵』两个层级分别跟踪，利空标的优先规避。</p></section>
+<section class="card"><h2>八、代码清单（仅沪深主板）</h2>
+<p class="note">已剔除 ST/*ST/退市、科创板(688)、创业板(300、301)、北交所、港股，只保留沪深主板标的，便于直接复制。</p>
+<div class="clh"><h4>利好·订单落地（37 只）</h4><button id="btn-landed" class="btn" onclick="copyCodes(this,'code-landed')">一键复制</button></div>
+<div id="code-landed" class="codes">
+<span class="cc" title="中国天楹">000035</span>
+<span class="cc" title="长虹华意">000404</span>
+<span class="cc" title="合百集团">000417</span>
+<span class="cc" title="山东路桥">000498</span>
+<span class="cc" title="长虹美菱">000521</span>
+<span class="cc" title="博源化工">000683</span>
+<span class="cc" title="交投生态">002200</span>
+<span class="cc" title="高德红外">002414</span>
+<span class="cc" title="晶澳科技">002459</span>
+<span class="cc" title="旷达科技">002516</span>
+<span class="cc" title="领益智造">002600</span>
+<span class="cc" title="道明光学">002632</span>
+<span class="cc" title="哈三联">002900</span>
+<span class="cc" title="若羽臣">003010</span>
+<span class="cc" title="南网能源">003035</span>
+<span class="cc" title="山东钢铁">600022</span>
+<span class="cc" title="香江控股">600162</span>
+<span class="cc" title="中国巨石">600176</span>
+<span class="cc" title="衢州发展">600208</span>
+<span class="cc" title="贵州茅台">600519</span>
+<span class="cc" title="安阳钢铁">600569</span>
+<span class="cc" title="绿地控股">600606</span>
+<span class="cc" title="安徽合力">600761</span>
+<span class="cc" title="云煤能源">600792</span>
+<span class="cc" title="神马股份">600810</span>
+<span class="cc" title="国投电力">600886</span>
+<span class="cc" title="中信建投">601066</span>
+<span class="cc" title="宏盛华源">601096</span>
+<span class="cc" title="风范股份">601700</span>
+<span class="cc" title="大唐发电">601991</span>
+<span class="cc" title="金隅集团">601992</span>
+<span class="cc" title="嘉诚国际">603535</span>
+<span class="cc" title="长久物流">603569</span>
+<span class="cc" title="天域生物">603717</span>
+<span class="cc" title="法兰泰克">603966</span>
+<span class="cc" title="罗曼股份">605289</span>
+<span class="cc" title="国邦医药">605507</span>
+</div>
+<div class="clh"><h4>利好·概念发酵（14 只）</h4><button id="btn-concept" class="btn" onclick="copyCodes(this,'code-concept')">一键复制</button></div>
+<div id="code-concept" class="codes">
+<span class="cc" title="山东路桥">000498</span>
+<span class="cc" title="武商集团">000501</span>
+<span class="cc" title="博源化工">000683</span>
+<span class="cc" title="新筑股份">002480</span>
+<span class="cc" title="恩捷股份">002812</span>
+<span class="cc" title="葛洲坝">600068</span>
+<span class="cc" title="绿地控股">600606</span>
+<span class="cc" title="国投电力">600886</span>
+<span class="cc" title="淮北矿业">600985</span>
+<span class="cc" title="龙江交通">601188</span>
+<span class="cc" title="中国能建">601868</span>
+<span class="cc" title="北特科技">603009</span>
+<span class="cc" title="依顿电子">603328</span>
+<span class="cc" title="法兰泰克">603966</span>
+</div>
+<div class="clh"><h4>利空（0 只）</h4><button id="btn-neg" class="btn" style="background:#8b0000" onclick="copyCodes(this,'code-neg')">一键复制</button></div>
+<div id="code-neg" class="codes neg">
+</div>
+<table class="tbl"><thead><tr><th>代码</th><th>名称</th><th>类型</th></tr></thead><tbody>
+<tr><td class="cd">000035</td><td>中国天楹</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000404</td><td>长虹华意</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000417</td><td>合百集团</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000498</td><td>山东路桥</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000521</td><td>长虹美菱</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000683</td><td>博源化工</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002200</td><td>交投生态</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002414</td><td>高德红外</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002459</td><td>晶澳科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002516</td><td>旷达科技</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002600</td><td>领益智造</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002632</td><td>道明光学</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">002900</td><td>哈三联</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">003010</td><td>若羽臣</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">003035</td><td>南网能源</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600022</td><td>山东钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600162</td><td>香江控股</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600176</td><td>中国巨石</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600208</td><td>衢州发展</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600519</td><td>贵州茅台</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600569</td><td>安阳钢铁</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600606</td><td>绿地控股</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600761</td><td>安徽合力</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600792</td><td>云煤能源</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600810</td><td>神马股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">600886</td><td>国投电力</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601066</td><td>中信建投</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601096</td><td>宏盛华源</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601700</td><td>风范股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601991</td><td>大唐发电</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">601992</td><td>金隅集团</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603535</td><td>嘉诚国际</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603569</td><td>长久物流</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603717</td><td>天域生物</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">603966</td><td>法兰泰克</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">605289</td><td>罗曼股份</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">605507</td><td>国邦医药</td><td>利好·订单落地</td></tr>
+<tr><td class="cd">000498</td><td>山东路桥</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000501</td><td>武商集团</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">000683</td><td>博源化工</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002480</td><td>新筑股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">002812</td><td>恩捷股份</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600068</td><td>葛洲坝</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600606</td><td>绿地控股</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600886</td><td>国投电力</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">600985</td><td>淮北矿业</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601188</td><td>龙江交通</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">601868</td><td>中国能建</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603009</td><td>北特科技</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603328</td><td>依顿电子</td><td>利好·概念发酵</td></tr>
+<tr><td class="cd">603966</td><td>法兰泰克</td><td>利好·概念发酵</td></tr>
+</tbody></table>
+</section>
+<footer>本报告由程序基于公开财经快讯自动整理，仅供信息参考，不构成任何投资建议。<br>生成时间：2026-12-26 23:30　·　个股利好提取器 v1.3（利好五级 + 利空三级）</footer>
+</div>
+<script>
+function toggleItem(it){
+  var full=it.querySelector('.i-full');
+  if(!full)return;
+  var tag=it.querySelector('.i-more'), open=full.hasAttribute('hidden');
+  if(open){full.removeAttribute('hidden');}else{full.setAttribute('hidden','');}
+  if(tag)tag.textContent=open?'点击收起':'点击展开全文';
+}
+document.addEventListener('click',function(e){
+  var it=e.target.closest?e.target.closest('.item'):null;
+  if(it&&it.getAttribute('data-fold'))toggleItem(it);
+});
+function applyFilter(){
+  var kw=(document.getElementById('kw').value||'').trim().toLowerCase();
+  var items=document.querySelectorAll('.item'), hit=0, i;
+  for(i=0;i<items.length;i++){
+    var ok=!kw||(items[i].getAttribute('data-kw')||'').indexOf(kw)>=0;
+    items[i].style.display=ok?'':'none';
+    if(ok)hit++;
+  }
+  var blocks=document.querySelectorAll('.cat-block'), j, k;
+  for(j=0;j<blocks.length;j++){
+    var sub=blocks[j].querySelectorAll('.item'), vis=0;
+    for(k=0;k<sub.length;k++){if(sub[k].style.display!=='none')vis++;}
+    blocks[j].style.display=vis?'':'none';
+  }
+  document.getElementById('fstat').textContent=kw?('命中 '+hit+' 条'):('');
+}
+function copyCodes(btn,listId){
+  var nodes=document.querySelectorAll('#'+listId+' .cc'), arr=[], i;
+  for(i=0;i<nodes.length;i++)arr.push(nodes[i].textContent.trim());
+  if(!arr.length)return;
+  var txt=arr.join('\r\n'), ta=document.createElement('textarea'), ok=false;
+  ta.value=txt;ta.style.position='fixed';ta.style.left='-9999px';
+  document.body.appendChild(ta);ta.select();
+  try{ok=document.execCommand('copy');}catch(e){ok=false;}
+  document.body.removeChild(ta);
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(txt);ok=true;}
+  var old=btn.textContent;
+  btn.textContent=ok?('已复制 '+arr.length+' 只'):'复制失败，请手动选择';
+  setTimeout(function(){btn.textContent=old;},1600);
+}
+</script>
+</body>
+</html>

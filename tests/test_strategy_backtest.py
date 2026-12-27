@@ -2,8 +2,12 @@ import json
 import threading
 
 import pandas as pd
+import pytest
 
-from src.strategy.backtest import _is_20pct, detect_limit_up, load_industry_map
+from src.strategy.backtest import (
+    _compound_daily_equal_weight, _is_20pct, _limit_ratio,
+    detect_limit_up, load_industry_map,
+)
 
 
 def test_is_20pct():
@@ -11,6 +15,25 @@ def test_is_20pct():
     assert _is_20pct("688318.SH")
     assert not _is_20pct("600519.SH")
     assert not _is_20pct("000001.SZ")
+
+
+def test_limit_ratio_four_tiers():
+    assert _limit_ratio("300750.SZ") == 1.20      # 创业板
+    assert _limit_ratio("688318.SH") == 1.20      # 科创板
+    assert _limit_ratio("430047.BJ") == 1.30      # 北交所
+    assert _limit_ratio("600519.SH") == 1.10      # 主板
+    assert _limit_ratio("600001.SH", is_st=True) == 1.05  # ST
+
+
+def test_compound_daily_equal_weight():
+    trades = [
+        {"date": "2024-01-01", "code": "A", "return": 0.10},
+        {"date": "2024-01-01", "code": "B", "return": 0.20},
+        {"date": "2024-01-02", "code": "C", "return": 0.00},
+    ]
+    # 每日等权：D1=(0.10+0.20)/2=0.15，D2=0.00 → (1.15)*(1.00)-1 = 0.15
+    assert _compound_daily_equal_weight(trades) == pytest.approx(0.15)
+    assert _compound_daily_equal_weight([]) == 0.0
 
 
 def test_detect_limit_up():

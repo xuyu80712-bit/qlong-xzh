@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { api, ScreeningResult } from '../api';
+import BoardPicker from './BoardPicker';
 
 type Scope = 'market' | 'board';
 
@@ -24,7 +25,7 @@ const SIGNAL_LABEL = { buy: '买入', sell: '卖出', hold: '持有' } as const;
 const StockScreeningPage: React.FC = () => {
   const [scope, setScope] = useState<Scope>('market');
   const [query, setQuery] = useState('主力净流入');
-  const [board, setBoard] = useState('白酒');
+  const [board, setBoard] = useState('半导体');
   const [results, setResults] = useState<ScreeningResult[]>([]);
   const [total, setTotal] = useState(0);
   const [matchTotal, setMatchTotal] = useState<number | null>(null);
@@ -170,14 +171,7 @@ const StockScreeningPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div className="field">
-              <label>板块（名称或代码）</label>
-              <input
-                value={board}
-                onChange={(e) => setBoard(e.target.value)}
-                placeholder="例如：白酒 / 880766"
-              />
-            </div>
+            <BoardPicker value={board} onChange={setBoard} label="板块" datalistId="ss-board-options" />
           )}
 
           <div className="field">

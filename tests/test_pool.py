@@ -46,7 +46,10 @@ def test_build_scoring_frame_is_long_format(fake):
     assert list(frame.columns) == ["stock", "close", "volume", "market_cap"]
     assert isinstance(frame.index, pd.DatetimeIndex)
     assert set(frame["stock"]) == {"A", "B"}
-    assert frame.loc[frame["stock"] == "A", "market_cap"].iloc[0] == 1e11
+    # 市值仅填最新交易日，历史 bar 为 NaN（避免用当前市值回填历史造成前视偏差）
+    a = frame[frame["stock"] == "A"].sort_index()
+    assert a["market_cap"].iloc[-1] == 1e11
+    assert a["market_cap"].iloc[:-1].isna().all()
 
 
 def test_score_pool_ranks_two_stocks(fake):

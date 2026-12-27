@@ -14,11 +14,12 @@ def test_simulate_hand_checked_trade_fee_and_equity():
     pos = pd.Series([1, 1], index=idx[:2])
     sim = simulate(prices, pos, initial_capital=100_000, transaction_cost=0.001)
     trade = sim["trades"][0]
-    assert trade["type"] == "BUY" and trade["shares"] == 9990 and trade["price"] == 10.0
-    assert trade["fee"] == pytest.approx(99.9)
-    assert sim["equity"].iloc[0] == pytest.approx(100_000 - 99.9)      # 现金 0.1 + 9990 股 × 10
-    assert sim["equity"].iloc[1] == pytest.approx(0.1 + 9990 * 11)
-    assert sim["returns"].iloc[1] == pytest.approx((0.1 + 9990 * 11) / (0.1 + 9990 * 10) - 1)
+    # A 股整手 100 股：9990 → 9900 股
+    assert trade["type"] == "BUY" and trade["shares"] == 9900 and trade["price"] == 10.0
+    assert trade["fee"] == pytest.approx(99.0)
+    assert sim["equity"].iloc[0] == pytest.approx(901 + 9900 * 10)      # 现金 901 + 9900 股 × 10
+    assert sim["equity"].iloc[1] == pytest.approx(901 + 9900 * 11)
+    assert sim["returns"].iloc[1] == pytest.approx((901 + 9900 * 11) / (901 + 9900 * 10) - 1)
 
 
 def test_never_buy_gives_zero_return_and_no_trades():
@@ -30,9 +31,9 @@ def test_never_buy_gives_zero_return_and_no_trades():
 def test_always_long_matches_buy_and_hold_with_fees():
     r = rolling_backtest(UP, pd.Series(1, index=idx), [50], 50)[0]
     buy_price = UP["close"].iloc[50]                  # 15.050505...
-    shares = int(100_000 / (buy_price * 1.001))        # 6637 股，买入后剩余现金约 10 元
+    shares = int(100_000 / (buy_price * 1.001) / 100) * 100   # 整手后 6600 股
     cash_left = 100_000 - shares * buy_price * 1.001
-    assert r.trades[0]["shares"] == 6637
+    assert r.trades[0]["shares"] == 6600
     assert r.total_return == pytest.approx((cash_left + shares * 20.0) / 100_000 - 1)
 
 

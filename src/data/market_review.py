@@ -8,6 +8,7 @@
 import json
 import logging
 import os
+import re
 import sqlite3
 import threading
 from datetime import datetime
@@ -15,6 +16,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 DEFAULT_DB_PATH = os.path.join("G:\\", "TSP", "Daily Stock Analysis", "data", "stock_analysis.db")
 DEFAULT_STORE_PATH = os.path.join("var", "market_reviews.json")
@@ -49,7 +52,7 @@ def _normalize_row(row: Dict[str, Any], db_path: str) -> Optional[Dict[str, Any]
     if not report_date:
         created = str(row.get("created_at") or "")
         report_date = created[:10]
-    if len(report_date) != 10:
+    if not _DATE_RE.match(report_date or ""):
         return None
 
     markdown = (payload.get("markdown_report")

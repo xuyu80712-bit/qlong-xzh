@@ -10,9 +10,12 @@
 - 样本不足（首板样本 <5 或 character_unknown=1）时胜率/晋级率留空，不伪造 0；
 - 缺失记录返回 available=False 与 warnings，不臆造数值。
 """
+import logging
 import os
 import sqlite3
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 LEGACY_DIR = os.path.join("data", "legacy")
 _DB_FILES = {
@@ -77,7 +80,8 @@ def _rows(key: str, sql: str, params: tuple = ()) -> List[Dict[str, Any]]:
         return []
     try:
         return [dict(r) for r in con.execute(sql, params).fetchall()]
-    except sqlite3.Error:
+    except sqlite3.Error as e:
+        logger.warning("历史档案查询失败（%s）：%s", key, e)
         return []
     finally:
         con.close()

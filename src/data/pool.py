@@ -51,7 +51,7 @@ class TDXPoolDataSource:
         except Exception as e:
             if self._should_fallback(e):
                 logger.warning("通达信 K 线失败(%s)，回退东方财富妙想: %s", code, e)
-                logger.warning("妙想 K 线为不复权收盘价（忽略 adjust=%s），与通达信复权口径可能不一致", adjust)
+                logger.warning("妙想 K 线仅含 close/volume（缺 open/high/low），且为不复权口径，忽略 adjust=%s", adjust)
                 return self.fallback.kline(code, want_num=want_num)
             raise
 
@@ -98,9 +98,11 @@ class TDXPoolDataSource:
         rows = []
         for code in codes:
             kline = self.fetch_kline(code, setcode, "4", want_num, adjust)
+            last_date = kline.index.max()
             for date, r in kline.iterrows():
                 row = {"stock": code, "date": date, "close": float(r["close"]), "volume": float(r["volume"])}
-                if market_cap[code] is not None:
+                # 市值仅在最新交易日填写；历史 bar 不填，避免用当前总市值回填历史造成前视偏差
+                if market_cap[code] is not None and date == last_date:
                     row["market_cap"] = market_cap[code]
                 rows.append(row)
         return pd.DataFrame(rows).set_index("date")
@@ -148,6 +150,7 @@ class PoolBacktestResult:
 def backtest_pool(codes: List[str], setcode: SetcodeSpec = "1", signal_fn: Callable[[pd.DataFrame], pd.Series] = default_ma_signal,
                   rolling_window: int = 60, sample_out_sizes: List[int] = (60,),
                   initial_capital: float = 100_000.0, transaction_cost: float = 0.001,
+                  lot_size: int = 100, slippage: float = 0.0, stamp_tax: float = 0.0005,
                   want_num: int = 250, adjust: str = "1", client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
     """从通达信批量取数，对每只股票独立回测。单只失败不影响其他股票，错误写入结果"""
     ds = TDXPoolDataSource(client)
@@ -157,7 +160,8 @@ def backtest_pool(codes: List[str], setcode: SetcodeSpec = "1", signal_fn: Calla
         try:
             kline = ds.fetch_kline(code, setcode, "4", want_num, adjust)
             signals = signal_fn(kline)
-            results = engine.run(kline, signals, initial_capital, transaction_cost)
+            results = engine.run(kline, signals, initial_capital, transaction_cost,
+                                 lot_size=lot_size, slippage=slippage, stamp_tax=stamp_tax)
             out.append(PoolBacktestResult(code=code, results=results))
         except Exception as e:
             logger.warning("回测 %s 失败: %s", code, e)
@@ -181,6 +185,7 @@ def score_board(board: str, as_of: Optional[datetime] = None, want_num: int = 60
 def backtest_board(board: str, signal_fn: Callable[[pd.DataFrame], pd.Series] = default_ma_signal,
                    rolling_window: int = 60, sample_out_sizes: List[int] = (60,),
                    initial_capital: float = 100_000.0, transaction_cost: float = 0.001,
+                   lot_size: int = 100, slippage: float = 0.0, stamp_tax: float = 0.0005,
                    want_num: int = 250, adjust: str = "1", max_constituents: Optional[int] = None,
                    client: Optional[TDXClient] = None) -> List[PoolBacktestResult]:
     """对某个通达信板块的成分股批量回测。board 可传板块名称或板块代码"""
@@ -190,4 +195,5 @@ def backtest_board(board: str, signal_fn: Callable[[pd.DataFrame], pd.Series] = 
     setcode = {c["code"]: c["setcode"] for c in cons}
     return backtest_pool(codes, setcode=setcode, signal_fn=signal_fn, rolling_window=rolling_window,
                          sample_out_sizes=sample_out_sizes, initial_capital=initial_capital,
-                         transaction_cost=transaction_cost, want_num=want_num, adjust=adjust, client=ds.client)
+                         transaction_cost=transaction_cost, lot_size=lot_size, slippage=slippage,
+                         stamp_tax=stamp_tax, want_num=want_num, adjust=adjust, client=ds.client)

@@ -51,6 +51,25 @@ from src.services.signalMonitorService import SignalMonitorService
 from src.services.store import JsonStore
 
 app = FastAPI(title="QLONG-XZH API", version="0.2.0")
+
+# 可选 API 鉴权令牌：设置环境变量 QLONG_API_TOKEN 后，所有 /api/* 需携带
+# Authorization: Bearer <token> 或 X-API-Token: <token>；未设置时不鉴权（默认回环访问）。
+_API_AUTH_TOKEN = os.environ.get("QLONG_API_TOKEN", "").strip()
+
+
+@app.middleware("http")
+async def _api_auth(request, call_next):
+    if _API_AUTH_TOKEN and request.url.path.startswith("/api") \
+            and request.url.path != "/api/health":
+        auth = (request.headers.get("authorization") or "").strip()
+        supplied = (request.headers.get("x-api-token") or "").strip()
+        if auth.lower().startswith("bearer "):
+            supplied = auth[7:].strip()
+        if supplied != _API_AUTH_TOKEN:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=401, content={"detail": "未授权：缺少或错误的 API Token"})
+    return await call_next(request)
+
 _signal_hub = SignalMonitorService()
 _tdx_client: Optional[TDXClient] = None
 _mx_client: Optional[MXClient] = None
@@ -178,6 +197,9 @@ class BacktestRequest(BaseModel):
     rolling_window: int = 250
     initial_capital: float = 100_000.0
     transaction_cost: float = 0.001
+    lot_size: int = Field(100, ge=1, description="A 股整手（股），默认 100")
+    slippage: float = Field(0.0, ge=0, lt=1, description="成交滑点（比例），默认 0")
+    stamp_tax: float = Field(0.0005, ge=0, lt=1, description="卖出印花税（比例），默认 0.0005")
 
 
 class ScoringRow(BaseModel):
@@ -190,9 +212,10 @@ class ScoringRow(BaseModel):
 
 
 class ScoringRequest(BaseModel):
+    model_config = {"populate_by_name": True}
     rows: List[ScoringRow]
     universe: List[str]
-    as_of: str
+    as_of: str = Field(alias="asOf")
 
 
 class ScreeningRequest(BaseModel):
@@ -212,6 +235,9 @@ class BacktestRunRequest(BaseModel):
     sample_out_sizes: List[int] = Field([60], description="样本外长度（可多个）")
     initial_capital: float = 100_000.0
     transaction_cost: float = 0.001
+    lot_size: int = Field(100, ge=1, description="A 股整手（股），默认 100")
+    slippage: float = Field(0.0, ge=0, lt=1, description="成交滑点（比例），默认 0")
+    stamp_tax: float = Field(0.0005, ge=0, lt=1, description="卖出印花税（比例），默认 0.0005")
     want_num: int = Field(250, description="每只股票拉取的历史 K 线数量")
 
 
@@ -226,7 +252,7 @@ class StrategyBacktestRequest(BaseModel):
 class DecisionsRequest(BaseModel):
     board: Optional[str] = Field(None, description="板块名称或代码（与 codes 二选一）")
     codes: Optional[List[str]] = Field(None, description="股票代码列表（与 board 二选一）")
-    top_n: int = Field(50, description="最多返回的信号数量（按分数降序）")
+    top_n: int = Field(50, ge=1, le=500, description="最多返回的信号数量（按分数降序，1~500）")
 
 
 class PositionRequest(BaseModel):
@@ -266,6 +292,13 @@ def plugins() -> List[Dict[str, str]]:
     return [{"name": p.name, "version": p.version, "class": type(p).__name__} for p in discover_plugins().get_all_plugins()]
 
 
+@app.get("/api/boards")
+def boards(include_local: bool = True) -> Dict[str, Any]:
+    """板块目录（行业/概念/本地板块），供回测、决策信号等页面的板块选择器使用"""
+    from src.data.board_catalog import list_boards
+    return list_boards(include_local=include_local)
+
+
 @app.get("/api/signals")
 def signals(limit: int = 20) -> Dict[str, Any]:
     """最近收到的信号（通过 start_signal_hub() 启动后开始记录）"""
@@ -299,7 +332,8 @@ def backtest(req: BacktestRequest) -> Dict[str, Any]:
         data = pd.DataFrame({"close": req.close}, index=index)
         signals = pd.Series(req.signals, index=index, dtype=float)
         engine = RollingBacktestEngine(RollingBacktestParams(list(req.sample_out_sizes), req.rolling_window))
-        engine.run(data, signals, req.initial_capital, req.transaction_cost)
+        engine.run(data, signals, req.initial_capital, req.transaction_cost,
+                   lot_size=req.lot_size, slippage=req.slippage, stamp_tax=req.stamp_tax)
         summary = engine.aggregate_results()
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
@@ -449,7 +483,8 @@ def backtest_run(req: BacktestRunRequest) -> Dict[str, Any]:
             pool_results = backtest_board(
                 req.board, signal_fn=signal_fn, rolling_window=req.rolling_window,
                 sample_out_sizes=req.sample_out_sizes, initial_capital=req.initial_capital,
-                transaction_cost=req.transaction_cost, want_num=req.want_num)
+                transaction_cost=req.transaction_cost, lot_size=req.lot_size,
+                slippage=req.slippage, stamp_tax=req.stamp_tax, want_num=req.want_num)
         else:
             if not req.codes:
                 raise HTTPException(400, "scope=codes 时需要提供 codes")
@@ -457,7 +492,8 @@ def backtest_run(req: BacktestRunRequest) -> Dict[str, Any]:
             pool_results = backtest_pool(
                 req.codes, signal_fn=signal_fn, rolling_window=req.rolling_window,
                 sample_out_sizes=req.sample_out_sizes, initial_capital=req.initial_capital,
-                transaction_cost=req.transaction_cost, want_num=req.want_num)
+                transaction_cost=req.transaction_cost, lot_size=req.lot_size,
+                slippage=req.slippage, stamp_tax=req.stamp_tax, want_num=req.want_num)
     except HTTPException:
         raise
     except Exception as e:
@@ -616,13 +652,27 @@ def delete_alert(alert_id: str) -> Dict[str, Any]:
 
 @app.post("/api/chat")
 def chat(req: ChatRequest) -> Dict[str, Any]:
-    """数据驱动的智能问答：识别消息中的股票代码，返回真实行情摘要"""
+    """数据驱动的智能问答：识别股票代码返回真实行情；单只代码返回综合分析报告，多只返回摘要"""
     codes = re.findall(r"\b(\d{6})\b", req.message)
     if not codes:
         return {"reply": "我可以帮你查个股行情。请发送股票代码（如 600519 贵州茅台），"
                          "我会返回最新价、估值和近期走势。"}
+
+    unique = list(dict.fromkeys(codes))  # 去重保序
+    # 单只股票 → 综合分析报告
+    if len(unique) == 1:
+        code = unique[0]
+        try:
+            from src.data.stock_analysis import analyze_stock
+            r = analyze_stock(code)
+            return {"reply": r["report"], "code": code, "name": r["name"], "verdict": r["verdict"]}
+        except Exception as e:
+            return {"reply": f"{code}：综合分析生成失败（{type(e).__name__}：{e}），"
+                             f"可能上游行情暂不可用，请稍后重试。"}
+
+    # 多只股票 → 紧凑摘要
     lines = []
-    for code in codes[:5]:
+    for code in unique[:5]:
         try:
             q = _get_quote(code)
             name = q.get("BaseInfo", {}).get("Name") or code
@@ -650,6 +700,7 @@ def chat(req: ChatRequest) -> Dict[str, Any]:
             lines.append(" · ".join(parts))
         except Exception as e:
             lines.append(f"{code}：取数失败（{e}）")
+    lines.append("\n> 提示：发送单个股票代码可获取完整综合分析报告。")
     return {"reply": "\n".join(lines)}
 
 
@@ -717,6 +768,16 @@ def get_market_reviews() -> Dict[str, Any]:
 def sync_market_review() -> Dict[str, Any]:
     """从 Daily Stock Analysis 复盘库同步最新大盘复盘到本系统"""
     return market_review.sync_market_reviews()
+
+
+@app.post("/api/market/review/generate")
+def generate_market_review() -> Dict[str, Any]:
+    """本地自算大盘复盘（通达信主要指数日线，不依赖 Daily Stock Analysis 外部工具）"""
+    from src.data.market_review_generator import generate_market_review as _gen
+    try:
+        return _gen()
+    except Exception as e:
+        raise HTTPException(502, f"大盘复盘生成失败：{e}") from e
 
 
 # ---------------------------------------------------------------- 个股利好提取器
@@ -819,6 +880,20 @@ def get_stock_profile_history(code: str) -> Dict[str, Any]:
     return legacy_profile.get_legacy_profile(code)
 
 
+@app.get("/api/stock-analysis/{code}")
+def get_stock_analysis(code: str) -> Dict[str, Any]:
+    """个股综合分析报告：技术面 + 量价 + 估值财务 + 风险排查 + 操作建议 + 一句话总结"""
+    from src.data.stock_analysis import analyze_stock
+    if not re.match(r"^\d{6}$", str(code).strip()):
+        raise HTTPException(400, "股票代码须为 6 位数字")
+    try:
+        return analyze_stock(code)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:
+        raise HTTPException(502, f"个股综合分析失败：{e}") from e
+
+
 # ---------------------------------------------------------------- 每日选股归档
 class DailyPicksGenerateRequest(BaseModel):
     date: Optional[str] = None
@@ -871,11 +946,21 @@ class WatchlistRefreshRequest(BaseModel):
 
 
 def _check_csv_path(path: str) -> str:
-    if not path.lower().endswith(".csv") or not os.path.isfile(path):
-        raise HTTPException(400, "csv_path 须为存在的 .csv 文件绝对路径")
-    if ".." in path:
-        raise HTTPException(400, "csv_path 不允许包含 '..'")
-    return path
+    if not path.lower().endswith(".csv"):
+        raise HTTPException(400, "csv_path 须为 .csv 文件")
+    resolved = os.path.abspath(path)
+    if not os.path.isfile(resolved):
+        raise HTTPException(400, "csv_path 文件不存在")
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    default_csv = os.path.abspath(watchlist.DEFAULT_CSV) if watchlist.DEFAULT_CSV else ""
+    under_root = False
+    try:
+        under_root = os.path.commonpath([root, resolved]) == root
+    except ValueError:
+        under_root = False
+    if not under_root and (not default_csv or resolved != default_csv):
+        raise HTTPException(400, "csv_path 仅允许项目目录内或默认关注池 CSV")
+    return resolved
 
 
 @app.get("/api/watchlist")
@@ -973,6 +1058,86 @@ def evaluate_auction_picks() -> Dict[str, Any]:
         raise HTTPException(502, f"竞价方案评估失败：{e}") from e
 
 
+@app.get("/api/gain4-pick")
+def get_gain4_pick(as_of: Optional[str] = None, top_n: int = 10,
+                   with_gate: bool = True) -> Dict[str, Any]:
+    """次日 4% 候选选股（追涨停强势股），推荐出口默认经妙想互查终审后放行"""
+    from src.strategy.gain4_pick import pick_gain4_stocks
+    from src.strategy.mx_final_gate import run_final_gate
+    try:
+        raw = pick_gain4_stocks(as_of=as_of, top_n=max(1, min(top_n, 30)))
+        return run_final_gate(raw, as_of=as_of, with_mx=with_gate) if with_gate else raw
+    except Exception as e:
+        raise HTTPException(502, f"次日4%候选选股失败：{e}") from e
+
+
+@app.get("/api/gain4-pick/final-gate")
+def get_gain4_final_gate(as_of: Optional[str] = None) -> Dict[str, Any]:
+    """读取妙想互查终审留痕（放行/拦截清单与证据来源）"""
+    from src.strategy.mx_final_gate import GATE_DIR, _read_json
+    if as_of:
+        if not str(as_of).isdigit() or len(str(as_of)) != 8:
+            raise HTTPException(400, "as_of 须为 YYYYMMDD")
+        data = _read_json(GATE_DIR / f"gate_{as_of}.json", None)
+        if not data:
+            raise HTTPException(404, f"未生成 {as_of} 的妙想互查终审记录")
+        return data
+    files = sorted(GATE_DIR.glob("gate_*.json"))
+    if not files:
+        return {"available": False, "note": "暂无妙想互查终审记录"}
+    return _read_json(files[-1], None) or {"available": False}
+
+
+@app.get("/api/mainline-intel")
+def get_mainline_intel(as_of: Optional[str] = None) -> Dict[str, Any]:
+    """短线主线情报验证结果（只读缓存；只做复盘与人工观察，不干预 gain4_pick 出票排序）"""
+    from src.strategy.mainline_intel import INTEL_DIR, _read_json
+    if as_of:
+        if not str(as_of).isdigit() or len(str(as_of)) != 8:
+            raise HTTPException(400, "as_of 须为 YYYYMMDD")
+        data = _read_json(INTEL_DIR / f"intel_{as_of}.json")
+        if not data:
+            raise HTTPException(404, f"未生成 {as_of} 的主线情报")
+        return data
+    files = sorted(INTEL_DIR.glob("intel_*.json"))
+    if not files:
+        return {"available": False, "note": "暂无主线情报缓存"}
+    return _read_json(files[-1]) or {"available": False}
+
+
+@app.get("/api/cold-pool")
+def get_cold_pool(as_of: Optional[str] = None) -> Dict[str, Any]:
+    """冷门低价股池每日档案与累计进度（只读研究层，不干预 gain4_pick 出票排序）"""
+    from src.strategy.cold_pool import CACHE_DIR, DAILY_DIR, _read_json
+    if as_of:
+        if not str(as_of).isdigit() or len(str(as_of)) != 8:
+            raise HTTPException(400, "as_of 须为 YYYYMMDD")
+        data = _read_json(DAILY_DIR / f"{as_of}.json", None)
+        if not data:
+            raise HTTPException(404, f"未生成 {as_of} 的冷门池档案")
+        return data
+    files = sorted(DAILY_DIR.glob("*.json"))
+    ledger = _read_json(CACHE_DIR / "ledger.json", {})
+    return {
+        "available": bool(files),
+        "latest_date": files[-1].stem if files else None,
+        "latest": _read_json(files[-1], None) if files else None,
+        "ledger": ledger,
+    }
+
+
+@app.get("/api/strategy-catalog")
+def strategy_catalog(category: Optional[str] = None) -> Dict[str, Any]:
+    """9 大类选股策略目录（源自益盟操盘手策略库），可按 category 过滤"""
+    from src.strategy import catalog
+    cats = catalog.list_categories()
+    if category:
+        cats = [c for c in cats if c["id"] == category or c["name"] == category]
+        if not cats:
+            raise HTTPException(404, f"未知策略大类：{category}")
+    return {"name": "选股策略目录", "count": len(cats), "categories": cats}
+
+
 # ---------------------------------------------------------------- 工具发现接口
 # 借鉴 OpenBB MCP Server 的 tool discovery：只暴露少量工具目录与统一分发入口，
 # 让 AI Agent 用「发现 → 调用」两步使用选股能力，避免暴露全量 OpenAPI 造成上下文膨胀。
@@ -994,6 +1159,9 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
     {"name": "market_review", "label": "大盘复盘", "method": "GET", "path": "/api/market/review",
      "description": "取最新或指定交易日的大盘复盘（盘面信号、宽度、主线）",
      "arguments": {"date": "可选，YYYY-MM-DD"}},
+    {"name": "market_review_generate", "label": "本地生成大盘复盘", "method": "POST", "path": "/api/market/review/generate",
+     "description": "从通达信主要指数日线本地自算大盘复盘（6大指数/市场温度/风格轮动/仓位建议），不依赖 Daily Stock Analysis 外部工具",
+     "arguments": {}},
     {"name": "stock_news", "label": "个股利好报告", "method": "GET", "path": "/api/stock-news",
      "description": "取最新或指定交易日的个股利好细化报告",
      "arguments": {"date": "可选，YYYY-MM-DD"}},
@@ -1003,6 +1171,9 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
     {"name": "stock_profile_history", "label": "个股历史档案", "method": "GET",
      "path": "/api/stock-profile/{code}/history",
      "description": "读取迁移自 qilong-next 的历史资金画像、股性快照与涨停事件",
+     "arguments": {"code": "6 位股票代码"}},
+    {"name": "stock_analysis", "label": "个股综合分析报告", "method": "GET", "path": "/api/stock-analysis/{code}",
+     "description": "生成个股综合分析报告：技术面(MA/MACD/RSI/乖离率) + 量价 + 估值财务 + 风险排查 + 操作建议 + 一句话总结（拿不到的数据显式标注不可用，不编造）",
      "arguments": {"code": "6 位股票代码"}},
     {"name": "build_stock_profiles", "label": "批量建档", "method": "POST", "path": "/api/stock-profiles/build",
      "description": "按档案建立范围批量建档：codes 传代码清单，或 fetch=true 从选股器按 4~15元/流通市值<250亿/剔除ST与低价值板块 取候选",
@@ -1022,6 +1193,22 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
     {"name": "auction_track", "label": "竞价方案全天跟踪", "method": "GET", "path": "/api/auction-picks/track",
      "description": "读取全天逐时点采样摘要：两方案自开盘价等权收益、胜率、超额、回撤与优劣结论",
      "arguments": {"date": "可选，YYYY-MM-DD；不传返回当日"}},
+    {"name": "gain4_pick", "label": "次日4%候选选股（妙想互查终审）", "method": "GET", "path": "/api/gain4-pick",
+     "description": "追当日涨停强势股（涨停判定区分板块10/20/30/5% + 剔除一字板 + 换手>=2% + 流通市值<80亿 + 剔除ST），按封板质量(low/close)分层优先排序；推荐出口默认经东方财富妙想互查终审，行情/公告/新闻/本地利空无阻断问题才放行，附放行与拦截证据；严格可买进池排序top10次日>=4%胜率34.70%、可买进封死46.74%（非保证）",
+     "arguments": {"as_of": "可选，交易日 YYYYMMDD，默认最新", "top_n": "整数，默认 10",
+                   "with_gate": "布尔，默认 true（推荐出口强制互查；false 仅供研究对照）"}},
+    {"name": "strategy_catalog", "label": "选股策略目录", "method": "GET", "path": "/api/strategy-catalog",
+     "description": "读取 9 大类选股策略目录（拐点抄底/顺势中继/强势突破/基本面初选/三剑客/长波突进/基本面优选/量价异动/资金异动）及其子策略与系统模块映射",
+     "arguments": {"category": "可选，大类 id 或名称，不传返回全部"}},
+    {"name": "mainline_intel", "label": "短线主线情报验证", "method": "GET", "path": "/api/mainline-intel",
+     "description": "只读情报层：板块资金持续/脉冲/逆势/回流判定 × 公开催化交叉核验、主线分级、避雷清单与收盘档案校验；仅作复盘与人工观察池，不自动送入 gain4_pick 主选股、不改出票排序",
+     "arguments": {"as_of": "可选，交易日 YYYYMMDD，不传返回最新"}},
+    {"name": "cold_pool", "label": "冷门低价股池档案", "method": "GET", "path": "/api/cold-pool",
+     "description": "只读研究层：4-15元银行/证券/保险/多元金融冷门池逐日个股档案（行情/估值/技术/资金/利空/缺失字段）、T+1验证与一个月积累台账；不干预 gain4_pick 主选股与冷门排除规则",
+     "arguments": {"as_of": "可选，交易日 YYYYMMDD，不传返回最新档案与累计台账"}},
+    {"name": "mx_final_gate", "label": "妙想互查终审留痕", "method": "GET", "path": "/api/gain4-pick/final-gate",
+     "description": "只读终审层：读取推荐前妙想互查的放行清单、拦截清单与逐条证据来源（行情身份核对、公告/新闻风险词、本地利空库）；妙想不可用一律 fail-closed，不改 gain4_pick 打分与排序",
+     "arguments": {"as_of": "可选，交易日 YYYYMMDD，不传返回最新"}},
 ]
 
 
@@ -1056,6 +1243,8 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
                                        if k in ("top_n", "price_min", "price_max")})
         if req.name == "market_review":
             return get_market_review(date=args.get("date"))
+        if req.name == "market_review_generate":
+            return generate_market_review()
         if req.name == "stock_news":
             return get_stock_news(date=args.get("date"))
         if req.name == "stock_profile":
@@ -1071,6 +1260,11 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
             if not code:
                 raise HTTPException(400, "缺少参数 code")
             return get_stock_profile_history(code)
+        if req.name == "stock_analysis":
+            code = str(args.get("code") or "").strip()
+            if not code:
+                raise HTTPException(400, "缺少参数 code")
+            return get_stock_analysis(code)
         if req.name == "build_stock_profiles":
             return build_stock_profiles_batch(ProfileBuildRequest(
                 **{k: v for k, v in args.items() if k in ("codes", "limit", "fetch")}))
@@ -1085,6 +1279,19 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
             return get_first_board_pool()
         if req.name == "auction_track":
             return get_auction_track(args.get("date"))
+        if req.name == "gain4_pick":
+            top_n = args.get("top_n", 10)
+            return get_gain4_pick(as_of=args.get("as_of"),
+                                  top_n=int(top_n) if str(top_n).isdigit() else 10,
+                                  with_gate=bool(args.get("with_gate", True)))
+        if req.name == "strategy_catalog":
+            return strategy_catalog(category=args.get("category"))
+        if req.name == "mainline_intel":
+            return get_mainline_intel(as_of=args.get("as_of"))
+        if req.name == "cold_pool":
+            return get_cold_pool(as_of=args.get("as_of"))
+        if req.name == "mx_final_gate":
+            return get_gain4_final_gate(as_of=args.get("as_of"))
     except HTTPException:
         raise
     except ValidationError as e:

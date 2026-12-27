@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pandas as pd
 
 from src.data.tsp_local import TSPLocalDataSource
-from src.strategy.backtest import detect_limit_up, load_industry_map, _turnover_score
+from src.strategy.backtest import detect_limit_up, load_industry_map, round_trip_return, _turnover_score
 
 TRAIN = ("2025-12-22", "2026-06-30")
 TEST = ("2026-07-01", "2026-12-23")
@@ -31,6 +31,8 @@ BASE = {
 }
 WEIGHTS = {"mainline": 0.4, "technical": 0.25, "funds": 0.25, "safety": 0.1}
 COST = 0.001
+SLIPPAGE = 0.0
+STAMP_TAX = 0.0005
 
 
 def tech_score(streak):
@@ -47,7 +49,6 @@ def tech_score(streak):
 def build(tsp):
     inst = tsp.get_instruments()
     inst["code"] = inst["code"].astype(str)
-    float_map = dict(zip(inst["symbol"], inst["float_shares"]))
 
     pool = tsp.get_pool_kline(inst["symbol"].tolist(), "2025-12-22", "2026-12-23")
     pool["date"] = pool["date"].astype("datetime64[ns]")
@@ -57,9 +58,10 @@ def build(tsp):
     lu["code"] = lu["symbol"].str.split(".").str[0]
     industry = load_industry_map(lu["code"].unique().tolist(), allow_fetch=False)
     lu["sector"] = lu["code"].map(lambda c: industry.get(c, "未分类"))
-    lu["turnover"] = lu["volume"] * 100.0 / lu["symbol"].map(float_map)
+    fs = tsp.float_shares_for(lu)   # 优先历史流通股本，缺失回退当前股本
+    lu["turnover"] = lu["volume"] * 100.0 / fs
     lu["seal_ratio"] = lu["close"] / lu["limit_price"].replace(0, float("nan"))
-    lu["float_mcap"] = lu["close"] * lu["symbol"].map(float_map)
+    lu["float_mcap"] = lu["close"] * fs
     lu["is_yizi"] = ((lu["open"] == lu["high"]) & (lu["high"] == lu["low"])
                      & (lu["low"] == lu["close"]))
 
@@ -100,13 +102,11 @@ def run(lu, by_symbol, p, start, end):
             if len(pos) == 0:
                 continue
             i = int(pos[0])
-            if i + 1 + p["hold_days"] >= len(k):
+            rt = round_trip_return(k, i, p["hold_days"], sym, is_st=False,
+                                   cost=COST, slippage=SLIPPAGE, stamp_tax=STAMP_TAX)
+            if rt is None:
                 continue
-            buy = k.iloc[i + 1]["open"]
-            sell = k.iloc[i + 1 + p["hold_days"]]["open"]
-            if buy <= 0 or sell <= 0:
-                continue
-            trades.append(float(sell) / float(buy) - 1 - 2 * COST)
+            trades.append(rt[0])
 
     if not trades:
         return None
@@ -137,8 +137,32 @@ def factor_mode(lu, by_symbol):
         print(f"{name:34s} {fmt(run(lu, by_symbol, p, *TRAIN))}")
 
 
+def _walk_forward_windows(lu, n_folds: int = 4):
+    """按 lu 的日期范围生成扩展窗口 walk-forward 的 (train, test) 区间。
+
+    每折 train = 起始日 ~ test 前一日（扩展窗口），test = 一个等分区间；共 n_folds 折。
+    选参只用 train 段，test 段才是真正的样本外。
+    """
+    dates = pd.to_datetime(lu["date"]).sort_values()
+    if dates.empty or n_folds < 1:
+        return []
+    s, e = dates.iloc[0], dates.iloc[-1]
+    span = e - s
+    if span <= pd.Timedelta(days=n_folds + 1):
+        n_folds = 1
+    windows = []
+    for k in range(1, n_folds + 1):
+        test_start = s + (span * k // (n_folds + 1))
+        test_end = (s + (span * (k + 1) // (n_folds + 1)) - pd.Timedelta(days=1)
+                    if k < n_folds else e)
+        train_end = test_start - pd.Timedelta(days=1)
+        windows.append(((str(s.date()), str(train_end.date())),
+                        (str(test_start.date()), str(test_end.date()))))
+    return windows
+
+
 def grid_mode(lu, by_symbol):
-    print("== 网格搜索（train+test 双段评估，按 test 累计收益排序）==")
+    print("== 网格搜索（滚动 walk-forward：选参只用训练段，测试段作样本外）==")
     grid = {
         "float_mcap_min": [5e9, 8e9, 1e10, 1.2e10, 2e10],
         "turnover_min": [0.02, 0.05],
@@ -148,29 +172,47 @@ def grid_mode(lu, by_symbol):
     }
     keys = list(grid)
     combos = list(itertools.product(*(grid[k] for k in keys)))
-    print(f"组合数: {len(combos)}")
-    results = []
+    windows = _walk_forward_windows(lu)
+    print(f"组合数: {len(combos)}，walk-forward 折数: {len(windows)}")
+
+    scored = []
     for vals in combos:
         p = dict(BASE)
         for k, v in zip(keys, vals):
             p[k] = v
-        tr = run(lu, by_symbol, p, *TRAIN)
-        te = run(lu, by_symbol, p, *TEST)
-        if tr is None or te is None or tr["trades"] < 30 or te["trades"] < 30:
+        tr_totals, te_totals, te_wins, te_avgs, ns = [], [], [], [], []
+        for (ts, te) in windows:
+            tr = run(lu, by_symbol, p, *ts)
+            te_ = run(lu, by_symbol, p, *te)
+            if tr is None or te_ is None:
+                continue
+            tr_totals.append(tr["total"])
+            te_totals.append(te_["total"])
+            te_wins.append(te_["win"])
+            te_avgs.append(te_["avg"])
+            ns.append(te_["trades"])
+        if not tr_totals or sum(ns) < 30:
             continue
-        results.append((te["total"], te["win"], tr["win"], te["trades"], te["avg"], tr["total"], p))
-    results.sort(key=lambda x: -x[0])
-    print("Test 前 15（按累计收益，样本外）：")
-    print(f"  {'test累计':>10} {'test胜率':>8} {'train胜率':>9} {'n':>4} {'test均':>8} {'train累计':>10}  参数")
-    for te_total, te_win, tr_win, n, te_avg, tr_total, p in results[:15]:
-        print(f"  {te_total:>+9.1%} {te_win:>7.1%} {tr_win:>8.1%} {n:>4} {te_avg:>+7.2%} {tr_total:>+9.1%}  "
+        # 选参标准 = 训练段平均累计收益；测试段仅作样本外汇报，不参与排序
+        train_key = float(pd.Series(tr_totals).mean())
+        scored.append((train_key, float(pd.Series(te_totals).mean()),
+                       float(pd.Series(te_wins).mean()), float(pd.Series(te_avgs).mean()),
+                       sum(ns), p))
+    scored.sort(key=lambda x: -x[0])
+
+    print("训练段前 15（按累计收益；test 列为样本外参考，未参与选参）：")
+    print(f"  {'train累计':>10} {'test累计':>10} {'test胜率':>8} {'test均':>8} {'n':>5}  参数")
+    for train_total, te_total, te_win, te_avg, n, p in scored[:15]:
+        print(f"  {train_total:>+9.1%} {te_total:>+9.1%} {te_win:>7.1%} {te_avg:>+7.2%} {n:>5}  "
               f"市值>={p['float_mcap_min']/1e8:.0f}亿 换手[{p['turnover_min']},{p['turnover_max']}] "
               f"hold={p['hold_days']} top={p['top_per_day']}")
-    if results:
-        best = results[0][6]
-        print("\n最优参数（test 累计收益第一）：")
-        print("  train:", fmt(run(lu, by_symbol, best, *TRAIN)))
-        print("  test :", fmt(run(lu, by_symbol, best, *TEST)))
+    if scored:
+        best = scored[0][5]
+        print("\n最优参数（训练段平均累计收益第一）：")
+        for (ts, te) in windows:
+            print("  train:", fmt(run(lu, by_symbol, best, *ts)))
+        for (ts, te) in windows:
+            print("  test :", fmt(run(lu, by_symbol, best, *te)))
         print("  best =", json.dumps(best, ensure_ascii=False))
 
 

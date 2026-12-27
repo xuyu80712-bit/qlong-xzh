@@ -248,24 +248,22 @@ def resolve_name(code: str, client: Optional[TDXClient] = None,
         save_name(code, str(info["name"]))
         return str(info["name"])
     c = client or TDXClient(timeout=15)
-    for _ in range(1):
-        try:
-            r = c.call("tdx_lookup_stock", {"query": code, "range": "AG"})
-            text = r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
-            m = re.search(r"([^\s,，\"'\[\]{}:：()（）]{2,12})\s*[\(（]\s*" + re.escape(code) + r"\s*[\)）]", text)
-            if m:
-                save_name(code, m.group(1))
-                return m.group(1)
-            if code in text and isinstance(r, list):
-                for row in r:
-                    if isinstance(row, dict) and str(row.get("code") or row.get("sec_code")) == code:
-                        n = row.get("name") or row.get("sec_name")
-                        if n:
-                            save_name(code, str(n))
-                        return n
-            break
-        except Exception:
-            time.sleep(1)
+    try:
+        r = c.call("tdx_lookup_stock", {"query": code, "range": "AG"})
+        text = r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
+        m = re.search(r"([^\s,，\"'\[\]{}:：()（）]{2,12})\s*[\(（]\s*" + re.escape(code) + r"\s*[\)）]", text)
+        if m:
+            save_name(code, m.group(1))
+            return m.group(1)
+        if code in text and isinstance(r, list):
+            for row in r:
+                if isinstance(row, dict) and str(row.get("code") or row.get("sec_code")) == code:
+                    n = row.get("name") or row.get("sec_name")
+                    if n:
+                        save_name(code, str(n))
+                    return n
+    except Exception:
+        pass
     try:
         mx = mx_client or MXClient(timeout=15)
         payload = mx.call(f"{code} 股票简称与公司名称")
@@ -338,8 +336,8 @@ def parse_mx_payload(quote_payload: Dict[str, Any],
             break
 
     price = parse_number(all_metrics.get("收盘价"))
-    prev_close = price / (1 + parse_number(all_metrics.get("涨跌幅")) / 100) if (
-        price and parse_number(all_metrics.get("涨跌幅")) is not None) else None
+    chg = parse_number(all_metrics.get("涨跌幅"))
+    prev_close = price / (1 + chg / 100) if (price and chg is not None and chg != -100) else None
 
     def num(key: str, scale: float = 1.0) -> Optional[float]:
         v = parse_number(all_metrics.get(key))
@@ -554,7 +552,10 @@ def build_stock_profile(code: str, client: Optional[TDXClient] = None,
 
 
 def load_stock_profile(code: str) -> Optional[Dict[str, Any]]:
-    path = os.path.join(PROFILE_DIR, f"{str(code).strip()}.json")
+    code = str(code or "").strip()
+    if not re.fullmatch(r"\d{6}", code):
+        return None
+    path = os.path.join(PROFILE_DIR, f"{code}.json")
     return _read_json(path, None)
 
 

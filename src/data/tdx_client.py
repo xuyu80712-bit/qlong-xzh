@@ -212,6 +212,31 @@ class TDXClient:
         """F10 深度资料（tdx_api_data）"""
         return self.call("tdx_api_data", {"entry": entry, "code": code, **kwargs})
 
+    # 主力资金流向（F10 深度资料，fixedTag=zjlx）
+    FUNDS_ENTRY = "TdxSharePCCW.tdxf10_gg_jyds"
+
+    def capital_flow(self, code: str) -> Dict[str, Optional[float]]:
+        """主力资金流向（tdxf10_gg_jyds / fixedTag=zjlx）→ {net_inflow, ...}，金额单位元。
+
+        取不到或无记录时抛出 ValueError；字段名以实测为准，缺失字段返回 None。
+        """
+        data = self.call("tdx_api_data", {"entry": self.FUNDS_ENTRY, "fixedTag": "zjlx", "code": code})
+        if not isinstance(data, dict):
+            raise ValueError(f"没有取到 {code} 的资金流向数据")
+        tables = data.get("response", {}).get("transformed", {}).get("tables", [])
+        rows = tables[0].get("rows", []) if tables else []
+        if not rows:
+            raise ValueError(f"{code} 的资金流向无记录")
+        r = rows[0]
+        return {
+            "net_inflow": _to_float(r.get("主力净额金额(元)")),
+            "net_inflow_ratio": _to_float(r.get("主力净占比(%)") or r.get("主力净流入占比(%)")),
+            "super_large": _to_float(r.get("超大单净额(元)")),
+            "large": _to_float(r.get("大单净额(元)")),
+            "medium": _to_float(r.get("中单净额(元)")),
+            "small": _to_float(r.get("小单净额(元)")),
+        }
+
     # ---------------------------------------------------------- 板块成分股
     BOARD_ENTRY = "TdxSharePCCW.skef10_bk_cpbd_jczl"
     _MARKET_TO_SETCODE = {0: "0", 1: "1", 2: "2"}

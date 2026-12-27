@@ -5,12 +5,13 @@
 
 import React, { useState } from 'react';
 import { api } from '../api';
+import { MarkdownBlock } from './MarketReviewPage';
 
 interface Msg { role: 'ai' | 'me'; text: string }
 
 const ChatPage: React.FC = () => {
   const [messages, setMessages] = useState<Msg[]>([
-    { role: 'ai', text: '你好，我是 TSP 分析助手。发送股票代码（如 600519 或 600519 300750），我会返回最新价、估值和近期走势。' },
+    { role: 'ai', text: '你好，我是 TSP 分析助手。发送**单个**股票代码（如 600519）我会返回完整综合分析报告；发送多个代码（如 600519 300750）返回行情摘要。' },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,7 +40,9 @@ const ChatPage: React.FC = () => {
       <div className="card chat" style={{ height: 'calc(100vh - 170px)' }}>
         <div className="chat-log">
           {messages.map((m, i) => (
-            <div key={i} className={`msg ${m.role}`} style={{ whiteSpace: 'pre-line' }}>{m.text}</div>
+            <div key={i} className={`msg ${m.role}${m.role === 'ai' && /^#{1,4}\s/m.test(m.text) ? ' report' : ''}`}>
+              {m.role === 'ai' ? <MarkdownBlock text={m.text} /> : <span style={{ whiteSpace: 'pre-line' }}>{m.text}</span>}
+            </div>
           ))}
           {loading && <div className="msg ai" style={{ color: 'var(--muted)' }}>查询中…</div>}
         </div>

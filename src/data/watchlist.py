@@ -26,7 +26,7 @@ DISCLAIMER = "本结果基于公开数据与量化规则自动生成，仅供研
 _CODE_RE = re.compile(r"^\d{6}$")
 _STOCK_RE = re.compile(r"^(.*?)\s*[（(](\d{6})[)）]\s*$")
 _DATE_COL_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})(?:\(日\))?\s*$")
-_CODE_COL_RE = re.compile(r"\((\d{6})\.(?:SZ|SH|BJ)\)")
+_CODE_COL_RE = re.compile(r"\((\d{6})(?:\.(?:SZ|SH|BJ))?\)")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _METRIC_FIELDS = {
     "收盘价": "price",
@@ -47,8 +47,10 @@ def _read_json(path: str, default: Any) -> Any:
 
 def _write_json(path: str, payload: Any) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
 
 
 # ---------------------------------------------------------------- 清单解析与导入

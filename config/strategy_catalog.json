@@ -1,0 +1,112 @@
+{
+  "name": "QLONG-XZH 选股策略目录",
+  "description": "9 大类选股策略目录（源自益盟操盘手策略库），作为选股器的候选策略清单，映射到本系统已落地/规划中的策略模块。",
+  "categories": [
+    {
+      "id": "guai_dian_chao_di",
+      "name": "拐点抄底",
+      "description": "风险充分释放，内在价值或催化消息提供转势可能。",
+      "sub_strategies": [
+        {"name": "深跌回弹", "desc": "前期下跌充分，近期止跌企稳、出现反转迹象"},
+        {"name": "趋势回转", "desc": "阶段底部盘整后，低位形态上由空转多"},
+        {"name": "底部量变", "desc": "处于底部区域、价格企稳后成交量温和放大，形态出现转机"}
+      ],
+      "mapping": {"module": "情绪选股/竞价选股", "endpoint": "/api/screening/smart", "status": "部分落地"}
+    },
+    {
+      "id": "shun_shi_zhong_ji",
+      "name": "顺势中继",
+      "description": "上升趋势确定、各周期无大冲突，股价脱离底部缓步上扬。",
+      "sub_strategies": [
+        {"name": "小步上扬", "desc": "阶段稳步向上，涨幅温和，形态稳定"},
+        {"name": "黄金回踩", "desc": "形态中寻找多空转折的黄金点位，选取回踩后再次上攻的转折"},
+        {"name": "周线上摆", "desc": "周线拐头向上，捕捉中线顺位波段"}
+      ],
+      "mapping": {"module": "8条件技术选股", "endpoint": "/api/screening/tech", "status": "部分落地"}
+    },
+    {
+      "id": "qiang_shi_tu_po",
+      "name": "强势突破",
+      "description": "上升趋势确定、各周期无大冲突，股价脱离底部缓步上扬。",
+      "sub_strategies": [
+        {"name": "阶段新高", "desc": "上升趋势，阶段再创新高，量价齐升"},
+        {"name": "大阳起势", "desc": "放量形态，长阳突破、顺位启动"},
+        {"name": "形态走强", "desc": "上升趋势，突破压力位、形态转强，主力资金介入"},
+        {"name": "强势再起", "desc": "上升趋势，阶段回调转强，后续具备再涨空间"}
+      ],
+      "mapping": {"module": "首板/连板擒龙", "endpoint": "/api/first-board-pool", "status": "部分落地"}
+    },
+    {
+      "id": "ji_ben_mian_chu_xuan",
+      "name": "基本面初选",
+      "description": "找好公司、等合理估值、挑心理能接受的入场点。",
+      "sub_strategies": [
+        {"name": "高成长", "desc": "潜力行业、营收利润增速高"},
+        {"name": "高分红", "desc": "盈利稳定、分红多"},
+        {"name": "高盈利", "desc": "赚钱能力强的公司，净资产收益率较高"},
+        {"name": "增持回购", "desc": "高管增持或公司回购"},
+        {"name": "低市盈率", "desc": "市盈率较低，具备估值修复可能"}
+      ],
+      "mapping": {"module": "个股档案/基本面选股器", "endpoint": "/api/stock-profile/{code}", "status": "部分落地"}
+    },
+    {
+      "id": "san_jian_ke",
+      "name": "三剑客",
+      "description": "下跌末端、底部震荡区间、右侧突破的针对性抄底战法。",
+      "sub_strategies": [
+        {"name": "冰谷+潜龙", "desc": "超跌企稳后有资金潜伏迹象"},
+        {"name": "资金潜龙", "desc": "股价持续下跌震荡中有资金潜伏迹象"},
+        {"name": "冰谷火焰", "desc": "超跌后量价齐升"},
+        {"name": "锅底右侧", "desc": "低位横盘后右侧放量"},
+        {"name": "冰谷+锅底", "desc": "超跌后再低位震荡，右侧放量"},
+        {"name": "潜龙+锅底", "desc": "低位震荡中有资金潜伏，右侧放量"},
+        {"name": "三剑客", "desc": "超跌+底部+右侧三条件共振"}
+      ],
+      "mapping": {"module": "竞价双方案(温和高开B)", "endpoint": "/api/auction-picks", "status": "规划中"}
+    },
+    {
+      "id": "chang_bo_tu_jin",
+      "name": "长波突进",
+      "description": "中长期波段起涨与加速。",
+      "sub_strategies": [
+        {"name": "长波变速", "desc": "长周期突破后加速"},
+        {"name": "冲量变速", "desc": "冲量突破、资金认可"},
+        {"name": "龙腾长波", "desc": "长波突破后空间打开"}
+      ],
+      "mapping": {"module": "次日4%候选", "endpoint": "/api/gain4-pick", "status": "部分落地"}
+    },
+    {
+      "id": "ji_ben_mian_you_xuan",
+      "name": "基本面优选",
+      "description": "找好公司、等合理估值、挑心理能接受的入场点。",
+      "sub_strategies": [
+        {"name": "顶级机构持股", "desc": "机构/QFII等稳定持股占比高"},
+        {"name": "行业明星", "desc": "行业中的龙头、业绩最优秀的公司"}
+      ],
+      "mapping": {"module": "个股档案/基本面选股器", "endpoint": "/api/stock-profiles", "status": "部分落地"}
+    },
+    {
+      "id": "liang_jia_yi_dong",
+      "name": "量价异动",
+      "description": "量价异动。",
+      "sub_strategies": [
+        {"name": "蹦极新生", "desc": "阶段放量下杀后突然反转，主力洗盘后直接拉升"},
+        {"name": "量王叠现", "desc": "近期集中活跃，量价异动下出现买入信号"},
+        {"name": "伏击活跃", "desc": "强势活跃个股，短期回落后顺势做差价"}
+      ],
+      "mapping": {"module": "条件选股", "endpoint": "/api/screening", "status": "部分落地"}
+    },
+    {
+      "id": "zi_jin_yi_dong",
+      "name": "资金异动",
+      "description": "资金异动。",
+      "sub_strategies": [
+        {"name": "资金金叉", "desc": "资金持续流入，多方力量逐步增强"},
+        {"name": "大单推升", "desc": "大单持续买入，形态转强，主力资金持续加仓"},
+        {"name": "资金吸筹", "desc": "主力吸筹、资金流入、阶段趋势向上"},
+        {"name": "资金造势", "desc": "量价配合、阶段拐点、资金确认"}
+      ],
+      "mapping": {"module": "条件选股(资金)", "endpoint": "/api/screening", "status": "部分落地"}
+    }
+  ]
+}

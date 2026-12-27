@@ -49,7 +49,7 @@ def test_build_mx_query_strips_tdx_exclusions_and_keeps_real_shape():
 
 def test_parse_mx_screener_payload_maps_standard_fields_and_time():
     out = sf.parse_mx_screener_payload(_payload())
-    assert out["total"] == 4
+    assert out["total"] == 2   # 仅统计有效 A 股行（剔除 ST 与非 6 位代码）
     assert out["as_of"] == "2026-12-25"
     assert out["quote_time"] == "10:34"
     assert out["as_of_source"] == "mx_column_suffix"
@@ -118,5 +118,5 @@ def test_api_screening_returns_degraded_metadata(monkeypatch):
     d = res.json()
     assert d["degraded"] is True and d["provider"] == "eastmoney_mx"
     assert d["as_of"] == "2026-12-25" and d["quote_time"] == "10:34"
-    assert d["match_total"] == 4 and d["total"] == 1
+    assert d["match_total"] == 2 and d["total"] == 1
     assert [r["code"] for r in d["results"]] == ["600519"]
