@@ -200,6 +200,32 @@ class TDXClient:
         } for r in rows])
         return df.set_index("date").sort_index()
 
+    def minute(self, code: str, setcode: str = "1", want_num: int = 240) -> pd.DataFrame:
+        """盘中 1 分钟线（服务端实时分钟数据，已实测含当日数据）→ DataFrame。
+
+        - period=7 = 1 分钟线；Second 为距零点秒数（34260=09:31:00）。
+        - 索引为完整时间戳（保留分钟分辨率），列 open/high/low/close/volume/amount。
+        - 尾盘场景：df.loc[df.index[-1] - pd.Timedelta(minutes=30):] 取最后 30 分钟。
+        """
+        data = self.call("tdx_kline", {
+            "code": code, "setcode": setcode, "period": "7",
+            "wantNum": str(want_num), "tqFlag": "1"})
+        if not isinstance(data, dict) or not data.get("Rows"):
+            raise ValueError(f"没有取到 {code} 的 1 分钟数据")
+        recs = []
+        for r in data["Rows"]:
+            d = str(r["Data"])  # YYYYMMDD
+            sec = int(float(r.get("Second") or 0))
+            ts = pd.Timestamp(f"{d[:4]}-{d[4:6]}-{d[6:8]}") + pd.Timedelta(seconds=sec)
+            recs.append({
+                "dt": ts,
+                "open": float(r["Open"]), "high": float(r["High"]),
+                "low": float(r["Low"]), "close": float(r["Close"]),
+                "volume": float(r.get("Volume", 0)), "amount": float(r.get("Amount", 0)),
+            })
+        df = pd.DataFrame(recs).set_index("dt").sort_index()
+        return df[~df.index.duplicated(keep="last")]
+
     def quotes(self, code: str, setcode: str = "1") -> dict:
         """实时行情快照（含十档盘口 BspInfo、财务 CwInfo）"""
         data = self.call("tdx_quotes", {"code": code, "setcode": setcode,

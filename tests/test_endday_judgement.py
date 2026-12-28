@@ -5,7 +5,7 @@ import pytest
 
 from src.strategy import endday_flow as ef
 from src.strategy import endday_judgement as ej
-from tests.test_endday_flow import FakeMX, _n_shape_series, _sector_payload, _stock_payload
+from tests.test_endday_flow import FakeMX, _n_shape_series, _patch_active_pool, _sector_payload, _stock_payload
 
 
 def _ctx(mood="loosen", max_picks=3, allow_relax=True):
@@ -133,8 +133,11 @@ def test_pick_endday_flow_watchlist_and_redline_integration(monkeypatch, tmp_pat
     monkeypatch.setattr(ef, "_detect_hat_bonus", lambda *a, **k: (0.0, ""))
     monkeypatch.setattr(ef, "load_sector_funds_cache", lambda d: {"boards": {}})
     monkeypatch.setattr(ef, "_load_history", lambda *a, **k: _n_shape_series()[:4])
+    import src.strategy.mainline_intel as mi
+    monkeypatch.setattr(mi, "up_ratio_of", lambda d: None)  # 隔离本地日线缓存，固定代理口径
     # 小金属主线净流入；软件开发前正当日转负 → 主线退潮，达标票留观察池
     codes = [("600868", "梅雁吉祥"), ("002012", "凯恩股份")]
+    _patch_active_pool(monkeypatch, codes)
     raw = {"provider": "tdx", "degraded": False, "hard_match_total": 2, "candidate_total": 2,
            "notes": [], "results": [
                {"code": c, "name": n, "price": 10.4, "change": 3.0, "turnover": 5.0,
@@ -168,6 +171,7 @@ def test_pick_endday_flow_redline_blocks_tail_surge(monkeypatch, tmp_path):
     monkeypatch.setattr(ef, "_fetch_hist_main_nets", lambda *a, **k: [3000.0, 4000.0])
     monkeypatch.setattr(ef, "_detect_hat_bonus", lambda *a, **k: (0.0, ""))
     monkeypatch.setattr(ef, "_load_history", lambda *a, **k: _n_shape_series()[:4])
+    _patch_active_pool(monkeypatch, [("600868", "梅雁吉祥")])
     monkeypatch.setattr("src.strategy.endday_picker.pick_endday_stocks", lambda top_n=5: {
         "provider": "tdx", "degraded": False, "hard_match_total": 1, "candidate_total": 1,
         "notes": [], "results": [{"code": "600868", "name": "梅雁吉祥", "price": 10.55,
@@ -206,6 +210,7 @@ def test_pick_endday_flow_dynamic_relax_in_strong_market(monkeypatch, tmp_path):
                         lambda code, *a, **k: (normal if code == "600868"
                                                else (shallow_c, normal[1], normal[2], shallow_v)))
     codes = [("600868", "梅雁吉祥"), ("002012", "凯恩股份")]
+    _patch_active_pool(monkeypatch, codes)
     monkeypatch.setattr("src.strategy.endday_picker.pick_endday_stocks", lambda top_n=5: {
         "provider": "tdx", "degraded": False, "hard_match_total": 2, "candidate_total": 2,
         "notes": [], "results": [

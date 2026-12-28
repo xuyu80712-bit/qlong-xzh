@@ -168,7 +168,7 @@ results = engine.run(data, signals, initial_capital=100_000, transaction_cost=0.
 | 能力 | 模块 | 入口 / 产物 |
 |---|---|---|
 | 集合竞价双方案 | `src/strategy/auction_picks.py` | A 竞价强势动量 / B 温和高开性价比；`--mode auction\|track\|evaluate`；结果落 `var/auction_picks/` |
-| 昨日首板池 | `src/strategy/first_board.py` | 用妙想「连续涨停天数」剔连板，正式竞价候选池 |
+| 昨日首板池（v2） | `src/strategy/first_board.py` | 优先从 15:30 全市场涨停建档 `var/limitup_archive/<date>.json` 构造首板池（主板非 ST/退、非银行证券、连板剔除），归档缺失才降级关注池快照 + 妙想连板查询；落盘 `var/auction_picks/prev_day_first_board.json`，09:27 一进二正式竞价候选池 |
 | 智能/技术/尾盘选股 | `src/data/screening_fallback.py`、`src/strategy/` | `/api/screening/smart`、`/api/screening/tech`、`/api/screening/endday`；通达信配额耗尽自动降级妙想并标注 `degraded` |
 | 每日选股归档 | `src/strategy/daily_picks.py` | `/api/daily-picks`、`var/daily_picks/` |
 | 关注池跟踪 | `src/data/watchlist.py` | 读 `WATCHLIST_CSV`，落 `var/watchlist.json` 与 `var/watchlist_snapshots/` |
@@ -180,6 +180,9 @@ results = engine.run(data, signals, initial_capital=100_000, transaction_cost=0.
 | 短线主线情报验证（只读情报层） | `src/strategy/mainline_intel.py` | 定时抓取全网板块热度/政策/行业新闻并生成动态关键词替换静态列表；Tushare 个股超大单/大单资金流 × 益盟板块成分聚合板块资金，判定持续流入/脉冲流入/逆势流入/资金回流，与公开催化交叉核验后输出①共识主线②逆势抱团支线③一日游脉冲热点、避雷清单与收盘档案校验；只读端点 `/api/mainline-intel`，严禁干预 `gain4_pick.py` 出票排序 |
 | 一进二战法研究（只读研究层） | `src/strategy/one_into_two.py` | 官方涨停状态（Tushare `daily_basic.limit_status`）+ 妙想首封时间/封单/炸板次数 + 本地日线历史，执行盘后五步剔除与封板换手收敛，逐日验证前一日观察池并写入研究台账；严禁干预 `gain4_pick.py` |
 | 冷门低价股池（只读研究层） | `src/strategy/cold_pool.py` | 4-15元银行/证券/保险/多元金融逐日建档（行情/估值/技术/moneyflow资金/利空/缺失字段）、T+1验证、近20日同口径基线与一个月积累台账；只读端点 `/api/cold-pool`，不干预 `gain4_pick.py` 与 `screening_filter.py` |
+| 热点主线看板接入 | `热点主线.html`、`src/data/hot_mainline.py` | 移植看板四路上游（选股宝涨停池 / 东财 push2ex 涨停池 / 东财概念+行业板块行情 / 东财题材热度）与 100 分主线评分；每日 15:12 落 `var/hot_mainline/hot_mainline_<YYYYMMDD>.json`，只读端点 `/api/hot-mainline`、看板 `/hot-mainline`；看板同源加载系统快照；板块共振接入 `limitup_heat_pick.py`，不改硬门槛与 `gain4_pick.py` |
+| 涨停股建档与月度复盘（v1.2） | `src/strategy/limitup_heat_pick.py`、`config/limitup_heat_rule.json` | 每交易日 15:30 全市场涨停建档 `var/limitup_archive/<YYYY-MM-DD>.json` + 次日合格池个股档案（上限 20），并自动幂等刷新当月台账 `var/limitup_archive/monthly_<YYYY-MM>.json` 与 `output/涨停股月度复盘_<YYYY-MM>.md`；次日 09:30 首板/2板 4–15 元六维热度三选；命令 `python -m src.strategy.limitup_heat_pick archive|pick|monthly --month YYYY-MM` |
+| 30 日滚动活股池与每日资金覆盖核对清单（尾盘唯一范围，v2.0） | `src/strategy/active_stock_pool.py`、`src/strategy/active_pool_checklist.py`、`config/active_stock_pool.json` | 近 30 个交易日涨停/炸板活股（本地日线 parquet + 交易日历 + 东财 push2ex 涨停/炸板池），4–15 元、沪深主板、固定剔除 300/688/920/北交所/ST/银行证券/新增公开利空风险股，按交易日计时满 30 个交易日无再次活跃移出；东财 `ulist.np/get` 批量补当日主力净额 f62 与占比 f184 并写入个股档案 `main_net_history`；Tushare moneyflow 近 5 日净流入与连续流入天数，本地日线量能健康，热点主线快照主线匹配；板块内按「涨停时间>连板高度>板块资金强度>封板质量」标龙一/龙二/龙三（炸板注明烂板）；每日 14:20/15:40 随池更新生成固定模板 `output/活股池资金覆盖核对清单_<YYYYMMDD>.md`（13 列）与 `var/active_stock_pool/checklist_<YYYYMMDD>.json`；`endday_flow.py` 硬限制仅清单标记【保留参与尾盘选股】标的，龙一/龙二加权，清单缺失 fail-closed，不改 `gain4_pick.py` 与核心打分门槛 |
 
 ### 6.1 短线主线情报验证智能体（只读边界）
 

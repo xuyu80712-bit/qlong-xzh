@@ -4,9 +4,10 @@
 首板 = 上一交易日涨停且「连续涨停天数 = 1」（前一日未涨停）；
 连续 2 天及以上为连板，须从候选池剔除，避免概念混淆。
 
-判定数据：东方财富妙想 mx_ashare_finance_data（经 MXClient 直连）返回
-「是否涨停 / 连续涨停天数 / 涨跌幅」的日线 sheet，列头带交易日日期。
-候选起点：上一交易日关注池跟踪快照 var/watchlist_snapshots/<date>.json 的涨停清单；
+判定数据（v2 主通道）：15:30 全市场涨停建档 var/limitup_archive/<date>.json
+（东方财富妙想 mx_stocks_screener，含连续涨停天数、首板/2板标记、封单、首封时间、行业与概念）。
+旧通道（归档缺失时降级）：东方财富妙想 mx_ashare_finance_data 返回「是否涨停 / 连续涨停天数 /
+涨跌幅」日线 sheet，候选起点为关注池跟踪快照 var/watchlist_snapshots/<date>.json 的涨停清单。
 首板池落盘 var/auction_picks/prev_day_first_board.json，供 auction_picks 复用。
 """
 from __future__ import annotations
@@ -22,7 +23,10 @@ from src.data import watchlist
 ROOT = Path(__file__).resolve().parents[2]
 PICK_DIR = ROOT / "var" / "auction_picks"
 POOL_FILE = PICK_DIR / "prev_day_first_board.json"
+ARCHIVE_DIR = ROOT / "var" / "limitup_archive"
 PROVIDER = "东方财富妙想 mx_ashare_finance_data（经 MXClient 直连）"
+ARCHIVE_PROVIDER = "东方财富妙想 mx_stocks_screener（全市场涨停建档 var/limitup_archive/<date>.json）"
+MAINBOARD_PREFIXES = ("600", "601", "603", "605", "000", "001", "002", "003")
 
 _CODE_RE = re.compile(r"\(?(\d{6})\.(?:SZ|SH|BJ)\)?")
 _DATE_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})(?:\(日\))?\s*$")
@@ -123,8 +127,80 @@ def build_pool(base_date: str, streak: Dict[str, Dict[str, Any]],
     }
 
 
+def _board_of(row: Dict[str, Any]) -> str:
+    """从涨停档案的行业字段提取可读板块名（优先东财行业，其次申万行业二级）。"""
+    ind = str(row.get("em_industry") or row.get("sw_industry") or "").strip()
+    if not ind:
+        return "—"
+    parts = [p.strip() for p in ind.split("-") if p.strip()]
+    return parts[1] if len(parts) >= 2 else ind
+
+
+def _archive_row_to_item(row: Dict[str, Any]) -> Dict[str, Any]:
+    """全市场涨停档案行 → 首板池候选条目（保留封板/资金/题材字段供早盘复核）。"""
+    amount_yi = row.get("amount_yi")
+    return {
+        "code": row["code"], "name": row.get("name") or row["code"],
+        "board": _board_of(row),
+        "streak_days": row.get("streak_days"),
+        "is_limit_up": True,
+        "change_pct": row.get("chg_pct"),
+        "prev_day_change_pct": None,
+        "turnover_rate": row.get("turnover_pct"),
+        "amount_yuan": round(float(amount_yi) * 1e8, 2) if amount_yi is not None else None,
+        "price": row.get("price"), "float_mv_yi": row.get("float_mv_yi"),
+        "main_net_wan": row.get("main_net_wan"), "vol_ratio": row.get("vol_ratio"),
+        "seal_amount_yi": row.get("seal_amount_yi"), "first_seal_time": row.get("first_seal_time"),
+        "concepts": row.get("concepts"), "hot_tag": bool(row.get("hot_tag")),
+    }
+
+
+def build_pool_from_archive(base_date: str, archive: Dict[str, Any]) -> Dict[str, Any]:
+    """纯函数：从全市场涨停建档构造首板池，不再依赖关注池快照反推。"""
+    rows = [r for r in (archive.get("rows") or []) if isinstance(r, dict) and r.get("code")]
+    # 仅保留沪深主板、非 ST/退、非银行/证券标的，与一进二竞价口径一致
+    clean = [r for r in rows
+             if str(r["code"]).startswith(MAINBOARD_PREFIXES)
+             and not any(k in str(r.get("name") or "").upper() for k in ("ST", "退", "S"))
+             and not any(k in str(r.get("em_industry") or r.get("sw_industry") or "")
+                         for k in ("银行", "证券", "券商"))]
+    first: List[Dict[str, Any]] = []
+    excluded: List[Dict[str, Any]] = []
+    for r in sorted(clean, key=lambda x: x["code"]):
+        item = _archive_row_to_item(r)
+        (first if (r.get("streak_days") == 1 or r.get("board_stage") == "首板") else excluded).append(item)
+    return {
+        "base_date": base_date,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "provider": ARCHIVE_PROVIDER,
+        "snapshot_source": f"var/limitup_archive/{base_date}.json",
+        "definition": "首板 = 上一交易日全市场涨停且连续涨停天数=1（主板、非ST/退、非银行证券）；连板剔除",
+        "limit_up_candidates": len(clean),
+        "first_board_count": len(first),
+        "excluded_count": len(excluded),
+        "first_board": first,
+        "excluded_limit_up": sorted(excluded, key=lambda x: -(x.get("streak_days") or 0)),
+        "archive_generated_at": archive.get("generated_at"),
+        "caveats": [
+            "首板与连板天数来自 15:30 全市场涨停建档，非关注池快照反推，覆盖全市场主板涨停股",
+            "涨停原因以行业/概念代理（选股宝涨停原因接口 504 不可用）；概念与封单/首封时间见逐条字段",
+        ],
+    }
+
+
+def _save_pool(pool: Dict[str, Any]) -> Dict[str, Any]:
+    POOL_FILE.parent.mkdir(parents=True, exist_ok=True)
+    POOL_FILE.write_text(json.dumps(pool, ensure_ascii=False, indent=2), encoding="utf-8")
+    return pool
+
+
 def refresh_pool(base_date: Optional[str] = None) -> Dict[str, Any]:
-    """取真实连板数据并落盘首板池。"""
+    """优先用全市场涨停建档构造首板池；归档缺失时降级旧关注池 + 妙想连板查询。"""
+    if base_date:
+        archive_path = ARCHIVE_DIR / f"{base_date}.json"
+        archive = _read_archive(archive_path)
+        if archive and (archive.get("rows") or []):
+            return _save_pool(build_pool_from_archive(base_date, archive))
     from src.data.mx_client import MXClient
     snap = watchlist.get_snapshot(base_date) if base_date else None
     if snap is None:
@@ -147,9 +223,14 @@ def refresh_pool(base_date: Optional[str] = None) -> Dict[str, Any]:
     pool = build_pool(d, streak, snap)
     pool["query"] = query
     pool["streak_raw"] = streak
-    POOL_FILE.parent.mkdir(parents=True, exist_ok=True)
-    POOL_FILE.write_text(json.dumps(pool, ensure_ascii=False, indent=2), encoding="utf-8")
-    return pool
+    return _save_pool(pool)
+
+
+def _read_archive(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
 
 
 def load_pool() -> Optional[Dict[str, Any]]:

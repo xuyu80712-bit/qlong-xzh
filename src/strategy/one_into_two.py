@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -213,14 +214,15 @@ def seal_turnover_refine(rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any
     return keep, drop
 
 
-def promotion_rate(panel: pd.DataFrame, as_of: str, window: int = 20) -> Dict[str, Any]:
+def promotion_rate(panel: pd.DataFrame, as_of: str, window: int = 20,
+                   today_limit_codes: Optional[set] = None) -> Dict[str, Any]:
     """连板晋级率：当日连板数 / 前一交易日涨停数（同口径本地日线）。"""
     dates = sorted(panel["trade_date"].unique())
     idx = dates.index(as_of) if as_of in dates else len(dates) - 1
     d = panel[panel["trade_date"] == as_of]
     prev_d = panel[panel["trade_date"] == dates[idx - 1]]
     prev_limit = set(prev_d.loc[prev_d["is_limit"], "ts_code"])
-    today_limit = d[d["is_limit"]]
+    today_limit = d[d["is_limit"]] if today_limit_codes is None else d[d["ts_code"].isin(today_limit_codes)]
     promo = today_limit[today_limit["ts_code"].isin(prev_limit) & ~today_limit["name"].fillna("").str.upper().str.contains("ST")]
     rate = len(promo) / len(prev_limit) if prev_limit else None
     hist: List[float] = []
@@ -295,6 +297,9 @@ def ensure_limit_status(as_of: str) -> List[Dict[str, Any]]:
     df = call_api("daily_basic", {"trade_date": as_of},
                   "ts_code,trade_date,close,turnover_rate,volume_ratio,circ_mv,limit_status", retries=3)
     if df.empty:
+        snap = load_snapshot(as_of)
+        if snap and snap.get("limit_status"):
+            return snap["limit_status"]
         raise RuntimeError(f"{as_of} 无 daily_basic 数据（可能尚未收盘或非交易日）")
     lu = df[df["limit_status"].isin([2, 3])][
         ["ts_code", "limit_status", "close", "turnover_rate", "volume_ratio", "circ_mv"]].copy()
@@ -306,9 +311,275 @@ def ensure_limit_status(as_of: str) -> List[Dict[str, Any]]:
     return items
 
 
+# ------------------------------------------------------------------ T+0 妙想降级快照
+# Tushare daily/daily_basic 通常在收盘后较晚入库；15:30 运行时用东方财富妙想
+# 涨停专题 + 批量行情补齐 T+0 研究快照，仅写入 var/one_into_two/，不污染共享日线缓存。
+def _dash_date(as_of: str) -> str:
+    return f"{as_of[:4]}-{as_of[4:6]}-{as_of[6:]}"
+
+
+def _mx_col_idx(cols: List[str], *keys: str) -> Optional[int]:
+    hits = [i for i, c in enumerate(cols) if all(k in str(c) for k in keys)]
+    return hits[0] if hits else None
+
+
+def _parse_mx_sheet_rows(raw: Dict[str, Any], as_of: str) -> Dict[str, Dict[str, str]]:
+    """解析妙想批量行情（日期在首列/字段在首列两种布局）→ {6位代码: {字段: 原始文本}}。"""
+    token = _dash_date(as_of).replace("-", ".")
+    compact = as_of
+    out: Dict[str, Dict[str, str]] = {}
+    for sheet in (raw or {}).get("data", []) or []:
+        cols = [str(c) for c in (sheet.get("columns") or [])]
+        code_cols = {i: m.group(1) for i, c in enumerate(cols)
+                     for m in [re.search(r"\((\d{6})\.(?:SZ|SH|BJ)\)", c)] if m}
+        if code_cols:
+            is_daily = token in str(cols[0]) or compact in str(cols[0]) or "(日)" in str(cols[0])
+            for item in sheet.get("items") or []:
+                if not item or len(item) < 2:
+                    continue
+                field = str(item[0]).strip()
+                for i, code in code_cols.items():
+                    if i < len(item) and item[i] not in (None, "-", ""):
+                        bucket = out.setdefault(code, {})
+                        if is_daily or field not in bucket:
+                            bucket[field] = str(item[i])
+        elif cols and len(cols) >= 2 and re.search(r"\d{4}[-./]\d{2}[-./]\d{2}", str(cols[1])):
+            field = str(cols[0]).strip()
+            date_cols = [i for i, c in enumerate(cols[1:], start=1)
+                         if token in c or compact in c]
+            vi = date_cols[0] if date_cols else 1
+            for item in sheet.get("items") or []:
+                if not item or len(item) <= vi:
+                    continue
+                m = re.search(r"\((\d{6})\.(?:SZ|SH|BJ)\)", str(item[0]))
+                if m and item[vi] not in (None, "-", ""):
+                    out.setdefault(m.group(1), {}).setdefault(field, str(item[vi]))
+    return out
+
+
+def collect_snapshot(as_of: str) -> Dict[str, Any]:
+    """采集 T+0 妙想涨停专题盘口、批量行情与市场涨跌家数，落盘 pankou / limit_status / snapshot。"""
+    from src.data.mx_client import MXClient, parse_number
+    from src.strategy.limitup_heat_pick import _archive_query, parse_screener
+
+    mx = MXClient()
+    if not mx.configured:
+        raise RuntimeError("未配置东方财富妙想 API Key，无法采集 T+0 快照")
+    dash = _dash_date(as_of)
+    token = dash.replace("-", ".")
+    raw = mx.call_tool("mx_stocks_screener", _archive_query(dash))
+    rows = parse_screener(raw, dash)
+    if not rows:
+        raise RuntimeError(f"妙想涨停专题未返回 {dash} 涨停股")
+
+    # 从专题原始表提取封单额原始文本（保留「万/亿」格式）
+    fd_text: Dict[str, str] = {}
+    for sheet in raw.get("data", []) or []:
+        cols = [str(c) for c in (sheet.get("columns") or [])]
+        ci = _mx_col_idx(cols, "代码")
+        fi = _mx_col_idx(cols, "涨停封单额")
+        if ci is None or fi is None:
+            continue
+        for item in sheet.get("items") or []:
+            if len(item) > max(ci, fi) and item[fi] not in (None, "-", ""):
+                fd_text[str(item[ci]).strip().zfill(6)] = str(item[fi]).strip()
+
+    # 炸板次数专题：字段仅对有炸板记录（>=1次）的标的返回
+    zhaban_q = (f"{dash} A股收盘涨停，包含股票代码、股票名称、涨停首次封板时间、涨停封单额、"
+                "炸板次数、连续涨停天数、流通市值")
+    zraw = mx.call_tool("mx_stocks_screener", zhaban_q)
+    zhaban: Dict[str, Dict[str, Any]] = {}
+    for sheet in zraw.get("data", []) or []:
+        cols = [str(c) for c in (sheet.get("columns") or [])]
+        idx = {"code": _mx_col_idx(cols, "代码"), "open_times": _mx_col_idx(cols, "炸板次数"),
+               "fd": _mx_col_idx(cols, "涨停封单额"), "first_time": _mx_col_idx(cols, "涨停首次封板时间"),
+               "streak": _mx_col_idx(cols, "连续涨停天数"), "first_board": _mx_col_idx(cols, "首板")}
+        if idx["code"] is None or idx["open_times"] is None:
+            continue
+        for item in sheet.get("items") or []:
+            if len(item) <= idx["open_times"]:
+                continue
+            c6 = str(item[idx["code"]]).strip().zfill(6)
+            def cell(k: str) -> Any:
+                i = idx.get(k)
+                return item[i] if i is not None and i < len(item) else None
+            ot = parse_number(cell("open_times"))
+            zhaban[c6] = {
+                "open_times": int(ot) if ot is not None else None,
+                "fd_amount": str(cell("fd") or "").strip() or None,
+                "first_time": str(cell("first_time") or "").strip() or None,
+                "limit_days": int(parse_number(cell("streak"))) if parse_number(cell("streak")) else None,
+                "first_board": str(cell("first_board") or "").strip() == "首板",
+            }
+
+    # 批量日线行情：涨停股 + 前一日观察池（次日验证需要）
+    prev = prev_trading_day(as_of)
+    pool_codes: List[str] = []
+    if prev:
+        ana = INTEL_DIR / f"analysis_{prev}.json"
+        if ana.exists():
+            pool_codes = [str(x).split(" ", 1)[0].strip()
+                          for x in json.loads(ana.read_text(encoding="utf-8")).get("refined_codes", [])]
+    codes = sorted({r["code"] for r in rows} | set(pool_codes))
+    mx_quotes: Dict[str, Dict[str, str]] = {}
+    for start in range(0, len(codes), 10):
+        batch = codes[start:start + 10]
+        q = (f"{dash} " + "、".join(batch) +
+             " 开盘价、最高价、最低价、收盘价、昨收价、涨跌幅、成交量、成交额、换手率、量比、流通市值")
+        mx_quotes.update(_parse_mx_sheet_rows(mx.call(q), as_of))
+
+    # 本地上一交易日收盘价作为精确昨收（与日线面板同口径）
+    basic = pd.read_parquet(BASIC_PATH)
+    code_to_ts = dict(zip(basic["ts_code"].str.split(".").str[0], basic["ts_code"]))
+    prev_close_map: Dict[str, float] = {}
+    if prev and (RAW_DIR / f"{prev}.parquet").exists():
+        p = pd.read_parquet(RAW_DIR / f"{prev}.parquet")
+        prev_close_map = dict(zip(p["ts_code"].str.split(".").str[0], p["close"]))
+
+    quotes: List[Dict[str, Any]] = []
+    for c6 in codes:
+        q = mx_quotes.get(c6) or {}
+        close = parse_number(q.get("收盘价"))
+        if close is None:
+            continue
+        pc = parse_number(q.get("昨收价"))
+        if pc is None:
+            pc = prev_close_map.get(c6)
+        vol_shares = parse_number(q.get("成交量"))
+        amt_yuan = parse_number(q.get("成交额"))
+        mv_yuan = parse_number(q.get("流通市值"))
+        quotes.append({
+            "ts_code": code_to_ts.get(c6, f"{c6}.SZ"),
+            "code": c6, "trade_date": as_of,
+            "open": parse_number(q.get("开盘价")), "high": parse_number(q.get("最高价")),
+            "low": parse_number(q.get("最低价")), "close": close,
+            "pre_close": pc, "pct_chg": parse_number(q.get("涨跌幅")),
+            "vol": round(vol_shares / 100.0, 3) if vol_shares is not None else None,  # 股 -> 手
+            "amount": round(amt_yuan / 1000.0, 3) if amt_yuan is not None else None,  # 元 -> 千元
+            "turnover_rate": parse_number(q.get("换手率")),
+            "volume_ratio": parse_number(q.get("量比")),
+            "circ_mv": round(mv_yuan / 1e4, 4) if mv_yuan is not None else None,      # 元 -> 万元
+        })
+    quote_map = {q["code"]: q for q in quotes}
+
+    # 全A涨跌家数（大盘档位口径）
+    breadth: Dict[str, Any] = {"up": None, "down": None, "flat": None, "up_ratio": None}
+    braw = mx.call(f"{dash} A股上涨家数、下跌家数、平盘家数")
+    for sheet in braw.get("data", []) or []:
+        cols = [str(c) for c in (sheet.get("columns") or [])]
+        ai = next((i for i, c in enumerate(cols) if "东方财富全A" in c), None)
+        if ai is None:
+            continue
+        for item in sheet.get("items") or []:
+            if not item or len(item) <= ai:
+                continue
+            key = {"上涨家数": "up", "下跌家数": "down", "平盘家数": "flat"}.get(str(item[0]).strip())
+            if key:
+                v = parse_number(item[ai])
+                if v is not None:
+                    breadth[key] = int(v)
+    if breadth["up"] is not None and breadth["down"] is not None:
+        total = breadth["up"] + breadth["down"] + (breadth["flat"] or 0)
+        breadth["up_ratio"] = round(breadth["up"] / total, 4) if total else None
+    breadth["source"] = "东方财富妙想 mx_ashare_finance_data（东方财富全A(沪深京)涨跌家数）"
+
+    items: List[Dict[str, Any]] = []
+    limit_status: List[Dict[str, Any]] = []
+    for r in rows:
+        c6 = r["code"]
+        z = zhaban.get(c6, {})
+        ft = r.get("first_seal_time") or z.get("first_time")
+        fd = fd_text.get(c6) or z.get("fd_amount")
+        if not fd and r.get("seal_amount_yi") is not None:
+            v = r["seal_amount_yi"]
+            fd = f"{v:.2f}亿" if v >= 1 else f"{v * 1e4:.2f}万"
+        ld = r.get("streak_days") or z.get("limit_days")
+        fb = (ld == 1) if ld is not None else z.get("first_board", False)
+        ot = z.get("open_times")
+        items.append({
+            "code": c6, "first_time": ft or "未覆盖", "fd_amount": fd or "未覆盖",
+            "open_times": int(ot) if ot is not None else 0,
+            "limit_days": int(ld) if ld is not None else 0,
+            "first_board": bool(fb),
+            "turnover": r.get("turnover_pct"), "volume_ratio": r.get("vol_ratio"),
+        })
+        q = quote_map.get(c6, {})
+        close = q.get("close") if q.get("close") is not None else r.get("price")
+        op, lo, hi = q.get("open"), q.get("low"), q.get("high")
+        yizi = bool(op is not None and hi is not None and lo is not None and close is not None
+                    and op >= hi - 1e-6 and lo >= hi - 1e-6)
+        limit_status.append({
+            "ts_code": code_to_ts.get(c6, f"{c6}.SZ"),
+            "limit_status": 3 if yizi else 2,
+            "close": close,
+            "turnover_rate": r.get("turnover_pct"),
+            "volume_ratio": r.get("vol_ratio"),
+            "circ_mv": round(r["float_mv_yi"], 4) if r.get("float_mv_yi") is not None else None,
+        })
+
+    pankou = {
+        "date": as_of,
+        "source": (f"东方财富妙想 mx_stocks_screener 涨停专题（{dash}，覆盖 {len(items)} 只）；"
+                   f"炸板次数字段仅对有炸板记录的 {len(zhaban)} 只返回值，其余 {len(items) - len(zhaban)} "
+                   "只按无炸板记录记 0 次"),
+        "generated_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+        "items": items,
+    }
+    snapshot = {
+        "as_of": as_of,
+        "generated_at": pankou["generated_at"],
+        "source": "东方财富妙想（Tushare 当日日线未入库时的 T+0 研究快照，仅用于只读研究层）",
+        "market_breadth": breadth,
+        "limit_status": limit_status,
+        "quotes": quotes,
+    }
+    INTEL_DIR.mkdir(parents=True, exist_ok=True)
+    (INTEL_DIR / f"pankou_{as_of}.json").write_text(
+        json.dumps(pankou, ensure_ascii=False, indent=2), encoding="utf-8")
+    (INTEL_DIR / f"limit_status_{as_of}.json").write_text(
+        json.dumps({"date": as_of, "source": pankou["source"], "limit_status": limit_status},
+                   ensure_ascii=False, indent=2), encoding="utf-8")
+    (INTEL_DIR / f"snapshot_{as_of}.json").write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
+    return snapshot
+
+
+def load_snapshot(as_of: str) -> Optional[Dict[str, Any]]:
+    p = INTEL_DIR / f"snapshot_{as_of}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def panel_with_snapshot(panel: pd.DataFrame, as_of: str,
+                        snapshot: Optional[Dict[str, Any]]) -> pd.DataFrame:
+    """仅当本地日线缓存缺少 as_of 时，将 T+0 妙想快照追加为面板末日（不写入共享缓存）。"""
+    if as_of in set(panel["trade_date"]) or not snapshot:
+        return panel
+    quotes = snapshot.get("quotes") or []
+    if not quotes:
+        return panel
+    cols = [c for c in panel.columns if c != "is_limit"]
+    extra = pd.DataFrame([{c: q.get(c) for c in cols} for q in quotes])
+    for c in ("open", "high", "low", "close", "pre_close", "pct_chg", "vol", "amount",
+              "turnover_rate", "circ_mv"):
+        if c in extra.columns:
+            extra[c] = pd.to_numeric(extra[c], errors="coerce")
+    extra["adj_factor"] = 1.0
+    extra["trade_date"] = as_of
+    merged = pd.concat([panel, extra[cols]], ignore_index=True).sort_values(["ts_code", "trade_date"])
+    c6 = merged["ts_code"].str.split(".").str[0]
+    thr = pd.Series(9.8, index=merged.index)
+    thr[c6.str.startswith(("300", "301", "688", "689"))] = 19.8
+    thr[c6.str.startswith(("4", "8", "920"))] = 29.8
+    thr[merged["name"].fillna("").str.upper().str.contains("ST")] = 4.8
+    merged["limit_thr"] = thr
+    merged["is_limit"] = merged["pct_chg"] >= thr
+    return merged
+
+
 def verify_pool(pick_date: str, verify_date: str) -> Dict[str, Any]:
     """用次日真实日线验证前一日观察池：高开区间、晋级、收盘/最高涨幅、低开止损触发。"""
     panel, basic = load_panel()
+    panel = panel_with_snapshot(panel, verify_date, load_snapshot(verify_date))
     day = panel[panel["trade_date"] == verify_date].set_index("ts_code")
     prev = panel[panel["trade_date"] == pick_date].set_index("ts_code")
     ana_path = INTEL_DIR / f"analysis_{pick_date}.json"
@@ -364,9 +635,12 @@ def verify_pool(pick_date: str, verify_date: str) -> Dict[str, Any]:
         p = set(panel[(panel["trade_date"] == pick_date) & panel["is_limit"]]["ts_code"])
         t = set(panel[(panel["trade_date"] == verify_date) & panel["is_limit"]]["ts_code"])
         metrics["market_promotion_rate"] = round(len(p & t) / len(p), 4) if p else None
+    snap = load_snapshot(verify_date)
+    day_src = (f"东方财富妙想 T+0 行情快照（Tushare 当日日线未入库，采集于 {snap['generated_at']}）"
+               if snap else "本地 Tushare 日线缓存")
     return {"pick_date": pick_date, "verify_date": verify_date,
             "rule_version": RULE_VERSION, "results": results, "metrics": metrics,
-            "source": "本地 Tushare 日线缓存（open/high/low/close/pct_chg）+ 前一日观察池台账"}
+            "source": f"{day_src}（open/high/low/close/pct_chg）+ 前一日观察池台账"}
 
 
 def render_verification(v: Dict[str, Any]) -> str:
@@ -388,7 +662,7 @@ def render_verification(v: Dict[str, Any]) -> str:
     lines.append("## 二、汇总指标\n")
     lines.append(f"- 观察池 {m['pool_size']} 只，有效验证 {m['verified_size']} 只；"
                  f"晋级二板 {m['promoted_count']} 只（{m['promotion_rate']*100:.2f}%），"
-                 f"同期全市场连板晋级率 {m['market_promotion_rate']*100:.2f}%（来源：本地日线，{v['verify_date']}）。")
+                 f"同期全市场连板晋级率 {m['market_promotion_rate']*100:.2f}%（{v['verify_date']}；数据源：{v['source']}）。")
     lines.append(f"- 高开落在 2%~6% 区间：{m['in_open_range_count']}/{m['verified_size']}"
                  f"（{m['in_open_range_rate']*100:.2f}%）；"
                  f"盘中最高≥4%：{m['high_ge_4pct_count']} 只；收盘≥4%：{m['close_ge_4pct_count']} 只；"
@@ -484,6 +758,8 @@ def update_ledger(pick_date: str, verify_date: Optional[str] = None,
 
 def analyze(as_of: str = "20261225") -> Dict[str, Any]:
     panel, basic = load_panel()
+    snap = load_snapshot(as_of)
+    panel = panel_with_snapshot(panel, as_of, snap)
     hist = limit_up_history(panel, as_of)
     cmap = concept_map()
     day = panel[panel["trade_date"] == as_of].set_index("ts_code")
@@ -513,13 +789,16 @@ def analyze(as_of: str = "20261225") -> Dict[str, Any]:
         is_st = "ST" in name.upper()
         h = hist.get(code, {})
         pk = pankou.get(c6)
-        ld = int(limit_days.get(c6, 0)) if c6 in limit_days else None
+        ld = pk.get("limit_days") if pk and pk.get("limit_days") is not None else limit_days.get(c6)
         if ld is None:
-            cur, ld = 0, 0
-            for v in panel.loc[panel["ts_code"] == code, "is_limit"]:
-                cur = cur + 1 if v else 0
-                ld = max(ld, cur)
+            seq = panel.loc[(panel["ts_code"] == code) & (panel["trade_date"] <= as_of), "is_limit"].tolist()
+            ld = 0
+            for v in reversed(seq):
+                if not v:
+                    break
+                ld += 1
             ld = min(ld, int(item["limit_status"] == 3) + 1) if is_st else ld
+        ld = int(ld)
         yizi = int(item["limit_status"]) == 3 or (
             d["open"] >= d["close"] - 1e-6 and d["low"] >= d["close"] - 1e-6)
         rr, hot = res.get(c6, (0, ""))
@@ -546,11 +825,22 @@ def analyze(as_of: str = "20261225") -> Dict[str, Any]:
     first_board = [r for r in rows if r["first_board"] and not r["is_st"]]
     passed = [r for r in first_board if r["five_step_pass"] and not r["is_yizi"]]
     refined, refined_drop = seal_turnover_refine(passed)
-    promo = promotion_rate(panel, as_of)
+    promo = promotion_rate(panel, as_of, today_limit_codes=set(all_limit))
     regime = None
     try:
         from src.strategy.gain4_pick import _market_regime
-        regime = _market_regime(panel, as_of)
+        breadth = (snap or {}).get("market_breadth") or {}
+        if breadth.get("up_ratio") is not None:
+            # 全A涨跌家数来自妙想，构造等比例涨跌序列复用 gain4_pick 的大盘档位阈值（不改阈值）
+            up = int(breadth.get("up") or 0)
+            down = int(breadth.get("down") or 0)
+            flat = int(breadth.get("flat") or 0)
+            synth = pd.DataFrame({"trade_date": [as_of] * (up + down + flat),
+                                  "pct_chg": [1.0] * up + [-1.0] * down + [0.0] * flat})
+            regime = _market_regime(synth, as_of)
+            regime["source"] = breadth.get("source")
+        else:
+            regime = _market_regime(panel, as_of)
     except Exception:
         pass
     intel_path = PROJECT_ROOT / "var" / "mainline_intel" / f"intel_{as_of}.json"
@@ -578,7 +868,11 @@ def render_report(res: Dict[str, Any]) -> str:
     lines: List[str] = []
     lines.append(f"# 一进二战法复盘（{as_of}）\n")
     lines.append(f"> 生成时间：{pd.Timestamp.now():%Y-%m-%d %H:%M}｜角色：只读战法分析层（不改 gain4_pick.py 选股核心）\n")
-    lines.append(f"> 数据源：Tushare daily_basic(limit_status)、东方财富妙想涨停专题/连续涨停天数、本地日线缓存、益盟板块成分\n")
+    snap = load_snapshot(as_of)
+    src_line = ("Tushare daily_basic(limit_status)、东方财富妙想涨停专题/连续涨停天数、本地日线缓存、益盟板块成分"
+                if not snap else
+                f"东方财富妙想涨停专题/批量行情 T+0 快照（采集于 {snap['generated_at']}，Tushare 当日日线未入库）、本地历史日线缓存、益盟板块成分")
+    lines.append(f"> 数据源：{src_line}\n")
 
     lines.append("## 一、涨停全景与情绪档位\n")
     lu_cnt = len(rows)
@@ -608,10 +902,16 @@ def render_report(res: Dict[str, Any]) -> str:
             f"{pk.get('first_time', '未覆盖')} | {pk.get('fd_amount', '未覆盖')} | "
             f"{pk.get('open_times', '未覆盖')} | {'是' if r['is_yizi'] else '否'} |")
     lines.append("")
-    lines.append("> 备注：17/29 只覆盖东方财富首封时间/封单/炸板次数；其余 12 只（含 8 只非ST）盘口三字段未接入，"
-                 "表内标「未覆盖」，不以日线反推。001326 联域股份(+9.74%)、688815 N羲禾(上市首日+197.07%) 不在官方涨停口径内。\n")
+    pk_cov = sum(1 for r in rows if r["pankou_covered"])
+    pk_file = INTEL_DIR / f"pankou_{as_of}.json"
+    pk_note = ""
+    if pk_file.exists():
+        pk_note = str(json.loads(pk_file.read_text(encoding="utf-8")).get("source") or "")
+    lines.append(f"> 备注：{pk_cov}/{len(rows)} 只覆盖东方财富首封时间/封单/炸板次数；"
+                 f"其余 {len(rows) - pk_cov} 只盘口三字段未接入，表内标「未覆盖」，不以日线反推。"
+                 + (f"盘口来源：{pk_note}。" if pk_note else "") + "\n")
 
-    lines.append("## 三、盘后五步筛选（仅首板非ST，起点 17 只）\n")
+    lines.append(f"## 三、盘后五步筛选（仅首板非ST，起点 {len(fb)} 只）\n")
     lines.append("| 代码 | 名称 | ①市值≤300亿 | ②股价≤30元 | ③半年涨停≥3 | ④板块联动≥2 | ⑤一年无四连板 | 结论 |")
     lines.append("|---|---|---|---|---|---|---|---|")
     for r in fb:
@@ -667,8 +967,10 @@ def render_report(res: Dict[str, Any]) -> str:
                  "次日直接低开→接力资金缺席，严格止损。\n")
 
     lines.append("## 六、风控与复盘小结\n")
-    lines.append(f"- 连板晋级率 {promo['rate']*100:.2f}%（近20日均值 {promo['window20_avg']*100:.2f}%，"
-                 + ("低于 10% 风控线" if promo["risk_on"] else "贴近/略高于 10% 风控线，但较均值腰斩")
+    avg_txt = f"，近20日均值 {promo['window20_avg']*100:.2f}%" if promo.get("window20_avg") is not None else ""
+    lines.append(f"- 连板晋级率 {promo['rate']*100:.2f}%（{promo['prev_date']} 涨停 {promo['prev_limit_count']} 只 → "
+                 + f"{as_of} 晋级 {promo['promoted_count']} 只{avg_txt}，"
+                 + ("低于 10% 风控线" if promo["risk_on"] else "未低于 10% 风控线")
                  + f"）；大盘 {regime.get('regime_label', '未知')} 档；有效主线 {ml['mainlines'] if ml else '未知'} 条。")
     hot_boards = sorted({r["hot_board"] for r in res["refined"] if r["hot_board"]})
     if ml:
@@ -730,12 +1032,23 @@ def run_verify(verify_date: str, pick_date: Optional[str] = None):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="一进二战法研究与逐日验证（只读）")
-    ap.add_argument("--mode", choices=["analyze", "verify", "daily"], default="daily")
+    ap.add_argument("--mode", choices=["analyze", "verify", "daily", "snapshot"], default="daily")
     ap.add_argument("--as-of", default=None, help="交易日 YYYYMMDD；daily/verify 默认为最新交易日")
     args = ap.parse_args()
 
+    if args.mode == "snapshot":
+        as_of = args.as_of or max(p.stem for p in RAW_DIR.glob("*.parquet"))
+        snap = collect_snapshot(as_of)
+        pk = json.loads((INTEL_DIR / f"pankou_{as_of}.json").read_text(encoding="utf-8"))
+        print(f"盘口快照：{as_of}｜涨停 {len(snap['limit_status'])}｜盘口覆盖 {len(pk['items'])}｜"
+              f"炸板记录 {sum(1 for x in pk['items'] if x['open_times'] > 0)}｜"
+              f"全A上涨占比 {snap['market_breadth'].get('up_ratio')}")
+        return
+
     if args.mode == "daily":
         as_of = args.as_of or max(p.stem for p in RAW_DIR.glob("*.parquet"))
+        if not (RAW_DIR / f"{as_of}.parquet").exists() and load_snapshot(as_of) is None:
+            collect_snapshot(as_of)
         run_verify(as_of)
         res, _, path = run_analyze(as_of)
         print(f"当日复盘：{path}｜涨停 {len(res['rows'])}｜首板非ST {len(res['first_board'])}｜"

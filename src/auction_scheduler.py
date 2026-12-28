@@ -3,9 +3,14 @@
 时间表（北京时间）：
   09:24 竞价末段采样（保存真实集合竞价匹配量）
   09:27 最终竞价选股 + 移交摘要
-  09:35 / 10:35 / 11:35 / 13:35 / 14:35 盘中跟踪采样
-  14:30 尾盘选股（4~15 元，排除科创/创业/ST/银行/证券/保险）
+  09:30 涨停股首板/2板热度三选（昨日涨停档案 + 4~15 元 + 热度排序 + 妙想终审）
+  09:35 / 10:35 / 11:35 /   13:35 / 14:35 盘中跟踪采样
+  14:20 30 日滚动活股池盘中刷新（近 30 交易日涨停/炸板 + 当日炸板新增 + 当日核对清单）
+  14:30 尾盘选股（严格限定核对清单标记【保留参与尾盘选股】的标的，4~15 元，龙一/龙二加权）
+  15:12 热点主线收盘快照（接入 热点主线.html 同源四路数据 + 100 分主线评分）
+  15:30 收盘涨停股建档（全市场涨停 + 次日合格池个股档案 + 当月复盘台账刷新）
   15:35 收盘评估（先采样再出结论快报）
+  15:40 30 日滚动活股池收盘终版（当日涨停/炸板归档 + 资金覆盖核对清单与板块龙头汇总）
 
 轮询每 15 秒一次，错过 3 分钟内仍补跑；状态落盘避免重复执行。
 状态机：执行前记 running（锁文件写入持有进程 PID），成功后改记完成时间；
@@ -39,13 +44,18 @@ LOG = ap.PICK_DIR / "scheduler.log"
 SCHEDULE = [
     ("09:24", "pre0925", "pre"),
     ("09:27", "auction", "auction"),
+    ("09:30", "limitup_pick", "limitup_pick"),
     ("09:35", "track_0935", "track"),
     ("10:35", "track_1035", "track"),
     ("11:35", "track_1135", "track"),
     ("13:35", "track_1335", "track"),
+    ("14:20", "active_pool", "active_pool"),
     ("14:30", "endday", "endday"),
     ("14:35", "track_1435", "track"),
+    ("15:12", "hot_mainline", "hot_mainline"),
+    ("15:30", "limitup_archive", "limitup_archive"),
     ("15:35", "evaluate", "evaluate"),
+    ("15:40", "active_pool_close", "active_pool"),
 ]
 
 # 调度按北京时间执行，显式用 Asia/Shanghai 时区，避免主机处于其他时区时 cron 语义漂移
@@ -170,7 +180,7 @@ def market_closed_today(pre: dict) -> bool:
 
 
 def refresh_first_board_pool() -> str:
-    """首板池基准日不是上一交易日时，用上一交易日的收盘跟踪快照重建（妙想通道，不占通达信配额）。"""
+    """首板池基准日不是上一交易日时，优先用上一交易日全市场涨停建档重建，缺失才降级关注池快照。"""
     from src.data.trading_calendar import prev_trading_day
     from src.strategy import first_board
 
@@ -178,18 +188,22 @@ def refresh_first_board_pool() -> str:
     pool = first_board.load_pool() or {}
     if not base:
         return f"交易日历不可用，首板池沿用基准日 {pool.get('base_date') or '无'}"
-    # 交易日历为 YYYYMMDD，快照文件名与首板池基准日为 YYYY-MM-DD
+    # 交易日历为 YYYYMMDD，归档/快照文件名与首板池基准日为 YYYY-MM-DD
     base = f"{base[:4]}-{base[4:6]}-{base[6:]}"
     if pool.get("base_date") == base:
         return f"首板池基准日 {base}，无需更新"
-    snapshot = ap.ROOT / "var" / "watchlist_snapshots" / f"{base}.json" if base else None
-    if snapshot is None or not snapshot.exists():
-        return f"缺少 {base} 的收盘跟踪快照，首板池仍为基准日 {pool.get('base_date') or '无'}（早盘选股将沿用旧池）"
+    archive = first_board.ARCHIVE_DIR / f"{base}.json"
+    if not archive.exists():
+        snapshot = ap.ROOT / "var" / "watchlist_snapshots" / f"{base}.json"
+        if not snapshot.exists():
+            return f"缺少 {base} 的全市场涨停建档与收盘跟踪快照，首板池仍为基准日 {pool.get('base_date') or '无'}（早盘选股将沿用旧池）"
     try:
         new = first_board.refresh_pool(base)
     except Exception as exc:  # 更新失败保留旧池，不阻断当日任务
         return f"首板池更新失败：{type(exc).__name__}: {str(exc)[:120]}；仍为基准日 {pool.get('base_date') or '无'}"
-    return f"首板池已更新为基准日 {base}：首板 {new.get('first_board_count')} 只，剔除连板 {new.get('excluded_count')} 只"
+    src = "全市场涨停建档" if archive.exists() else "关注池快照降级"
+    return (f"首板池[{src}]已更新为基准日 {base}：首板 {new.get('first_board_count')} 只，"
+            f"剔除连板 {new.get('excluded_count')} 只")
 
 
 def do_pre() -> str:
@@ -297,11 +311,70 @@ def do_endday() -> str:
             f"Top5 {[x['code'] for x in r['results'][:5]]}，建档 {built['ok']}/{built['total']} → 报告 {out.name}")
 
 
+def do_limitup_archive() -> str:
+    from src.strategy.limitup_heat_pick import build_archive
+
+    r = build_archive()
+    if r.get("status") != "ok":
+        return f"收盘涨停建档跳过：{r.get('status')} {r.get('note') or ''}"
+    msg = (f"收盘涨停建档：涨停 {r['limit_up_count']} 只（首板 {r['first_board_count']} / "
+           f"2板 {r['two_board_count']}），次日合格 {r['next_day_eligible_count']} 只，"
+           f"个股档案 {r['profile_ok']}/{r['profile_total']} → {Path(r['archive_path']).name}")
+    if r.get("monthly_path"):
+        msg += (f"；月度台账刷新 {r['monthly_session_days']} 日 → "
+                f"{Path(r['monthly_path']).name} / {Path(r['monthly_report']).name}")
+    elif r.get("monthly_error"):
+        msg += f"；月度台账刷新失败：{r['monthly_error']}"
+    return msg
+
+
+def do_active_pool() -> str:
+    from src.strategy.active_stock_pool import update_pool
+
+    r = update_pool()
+    if r.get("status") != "ok":
+        return f"活股池更新跳过：{r.get('status')}"
+    return (f"30 日滚动活股池更新：活跃 {r['active_count']} 只"
+            f"（【涨停标的】{r['success_limit_up_count']} / 【炸板试盘标的】{r['broken_try_count']}），"
+            f"30 交易日移出 {r['removed_count']} 只 → {Path(r['report_path']).name}；"
+            f"核对清单保留 {r.get('retained_count', 0)} 只、板块龙头 {r.get('leader_count', 0)} 只 → "
+            f"{Path(r.get('checklist_path', 'output/活股池资金覆盖核对清单.md')).name}")
+
+
+def do_limitup_pick() -> str:
+    from src.strategy.limitup_heat_pick import pick_top3
+
+    r = pick_top3()
+    if r.get("status") != "ok":
+        return f"涨停股热度三选跳过：{r.get('status')} {r.get('note') or ''}"
+    return (f"涨停股热度三选：昨日档案 {r['archive_date']}，合格 {r['eligible_count']} 只，"
+            f"终审放行 {r['picked']}（拦截 {r['gate_blocked']}）{r.get('note') or ''}")
+
+
+def do_hot_mainline() -> str:
+    from src.data.hot_mainline import build_snapshot
+
+    r = build_snapshot()
+    if r.get("status") != "ok":
+        return f"热点主线快照跳过：{r.get('status')} {r.get('note') or ''}"
+    return (f"热点主线收盘快照：{r['n_days']} 个交易日涨停池，"
+            f"主线板块 {r['mainline_count']} 个，题材 {len(r['themes'])} 个，"
+            f"来源 {r['source']['limitup']} → {Path(r['snapshot_path']).name}")
+
+
 def run_job(kind: str) -> str:
+    if kind == "hot_mainline":
+        return do_hot_mainline()
     if kind == "pre":
         return do_pre()
     if kind == "auction":
         return do_auction()
+    if kind == "limitup_pick":
+        return do_limitup_pick()
+    if kind == "limitup_archive":
+        return do_limitup_archive()
+    if kind == "active_pool":
+        return do_active_pool()
     if kind == "endday":
         return do_endday()
     if kind == "track":
@@ -369,7 +442,7 @@ def main() -> None:
                         save_state(state)
                         closed = True
                         break
-        if closed or cur > 15 * 60 + 40:
+        if closed or cur > 15 * 60 + 43:
             log("当日时间表执行完毕，退出")
             break
         time.sleep(15)

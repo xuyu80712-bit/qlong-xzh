@@ -18,6 +18,8 @@ data/legacy/*.db
 # 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
 .openclaw/
 .workbuddy/
+# LocModel 为外部研究工具的运行产物目录（pool/profiles/picks/daily 数据），不入版本控制
+LocModel/
 AGENTS.md
 HEARTBEAT.md
 IDENTITY.md

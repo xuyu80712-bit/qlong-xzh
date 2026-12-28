@@ -1,0 +1,74 @@
+{
+  "rule_name": "30日滚动活股池",
+  "version": "v2.0",
+  "purpose": "每日尾盘选股唯一候选范围；只允许在核对清单标记【保留参与尾盘选股】的标的内筛选，池外及清单后置标的一律不选",
+  "lookback_trading_days": 30,
+  "price_min": 4.0,
+  "price_max": 15.0,
+  "mainboard_prefixes": ["600", "601", "603", "605", "000", "001", "002", "003"],
+  "excluded_code_prefixes": ["300", "301", "688", "689", "920", "4", "8"],
+  "excluded_name_keywords": ["ST", "*ST", "退", "S"],
+  "excluded_sector_keywords": ["银行", "证券", "券商"],
+  "risk_keywords": [
+    "立案调查", "立案", "大额减持", "减持", "基本面暴雷", "业绩爆雷", "暴雷",
+    "退市风险", "财务造假", "停牌核查", "问询函", "监管函"
+  ],
+  "tag_definition": {
+    "成功涨停": "【涨停标的】近 30 个交易日内曾收盘封住涨停（主板涨幅约 10%），记录全部涨停日期与原因代理",
+    "炸板试盘": "【炸板试盘标的】当日或近 30 个交易日冲板未封住（最高触及涨停价、收盘低于涨停价），重点看承接，不直接等同强势涨停"
+  },
+  "tag_weights": {
+    "成功涨停": 1.0,
+    "炸板试盘": 0.7
+  },
+  "tail_score_weights": {
+    "mainline_theme": 20,
+    "sector_fund": 20,
+    "main_net": 20,
+    "volume_price": 20,
+    "ma_resonance": 20
+  },
+  "broken_board_carry_rule": "炸板试盘标的在量价维度以收盘位置 (C-L)/(H-L)、量能承接与主力净额占比判定；收盘位置低于 0.5 且主力净额占比 <2% 判承接不足并输出风险点，不给强势涨停权重；放量跳水、大单持续流出直接从尾盘候选排除",
+  "leader_rule": {
+    "priority": ["涨停时间先后", "连板高度", "板块资金流入强度", "封板质量"],
+    "titles": ["龙一", "龙二", "龙三"],
+    "no_rank_label": "无",
+    "scope": "仅在同一所属板块内部排序，跨板块不混排；不足 3 只有几只标几只",
+    "broken_participation": "炸板个股也参与板块内排序，但风险备注必须写明炸板烂板、风险抬高",
+    "tail_bonus": {"龙一": 5.0, "龙二": 3.0, "龙三": 1.0, "无": 0.0}
+  },
+  "checklist_filter": {
+    "min_main_net_wan": 0.0,
+    "min_net_ratio_pct": 2.0,
+    "broken_min_close_pos": 0.5,
+    "volume_healthy_min_ratio": 0.8,
+    "volume_healthy_max_ratio": 2.5,
+    "min_turnover_pct": 3.0,
+    "max_turnover_pct": 15.0,
+    "sector_fund_top_n": 20,
+    "mainline_min_strength": 70
+  },
+  "data_sources": {
+    "history": "var/factor_cache/raw/<YYYYMMDD>.parquet 本地日线（pre_close/high/close 精确判定近 30 个交易日涨停与炸板）",
+    "calendar": "var/trading_calendar.json（Tushare trade_cal 上交所开市日）；日历不可用时以本地日线交易日文件兜底",
+    "live": "东财 push2ex getTopicZTPool / getTopicZBPool（dpt=wz.ztzt，当日封单/首封/炸板次数/行业/价格）",
+    "reason_proxy": "东财行业 + 热点主线题材归因（var/hot_mainline/）+ 妙想概念；选股宝涨停原因接口 504 不可用，不臆测原始涨停原因",
+    "main_net": "东财 push2delay2 ulist.np/get 批量取池内个股当日主力净额 f62 与净额占比 f184（每批 80 只，按运行时点标注），并写入个股档案 main_net_history",
+    "main_net_5d": "Tushare moneyflow 按交易日全市场大单+超大单净额（万元，与东财 f62 口径交叉一致），计算 5 日净流入与连续流入天数",
+    "sector_fund": "热点主线快照 em_plates.flow（东财板块资金流，元→万元）与板块涨停家数，用于板块资金流入强度与主线匹配代理",
+    "risk": "var/stock_news.json 近 10 日个股利空 + 风险关键词扫描"
+  },
+  "outputs": {
+    "pool": "var/active_stock_pool/active_pool.json",
+    "daily_snapshot": "var/active_stock_pool/pool_<YYYYMMDD>.json",
+    "profiles": "var/active_stock_pool/profiles/<CODE>.json",
+    "pool_report": "output/短线活股基础池_<YYYYMMDD>.md",
+    "checklist": "output/活股池资金覆盖核对清单_<YYYYMMDD>.md",
+    "checklist_json": "var/active_stock_pool/checklist_<YYYYMMDD>.json",
+    "tail_candidates": "output/尾盘候选清单_<YYYYMMDD>.md"
+  },
+  "schedule": {
+    "update": "每交易日 14:20（盘中刷新当日炸板）与 15:40（收盘终版），每次同步生成当日核对清单，收盘终版为准",
+    "tail_pick": "每交易日 14:30（endday_flow 严格限定核对清单标记【保留参与尾盘选股】的标的）"
+  }
+}

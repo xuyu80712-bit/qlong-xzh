@@ -86,6 +86,56 @@ def test_build_pool_excludes_multi_board():
     assert "连续涨停天数" in p["definition"]
 
 
+def test_build_pool_from_archive():
+    archive = {
+        "date": "2026-12-28",
+        "generated_at": "2026-12-28T15:11:37",
+        "rows": [
+            {"code": "000555", "name": "神州信息", "price": 14.14, "chg_pct": 10.04,
+             "amount_yi": 30.43, "float_mv_yi": 137.85, "turnover_pct": 23.24,
+             "main_net_wan": 76900.0, "streak_days": 1, "board_stage": "首板",
+             "seal_amount_yi": 0.7168, "first_seal_time": "10:15:30",
+             "em_industry": "计算机-IT服务Ⅱ", "concepts": "华为概念、东方财富热股", "hot_tag": True},
+            {"code": "002212", "name": "天融信", "chg_pct": 10.0, "streak_days": 2,
+             "board_stage": "2板", "em_industry": "计算机-软件开发"},
+            {"code": "688635", "name": "长进光子", "chg_pct": 20.0, "streak_days": 1,
+             "board_stage": "首板", "em_industry": "通信-通信设备"},
+            {"code": "600001", "name": "ST测试", "chg_pct": 5.0, "streak_days": 1,
+             "board_stage": "首板", "em_industry": "银行-国有大型银行"},
+        ],
+    }
+    pool = fb.build_pool_from_archive("2026-12-28", archive)
+    assert pool["snapshot_source"] == "var/limitup_archive/2026-12-28.json"
+    assert pool["limit_up_candidates"] == 2  # 剔除 688 与 ST/银行
+    assert pool["first_board_count"] == 1 and pool["excluded_count"] == 1
+    assert pool["first_board"][0]["code"] == "000555"
+    assert pool["first_board"][0]["board"] == "IT服务Ⅱ"
+    assert pool["first_board"][0]["main_net_wan"] == 76900.0
+    assert pool["excluded_limit_up"][0]["code"] == "002212"
+    assert pool["excluded_limit_up"][0]["streak_days"] == 2
+
+
+def test_refresh_pool_prefers_archive(tmp_path, monkeypatch):
+    archive_dir = tmp_path / "limitup_archive"
+    archive_dir.mkdir()
+    (archive_dir / "2026-12-28.json").write_text(json.dumps({
+        "date": "2026-12-28", "rows": [
+            {"code": "000555", "name": "神州信息", "streak_days": 1, "board_stage": "首板",
+             "em_industry": "计算机-IT服务Ⅱ"}],
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(fb, "ARCHIVE_DIR", archive_dir)
+    monkeypatch.setattr(fb, "POOL_FILE", tmp_path / "prev_day_first_board.json")
+
+    def _should_not_call(*a, **k):
+        raise AssertionError("归档存在时不得回退关注池快照 + 妙想查询")
+
+    monkeypatch.setattr(fb.watchlist, "get_snapshot", _should_not_call)
+    pool = fb.refresh_pool("2026-12-28")
+    assert pool["first_board_count"] == 1
+    assert pool["first_board"][0]["code"] == "000555"
+    assert len(fb.candidates_from_pool(pool)) == 1
+
+
 def test_candidates_universe_switch():
     pool = {"first_board": [{"code": "603106", "name": "恒银股份", "board": "网安 / 量子科技", "streak_days": 1.0}],
             "excluded_limit_up": []}

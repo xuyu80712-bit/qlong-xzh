@@ -3,6 +3,10 @@
 规则来源：老板给定的七步尾盘选股法。实现原则：
 - 前置总池过滤（价格 4~15 元、流通市值 <250 亿、仅沪深主板、剔除 ST/*ST/S、银行/证券/农业食品），
   摘帽标的优先加分（无稳定摘帽属性源时只用公告证据，缺失如实标注）；
+- 候选范围硬限制：每日尾盘只允许在「30 日滚动活股池」当日核对清单
+  （output/活股池资金覆盖核对清单_<YYYYMMDD>.md / var/active_stock_pool/checklist_<YYYYMMDD>.json）
+  中标记【保留参与尾盘选股】的标的内筛选，池外及清单后置标的一律不选；清单缺失或保留为空时 fail-closed 不出票；
+  板块龙一/龙二在盘面动态权衡中给予更高权重；核心打分、门槛与档位保持不变，只替换候选来源；
 - 第一步板块主力资金判定优先级最高：主力净额、净额占板块成交比、连续净流入天数、排名；
   非主线板块直接过滤，除非个股主力资金单独极强 + 独立催化；
 - 第二步个股资金（L2 兼容：有超大单/大单读 L2，否则用大单近似替代），剔除假流入与尾盘诱多；
@@ -778,6 +782,30 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
         result["market_context"] = ctx
         if ctx.get("up_ratio") is None:
             result["data_gaps"].append("盘中当日全A上涨占比无日线缓存，情绪档位以主线资金广度代理，需人工复核")
+        # 30 日滚动活股池：尾盘选股唯一候选范围 = 当日核对清单标记【保留参与尾盘选股】的标的
+        from src.strategy import active_pool_checklist as apc
+        from src.strategy import active_stock_pool as asp
+        chk = apc.load_checklist(as_of)
+        pool = asp.load_pool(as_of)
+        pool_codes = set(chk.get("retained_codes") or [])
+        pool_profiles = {p.get("code"): p for p in (pool.get("profiles") or [])}
+        leaders = chk.get("leaders") or {}
+        leader_bonus = (asp.load_config().get("leader_rule") or {}).get("tail_bonus") or {}
+        result["active_pool"] = {
+            "as_of": pool.get("as_of"), "generated_at": pool.get("generated_at"),
+            "checklist_as_of": chk.get("as_of"), "checklist_generated_at": chk.get("generated_at"),
+            "source": pool.get("source"), "size": len(pool_codes),
+            "checklist_size": chk.get("pool_size", 0), "retained_size": len(pool_codes),
+            "success_limit_up_count": pool.get("success_limit_up_count", 0),
+            "broken_try_count": pool.get("broken_try_count", 0),
+            "scope_rule": "只允许在核对清单标记【保留参与尾盘选股】的标的内筛选，池外及清单后置标的一律不选",
+        }
+        if not pool_codes:
+            result["final_gate"] = {"status": "active_pool_missing", "approved": [], "blocked": [],
+                                    "mx_calls": 0,
+                                    "note": "活股池核对清单缺失或保留标的为空，按纪律 fail-closed，不跑到池外选股"}
+            result["note"] = "活股池核对清单缺失或保留标的为空，不出票"
+            return result
         # 基础候选池：尾盘 7 条件选股器（涨幅 2%~5%、量比、换手、均线多头近似）
         try:
             picked = pick_endday_stocks(top_n=60)
@@ -788,11 +816,15 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
         industry = _industry_by_code()
         candidates: List[Dict[str, Any]] = []
         seen = set()
+        outside_count = 0
         for r in raw_rows:
             code = str(r.get("code") or "")
             if not code or code in seen:
                 continue
             seen.add(code)
+            if code not in pool_codes:
+                outside_count += 1
+                continue
             name = str(r.get("name") or "")
             sector = str(r.get("sector") or industry.get(code, ""))
             price = _safe_float(r.get("price"))
@@ -801,6 +833,7 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
             ok, reasons = check_pre_pool(code, name, sector, price, mv)
             if not ok:
                 continue
+            prof = pool_profiles.get(code) or {}
             candidates.append({
                 "code": code, "name": name, "price": price, "change": chg,
                 "turnover": _safe_float(r.get("turnover")),
@@ -808,7 +841,82 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
                 "float_mv_yi": mv, "sector": sector,
                 "boards": code_to_boards.get(code, []),
                 "pre_pool_rejects": reasons,
+                "active_tag": prof.get("primary_tag"), "tag_weight": prof.get("tag_weight"),
+                "selector_source": "尾盘 7 条件选股器",
             })
+        # 补充：当日盘中资金流快照中符合尾盘条件的池内标的（不增加上游调用）
+        flow_path = PROJECT_ROOT / "var" / "intraday_flow" / f"watch_{as_of.replace('-', '')}.json"
+        flow_data = _read_json(flow_path, {}) or {}
+        for r in ((flow_data.get("all_rows") or []) if isinstance(flow_data, dict) else []):
+            code = str(r.get("code") or "")
+            if code not in pool_codes or code in seen:
+                continue
+            seen.add(code)
+            price = _safe_float(r.get("price"))
+            chg = _safe_float(r.get("chg_pct"))
+            vr = _safe_float(r.get("vol_ratio"))
+            hs = _safe_float(r.get("turnover_pct"))
+            mv = _safe_float(r.get("float_mv_yi"))
+            if price is None or chg is None or not (2.0 <= chg <= 5.0):
+                continue
+            if vr is not None and vr <= 1.5:
+                continue
+            if hs is not None and not (3.0 <= hs <= 15.0):
+                continue
+            name = str(r.get("name") or code)
+            sector = str(r.get("sector") or industry.get(code, "") or pool_profiles.get(code, {}).get("sector") or "")
+            ok, reasons = check_pre_pool(code, name, sector, price, mv)
+            if not ok:
+                continue
+            prof = pool_profiles.get(code) or {}
+            candidates.append({
+                "code": code, "name": name, "price": price, "change": chg,
+                "turnover": hs, "volume_ratio": vr, "float_mv_yi": mv, "sector": sector,
+                "boards": code_to_boards.get(code, []),
+                "pre_pool_rejects": reasons,
+                "active_tag": prof.get("primary_tag"), "tag_weight": prof.get("tag_weight"),
+                "selector_source": "盘中资金流快照（池内补充）",
+            })
+        # 补充：当日本地日线落地时，池内符合尾盘 7 条件近似（涨幅 2~5%、换手 3~15%、4~15 元）的标的
+        kline_path = PROJECT_ROOT / "var" / "factor_cache" / "raw" / f"{as_of.replace('-', '')}.parquet"
+        if kline_path.exists():
+            try:
+                import pandas as pd
+                kdf = pd.read_parquet(kline_path, columns=["ts_code", "close", "pct_chg",
+                                                           "turnover_rate", "circ_mv"])
+                kdf["code"] = kdf["ts_code"].astype(str).str[:6]
+                kdf = kdf[kdf["code"].isin(pool_codes)]
+                kdf = kdf[(kdf["pct_chg"] >= 2.0) & (kdf["pct_chg"] <= 5.0)
+                          & (kdf["close"] >= PRICE_MIN) & (kdf["close"] <= PRICE_MAX)
+                          & (kdf["turnover_rate"] >= 3.0) & (kdf["turnover_rate"] <= 15.0)]
+                for row in kdf.itertuples(index=False):
+                    code = str(row.code)
+                    if code in seen:
+                        continue
+                    seen.add(code)
+                    price = _safe_float(row.close)
+                    mv = _safe_float(row.circ_mv)
+                    mv = mv / 1e4 if mv is not None else None
+                    chg = _safe_float(row.pct_chg)
+                    hs = _safe_float(row.turnover_rate)
+                    name = str(pool_profiles.get(code, {}).get("name") or code)
+                    sector = str(pool_profiles.get(code, {}).get("sector") or industry.get(code, ""))
+                    ok, reasons = check_pre_pool(code, name, sector, price, mv)
+                    if not ok:
+                        continue
+                    prof = pool_profiles.get(code) or {}
+                    candidates.append({
+                        "code": code, "name": name, "price": price, "change": chg,
+                        "turnover": hs, "volume_ratio": None, "float_mv_yi": mv, "sector": sector,
+                        "boards": code_to_boards.get(code, []),
+                        "pre_pool_rejects": reasons,
+                        "active_tag": prof.get("primary_tag"), "tag_weight": prof.get("tag_weight"),
+                        "selector_source": "当日本地日线（池内补充）",
+                    })
+            except Exception as exc:  # noqa: BLE001
+                result["data_gaps"].append(f"当日本地日线池内补充失败：{type(exc).__name__}")
+        result["active_pool"]["selector_overlap"] = len(candidates)
+        result["active_pool"]["selector_outside_excluded"] = outside_count
         result["selector"] = {k: picked.get(k) for k in
                               ("provider", "degraded", "quote_time", "hard_match_total",
                                "candidate_total", "notes")}
@@ -825,6 +933,10 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
         reject_log: List[Dict[str, Any]] = []
         for c in candidates:
             code = c["code"]
+            ldr = leaders.get(code) or {}
+            c["leader_title"] = ldr.get("title") or "无"
+            c["leader_rank"] = ldr.get("rank")
+            c["leader_bonus"] = float(leader_bonus.get(c["leader_title"], 0.0))
             mx = quotes.get(code) or {}
             if mx.get("name"):
                 c["name"] = mx["name"]
@@ -946,7 +1058,8 @@ def pick_endday_flow(as_of: str, top_n: int = MAX_PICKS, client: Optional[MXClie
             c["score"] = round((c["sector_score"] or 0.0) * 0.45
                                + fund["stock_fund_score"] * 0.35
                                + shape["n_score"] * 0.20 + hat_bonus
-                               + quality["quality_score"] * 0.03, 2)
+                               + quality["quality_score"] * 0.03
+                               + c.get("leader_bonus", 0.0), 2)
             decision = ej.assess_candidate(c, ctx, trap=trap, fake=fake, quality=quality)
             c["decision"] = decision["decision"]
             c["decision_label"] = decision["label"]
@@ -1029,6 +1142,8 @@ def _write_archive(result: Dict[str, Any], gate: Dict[str, Any]) -> str:
             "code": r["code"], "name": r.get("name", ""),
             "price": r.get("price"), "change": r.get("change"),
             "main_sector": r.get("main_sector"), "sector_score": r.get("sector_score"),
+            "leader_title": r.get("leader_title") or "无",
+            "leader_bonus": r.get("leader_bonus", 0.0),
             "sector_main_net_wan": sf.get("main_net_wan"),
             "sector_net_ratio": sf.get("net_ratio"),
             "sector_consecutive_days": sf.get("consecutive_days"),
@@ -1063,8 +1178,31 @@ def _write_archive(result: Dict[str, Any], gate: Dict[str, Any]) -> str:
         "data_gaps": result.get("data_gaps", []),
         "disclaimer": DISCLAIMER,
     }
+    archive["judgement_review"] = ej.review_judgement(archive, {"rows": []})
     _write_json(path, archive)
     return str(path)
+
+
+def _persist_run_artifacts(result: Dict[str, Any]) -> None:
+    """零候选/异常早退时补齐 gate_endday 与 archive 留痕（不改变打分、门槛、档位与排序）。"""
+    as_of = str(result.get("as_of", ""))
+    gate = dict(result.get("final_gate") or {})
+    gate.setdefault("gate_name", "妙想互查·盘中最后一道关口")
+    gate.setdefault("mode", ENDDAY_MODE)
+    gate.setdefault("mode_label", MODE_LABELS.get(ENDDAY_MODE, ENDDAY_MODE))
+    gate.setdefault("as_of", as_of)
+    gate.setdefault("checked_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    gate.setdefault("approved", [])
+    gate.setdefault("blocked", [])
+    gate.setdefault("mx_calls", int(result.get("mx_calls", 0)))
+    gate.setdefault("disclaimer", DISCLAIMER)
+    gate["pre_filter_rejects"] = result.get("reject_log") or []
+    PICK_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    gate_path = PICK_ARCHIVE_DIR / f"gate_{ENDDAY_MODE}_{as_of}.json"
+    if not gate_path.exists():
+        _write_json(gate_path, gate)
+    if not (ARCHIVE_DIR / f"archive_{as_of}.json").exists():
+        result["archive_path"] = _write_archive(result, gate)
 
 
 def render_report(result: Dict[str, Any]) -> str:
@@ -1089,6 +1227,20 @@ def render_report(result: Dict[str, Any]) -> str:
                          f"{s['consecutive_days']} 日 | {s['score']:.1f} | {s['basis']} |")
     else:
         lines.append("- 无资金确认的主线板块，按纪律不出票（非主线仅在个股主力极强 + 独立催化时豁免）")
+    ap = result.get("active_pool") or {}
+    lines += ["", "## 一·补、30 日滚动活股池与核对清单范围限制", ""]
+    if ap.get("size"):
+        lines.append(f"- 来源：{ap.get('source') or 'var/active_stock_pool/active_pool.json'}；"
+                     f"池快照 {ap.get('as_of')}（生成 {ap.get('generated_at')}）；"
+                     f"核对清单 {ap.get('checklist_as_of')}（生成 {ap.get('checklist_generated_at')}）。")
+        lines.append(f"- 池规模 {ap.get('checklist_size', ap['size'])} 只，"
+                     f"其中通过资金复核并标记【保留参与尾盘选股】{ap['size']} 只；"
+                     "选股器结果中清单内重合 "
+                     f"{ap.get('selector_overlap', 0)} 只，池外与清单后置剔除 {ap.get('selector_outside_excluded', 0)} 只。")
+        lines.append("- 硬限制：尾盘只允许在核对清单标记【保留参与尾盘选股】的标的内筛选，池外及清单后置标的一律不选；"
+                     "板块龙一/龙二给予更高权重，炸板试盘标的重点看承接，不直接当强势涨停。")
+    else:
+        lines.append("- 活股池核对清单缺失或保留标的为空，按纪律 fail-closed，不跑到池外选股。")
     lines += ["", "## 二、放行清单（最多 3 只）", ""]
     rows = result.get("results") or []
     if rows:
@@ -1133,6 +1285,80 @@ def render_report(result: Dict[str, Any]) -> str:
         lines.append(f"- {result['note']}")
     lines.append(f"- 互查统计：{gate.get('note', '')}")
     lines.append("- 只做风险拦截、资金/结构证据留痕与记账，不给买卖指令，不做正向收益保证；所有结论附来源与时点。")
+    lines += ["", f"> {DISCLAIMER}", ""]
+    return "\n".join(lines)
+
+
+def render_tail_candidates(result: Dict[str, Any], pool: Optional[Dict[str, Any]] = None) -> str:
+    """尾盘候选清单：池内标的 + 【成功涨停】/【炸板试盘】标记 + 五维打分 + 逻辑与风险点。"""
+    from src.strategy import active_pool_checklist as apc
+    from src.strategy import active_stock_pool as asp
+    p = pool if pool is not None else asp.load_pool(result.get("as_of"))
+    chk = apc.load_checklist(result.get("as_of"))
+    leaders = chk.get("leaders") or {}
+    profiles = {x.get("code"): x for x in (p.get("profiles") or [])}
+    rows = result.get("results") or []
+    gate = result.get("final_gate") or {}
+    as_of = _format_date(result.get("as_of"))
+    ml = (result.get("hot_mainline") or {})
+    lines = [
+        f"# 尾盘候选清单（{as_of}｜30 日滚动活股池核对清单内）", "",
+        f"> **数据源与时点**：尾盘资金主线流程 {result.get('window', '14:30')} + "
+        f"核对清单 {chk.get('as_of')}（生成 {chk.get('generated_at')}）+ 妙想互查终审 {gate.get('checked_at', '')}；"
+        f"红涨绿跌。仅作候选留痕，不给买卖指令。",
+        "",
+        f"- 池规模：{chk.get('pool_size', len(p.get('codes') or []))} 只，通过资金复核并标记【保留参与尾盘选股】"
+        f"{chk.get('retained_count', 0)} 只；尾盘仅允许在保留标的内筛选，池外及清单后置标的一律不选。",
+        f"- 候选权重：【涨停标的】1.0、【炸板试盘标的】0.7（对应池内标记【成功涨停】/【炸板试盘】）；"
+        f"炸板票重点看承接，不直接当强势涨停。",
+        f"- 板块地位：按板块内部「涨停时间 > 连板高度 > 板块资金强度 > 封板质量」标龙一/龙二/龙三，"
+        f"龙一 +5、龙二 +3、龙三 +1 加权；龙头只是相对地位，不等于一定强势。",
+        f"- 五维打分（各 20 分，总分 100 后乘标记权重）：主线题材 + 板块资金 + 主力净额 + 量价 + 均线共振。",
+        "",
+        "## 一、终审放行候选（最多 3 只）", "",
+    ]
+    if rows:
+        lines += ["| 代码 | 名称 | 标记 | 权重 | 板块地位 | 现价 | 涨幅 | 主力净额(万)/占比 | 板块资金分 | 五维总分 | 逻辑 | 风险点 |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in rows:
+            prof = profiles.get(r["code"]) or {}
+            fund = r.get("fund") or {}
+            ns = r.get("n_shape") or {}
+            high, low = r.get("high"), r.get("low")
+            close_pos = None
+            if high and low and high > low and r.get("price"):
+                close_pos = (r["price"] - low) / (high - low)
+            quote = {
+                "price": r.get("price"), "chg_pct": r.get("change"),
+                "amount_wan": r.get("amount_wan"),
+                "main_net_wan": r.get("main_net_wan") if r.get("main_net_wan") is not None else fund.get("main_net_wan"),
+                "vol_ratio": r.get("volume_ratio"), "close_pos": close_pos,
+                "ma_bull": bool(ns.get("ma5_gt_ma20")),
+            }
+            sig = asp.tail_signal(prof or {"code": r["code"], "name": r.get("name", ""),
+                                           "primary_tag": r.get("active_tag") or "成功涨停"},
+                                  quote, mainline=ml, sector_fund=r.get("sector_flow"))
+            net = sig["main_net_wan"]
+            ratio = sig["net_ratio_pct"]
+            net_s = f"{net:+,.0f} / {ratio:.2f}%" if (net is not None and ratio is not None) else "未覆盖"
+            leader_title = r.get("leader_title") or (leaders.get(r["code"]) or {}).get("title") or "无"
+            logic = f"板块地位{leader_title}；" + str(sig["logic"]).replace("|", "／")
+            risk = str(r.get("risk_notes") or [])[:1]
+            risk = sig["risk"] if isinstance(risk, str) else (sig["risk"] + "；" + "；".join((r.get("risk_notes") or [])[:2]))
+            lines.append(
+                f"| {r['code']} | {r.get('name', '')} | {sig['tag']} | {sig['tag_weight']:.1f} | "
+                f"{leader_title} | {r.get('price') or '—'} | {(f'{r['change']:+.2f}%' if r.get('change') is not None else '—')} | "
+                f"{net_s} | {r.get('sector_score') or 0:.1f} | **{sig['total']:.2f}** | "
+                f"{logic} | {risk.replace('|', '／')} |")
+    else:
+        lines.append("- 无放行标的（活股池为空、条件不足或妙想终审 fail-closed，按纪律不硬凑）")
+    lines += ["", "## 二、数据缺口与纪律", ""]
+    for gap in result.get("data_gaps") or []:
+        lines.append(f"- {gap}")
+    for gap in (p.get("data_gaps") or []):
+        lines.append(f"- 活股池缺口：{gap}")
+    lines.append("- 选股宝涨停原因接口 504 不可用，涨停原因以行业/主线题材/概念归因代理，不臆测原始公告原因。")
+    lines.append(f"- 终审统计：{gate.get('note', '')}")
     lines += ["", f"> {DISCLAIMER}", ""]
     return "\n".join(lines)
 
@@ -1231,9 +1457,14 @@ def main() -> None:
         print(f"尾盘档案验证｜{args.as_of}｜状态 {res['status']}｜溢价率 {res.get('premium_rate')}")
         return
     res = pick_endday_flow(args.as_of, args.top_n, save_cache=not args.no_cache)
+    if not args.no_cache:
+        _persist_run_artifacts(res)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     fname = f"尾盘选股推票_{args.as_of}.md"
     (OUTPUT_DIR / fname).write_text(render_report(res), encoding="utf-8")
+    from src.strategy import active_stock_pool as asp
+    (OUTPUT_DIR / f"尾盘候选清单_{args.as_of}.md").write_text(
+        render_tail_candidates(res, asp.load_pool(args.as_of)), encoding="utf-8")
     gate = res.get("final_gate") or {}
     print(f"尾盘资金主线选股｜{args.as_of}｜总池 {res.get('pre_pool_size', 0)}｜"
           f"终审前 {len(res.get('pre_gate_results') or [])}｜放行 {len(res.get('results') or [])}｜"

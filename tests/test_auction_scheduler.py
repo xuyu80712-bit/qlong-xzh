@@ -83,6 +83,7 @@ def test_refresh_first_board_pool(tmp_path, monkeypatch):
     from src.strategy import first_board
 
     monkeypatch.setattr(sch.ap, "ROOT", tmp_path)
+    monkeypatch.setattr(first_board, "ARCHIVE_DIR", tmp_path / "var" / "limitup_archive")
     calls = []
 
     def fake_refresh(base):
@@ -96,14 +97,23 @@ def test_refresh_first_board_pool(tmp_path, monkeypatch):
     snaps.mkdir(parents=True)
     (snaps / "2026-12-25.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr("src.data.trading_calendar.prev_trading_day", lambda: "20261225")   # 交易日历为紧凑格式
-    assert "首板池已更新为基准日 2026-12-25：首板 9 只" in sch.refresh_first_board_pool()
+    assert "首板池[关注池快照降级]已更新为基准日 2026-12-25：首板 9 只" in sch.refresh_first_board_pool()
     assert calls == ["2026-12-25"]
 
-    # 缺少上一交易日收盘快照 → 保留旧池并说明
+    # 全市场涨停建档存在 → 优先取归档通道
+    arch = tmp_path / "var" / "limitup_archive"
+    arch.mkdir(parents=True)
+    (arch / "2026-12-25.json").write_text("{}", encoding="utf-8")
+    calls.clear()
+    assert "首板池[全市场涨停建档]已更新为基准日 2026-12-25" in sch.refresh_first_board_pool()
+    assert calls == ["2026-12-25"]
+
+    # 缺少上一交易日建档与收盘快照 → 保留旧池并说明
+    (arch / "2026-12-25.json").unlink()
     (tmp_path / "var" / "watchlist_snapshots" / "2026-12-25.json").unlink()
     calls.clear()
     msg = sch.refresh_first_board_pool()
-    assert "缺少 2026-12-25 的收盘跟踪快照" in msg and "2026-12-24" in msg and calls == []
+    assert "缺少 2026-12-25 的全市场涨停建档与收盘跟踪快照" in msg and "2026-12-24" in msg and calls == []
 
     # 基准日已是上一交易日 → 不动
     monkeypatch.setattr(first_board, "load_pool", lambda: {"base_date": "2026-12-25"})

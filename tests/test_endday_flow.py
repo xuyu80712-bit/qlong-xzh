@@ -7,6 +7,24 @@ from src.strategy import endday_flow as ef
 from src.strategy import intraday_picks as ip
 
 
+def _patch_active_pool(monkeypatch, codes):
+    """尾盘选股已硬限制在核对清单【保留参与尾盘选股】标的内，为测试注入池快照与清单。"""
+    import src.strategy.active_pool_checklist as apc
+    import src.strategy.active_stock_pool as asp
+
+    monkeypatch.setattr(asp, "load_pool", lambda as_of=None: {
+        "as_of": "2026-12-28", "generated_at": "2026-12-28 15:40:00",
+        "codes": [c for c, _ in codes],
+        "profiles": [{"code": c, "name": n, "primary_tag": "成功涨停"} for c, n in codes],
+        "success_limit_up_count": len(codes), "broken_try_count": 0,
+    })
+    monkeypatch.setattr(apc, "load_checklist", lambda as_of=None: {
+        "as_of": "2026-12-28", "generated_at": "2026-12-28 15:40:00",
+        "pool_size": len(codes), "retained_count": len(codes),
+        "retained_codes": [c for c, _ in codes], "leaders": {}, "rows": [],
+    })
+
+
 class FakeMX:
     configured = True
 
@@ -181,6 +199,7 @@ def test_pick_endday_flow_caps_3_and_writes_archive(monkeypatch, tmp_path):
     monkeypatch.setattr(ef, "_detect_hat_bonus", lambda *a, **k: (0.0, ""))
     codes = [("600868", "梅雁吉祥"), ("002012", "凯恩股份"), ("002235", "安妮股份"),
              ("603138", "海量数据"), ("600152", "维科技术")]
+    _patch_active_pool(monkeypatch, codes)
     raw = {"provider": "tdx", "degraded": False, "hard_match_total": 5,
            "candidate_total": 5, "notes": [], "results": [
                {"code": c, "name": n, "price": 10.4, "change": 3.0, "turnover": 5.0,
@@ -192,6 +211,8 @@ def test_pick_endday_flow_caps_3_and_writes_archive(monkeypatch, tmp_path):
     monkeypatch.setattr(ef, "_sector_amount_by_board", lambda x: {"小金属": 200000.0})
     monkeypatch.setattr(ef, "load_sector_funds_cache", lambda d: {"boards": {}})
     monkeypatch.setattr(ef, "_load_history", lambda *a, **k: _n_shape_series()[:4])
+    import src.strategy.mainline_intel as mi
+    monkeypatch.setattr(mi, "up_ratio_of", lambda d: None)  # 隔离本地日线缓存，固定无上涨占比口径
     sector = _sector_payload([("801054", "小金属", 9.4, 200, 0.7)])
     stock = _stock_payload([(c, n, 10.4, 10.6, 10.2, 3.0, 5.0, 40.0, 20.0,
                              1.2 - 0.12 * i, 0.8 - 0.08 * i, 0.4 - 0.04 * i, -0.3)

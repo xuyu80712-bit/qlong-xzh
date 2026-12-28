@@ -35,7 +35,8 @@ from src.strategy.one_into_two import BID_OPEN_MAX, BID_OPEN_MIN, INTEL_DIR
 PICK_ARCHIVE_DIR = OUTPUT_DIR.parent / "var" / "intraday_gate"
 BID_MODE = "bid"
 ENDDAY_MODE = "endday"
-MODE_LABELS = {BID_MODE: "09:27 一进二竞价推票", ENDDAY_MODE: "14:30 尾盘选股推票"}
+MODE_LABELS = {BID_MODE: "09:27 一进二竞价推票", ENDDAY_MODE: "14:30 尾盘选股推票",
+               "limitup_bid": "09:30 涨停股首板/2板热度三选"}
 BID_QUOTE_CLAUSE = "开盘价、最新价、涨跌幅、换手率、流通市值、主力净流入资金"
 INTRADAY_PRICE_TOL = 0.01       # 盘中实时价相对容差 1%
 INTRADAY_PCT_TOL = 1.0          # 盘中涨跌幅容差 1 个百分点

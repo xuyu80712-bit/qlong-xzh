@@ -1105,6 +1105,60 @@ def get_mainline_intel(as_of: Optional[str] = None) -> Dict[str, Any]:
     return _read_json(files[-1]) or {"available": False}
 
 
+@app.get("/api/hot-mainline")
+def get_hot_mainline(as_of: Optional[str] = None) -> Dict[str, Any]:
+    """热点主线快照（接入根目录 热点主线.html 同源四路数据与 100 分主线评分，只读）。"""
+    from src.data.hot_mainline import load_snapshot
+    if as_of:
+        token = str(as_of).replace("-", "")
+        if not token.isdigit() or len(token) != 8:
+            raise HTTPException(400, "as_of 须为 YYYYMMDD 或 YYYY-MM-DD")
+        data = load_snapshot(token)
+        if not data:
+            raise HTTPException(404, f"未生成 {token} 的热点主线快照")
+        return data
+    data = load_snapshot()
+    if not data:
+        return {"available": False, "note": "暂无热点主线快照，可执行 POST /api/hot-mainline/refresh 生成"}
+    return data
+
+
+@app.post("/api/hot-mainline/refresh")
+def refresh_hot_mainline(as_of: Optional[str] = None, days: int = 5) -> Dict[str, Any]:
+    """刷新热点主线快照（与 15:12 收盘定时快照同源，不改任何核心选股门槛）。"""
+    from src.data.hot_mainline import build_snapshot
+    data = build_snapshot(as_of=as_of, n_days=max(1, min(int(days), 10)))
+    if data.get("status") != "ok":
+        raise HTTPException(502, f"热点主线快照生成失败：{data}")
+    return {k: data.get(k) for k in ("status", "date", "generated_at", "n_days",
+                                     "source", "mainline_count", "data_gaps", "snapshot_path")}
+
+
+@app.get("/hot-mainline", include_in_schema=False)
+def hot_mainline_dashboard():
+    """托管 热点主线.html 看板（系统统一入口，与 /api/hot-mainline 共用数据口径）。"""
+    from src.data.hot_mainline import DASHBOARD_PATH
+    if not DASHBOARD_PATH.is_file():
+        raise HTTPException(404, "热点主线.html 不存在")
+    return FileResponse(DASHBOARD_PATH, media_type="text/html; charset=utf-8")
+
+
+@app.get("/api/active-pool")
+def get_active_pool(as_of: Optional[str] = None, code: Optional[str] = None) -> Dict[str, Any]:
+    """短线活股基础池（只读）：近 30 自然日涨停/炸板活股，每日尾盘选股唯一候选范围。"""
+    from src.strategy.active_stock_pool import load_pool
+    data = load_pool(as_of)
+    if code:
+        prof = next((p for p in (data.get("profiles") or []) if p.get("code") == str(code).zfill(6)), None)
+        if not prof:
+            raise HTTPException(404, f"代码 {code} 不在活股池内或档案不存在")
+        return prof
+    if not data.get("codes"):
+        return {"available": False, "note": "活股池缺失或为空，尾盘选股按纪律 fail-closed，不池外选股",
+                "as_of": data.get("as_of")}
+    return data
+
+
 @app.get("/api/cold-pool")
 def get_cold_pool(as_of: Optional[str] = None) -> Dict[str, Any]:
     """冷门低价股池每日档案与累计进度（只读研究层，不干预 gain4_pick 出票排序）"""
@@ -1200,6 +1254,12 @@ TOOL_CATALOG: List[Dict[str, Any]] = [
     {"name": "strategy_catalog", "label": "选股策略目录", "method": "GET", "path": "/api/strategy-catalog",
      "description": "读取 9 大类选股策略目录（拐点抄底/顺势中继/强势突破/基本面初选/三剑客/长波突进/基本面优选/量价异动/资金异动）及其子策略与系统模块映射",
      "arguments": {"category": "可选，大类 id 或名称，不传返回全部"}},
+    {"name": "hot_mainline", "label": "热点主线看板数据", "method": "GET", "path": "/api/hot-mainline",
+     "description": "接入根目录 热点主线.html 的四路上游（选股宝涨停池/东财 push2ex 涨停池/东财概念+行业板块行情/东财题材热度）与 100 分主线评分体系，产出主线板块、题材热度榜与个股题材归因；只读参照，不改 gain4_pick 与 14:30 核心门槛；看板入口 /hot-mainline",
+     "arguments": {"as_of": "可选，交易日 YYYYMMDD 或 YYYY-MM-DD，不传返回最新"}},
+    {"name": "active_pool", "label": "短线活股基础池", "method": "GET", "path": "/api/active-pool",
+     "description": "近 30 自然日涨停/炸板活股与逐只个股档案（首次入池、涨停/炸板日期、涨停原因代理、主力资金、板块），固定剔除创业板/科创板/北交所/ST/银行证券/风险股；每日尾盘选股唯一候选范围，池外不选股；不改 gain4_pick 与 14:30 核心打分门槛",
+     "arguments": {"as_of": "可选，YYYYMMDD 或 YYYY-MM-DD，不传返回当前池；code 可选，传则返回单只个股档案"}},
     {"name": "mainline_intel", "label": "短线主线情报验证", "method": "GET", "path": "/api/mainline-intel",
      "description": "只读情报层：板块资金持续/脉冲/逆势/回流判定 × 公开催化交叉核验、主线分级、避雷清单与收盘档案校验；仅作复盘与人工观察池，不自动送入 gain4_pick 主选股、不改出票排序",
      "arguments": {"as_of": "可选，交易日 YYYYMMDD，不传返回最新"}},
@@ -1286,6 +1346,10 @@ def tools_call(req: ToolCallRequest) -> Dict[str, Any]:
                                   with_gate=bool(args.get("with_gate", True)))
         if req.name == "strategy_catalog":
             return strategy_catalog(category=args.get("category"))
+        if req.name == "hot_mainline":
+            return get_hot_mainline(as_of=args.get("as_of"))
+        if req.name == "active_pool":
+            return get_active_pool(as_of=args.get("as_of"), code=args.get("code"))
         if req.name == "mainline_intel":
             return get_mainline_intel(as_of=args.get("as_of"))
         if req.name == "cold_pool":

@@ -1,0 +1,73 @@
+{
+  "rule_name": "涨停股首板/2板热度三选",
+  "version": "v1.2",
+  "schedule": {
+    "archive": "每交易日 15:30（收盘后，全市场涨停建档 + 当月复盘台账刷新）",
+    "hot_mainline": "每交易日 15:12（收盘后，热点主线.html 同源快照）",
+    "pick": "下一交易日 09:30（集合竞价后）"
+  },
+  "data_sources": {
+    "archive": "东方财富妙想 mx_stocks_screener（当日全市场涨停股，经 MXClient 直连）",
+    "hot_mainline": "src/data/hot_mainline.py（移植 热点主线.html 四路上游：选股宝涨停池/东财 push2ex 涨停池/东财概念+行业板块行情/东财题材热度，落盘 var/hot_mainline/）",
+    "quote": "东方财富妙想 mx_comprehensive_finance_data（次日 09:30 竞价后开盘价/最新价/涨跌幅/换手率/流通市值/主力净流入资金）",
+    "final_gate": "东方财富妙想互查终审（mx_final_gate.run_intraday_gate，fail-closed）"
+  },
+  "archive_scope": {
+    "universe": "当日全市场涨停股全部入档，标注连续涨停天数与板别阶段；次日三选仅取首板/2板",
+    "profile_build_limit": 20,
+    "profile_build_scope": "仅对符合次日筛选硬门槛的 4-15 元首板/2板主板股建个股档案，避免一次撞上游配额"
+  },
+  "hard_filters": {
+    "streak_days": [1, 2],
+    "streak_label": "首板（连续涨停天数=1）或 2 板（连续涨停天数=2）",
+    "price_min": 4.0,
+    "price_max": 15.0,
+    "mainboard_prefixes": ["600", "601", "603", "605", "000", "001", "002", "003"],
+    "exclude_st": true,
+    "exclude_cold_sectors": ["银行", "证券", "保险", "券商", "农业", "种植", "农牧", "食品", "餐饮", "酒楼"],
+    "float_mv_max_yi": 250.0,
+    "exclude_one_word_limit_up": true
+  },
+  "heat_weights": {
+    "board_resonance": 20,
+    "seal_quality": 20,
+    "fund_heat": 20,
+    "auction_heat": 25,
+    "streak_stage": 10,
+    "hot_tag": 5
+  },
+  "heat_definition": {
+    "board_resonance": "取 max(同申万行业涨停家数 / 5 × 20, 热点主线.html 100 分主线强度 / 100 × 20)，封顶 20；主线强度综合涨停梯队25+资金持续性20+抗跌独立性15+赚钱广度10+逻辑30，并附题材热度榜(hotValue/hotRank)作参照；无主线快照时回退纯行业涨停家数口径并标注缺口",
+    "seal_quality": "封单额 ≥1亿 12分 / ≥0.3亿 8分 / >0 4分；首次封板时间 ≤10:30 加 8 分",
+    "fund_heat": "合格池内主力净额/成交额占比排名百分位 × 20；主力净额 ≤0 记 0",
+    "auction_heat": "次日 09:30 高开 2%~6% 记 25；0%~2% 或 6%~8% 记 15；>8% 记 5；低开记 0",
+    "streak_stage": "2 板记 10；首板记 6",
+    "hot_tag": "概念含「东方财富热股」记 5，否则 0"
+  },
+  "top_n": 3,
+  "short_fill_policy": "不足 3 只按实际放行数输出，不硬凑、不放宽阈值",
+  "data_gaps": [
+    "东方财富热股标签仅覆盖部分涨停股，缺失记 0 分并如实标注，不臆测",
+    "集合竞价成交量当前数据源未覆盖，不参与打分",
+    "选股宝涨停池不可用时降级东财 push2ex（行业口径），无题材归因与涨停原因，主线强度按东财行业板块评分",
+    "热点主线快照为上一交易日收盘时点，09:30 仅作板块热度背景参照，不替代竞价实时资金"
+  ],
+  "hot_mainline_integration": {
+    "dashboard_source": "G:\\qlong-xzh\\热点主线.html",
+    "engine": "src/data/hot_mainline.py",
+    "snapshot_dir": "var/hot_mainline/",
+    "api": "/api/hot-mainline",
+    "dashboard_route": "/hot-mainline",
+    "score_cap": 20,
+    "fallback": "主线快照缺失时板块共振回退同申万行业涨停家数口径",
+    "boundary": "只做板块热度参照与六维打分中的板块共振维度，不改硬门槛、不改总分上限、不干预 gain4_pick.py 与 14:30 endday_flow"
+  },
+  "monthly_review": {
+    "trigger": "每交易日 15:30 建档成功后自动幂等刷新当月台账；亦可用 python -m src.strategy.limitup_heat_pick monthly --month YYYY-MM 补算",
+    "source": "var/limitup_archive/<YYYY-MM-DD>.json 逐日全市场涨停档案（只读聚合，不改写原档案）",
+    "json_output": "var/limitup_archive/monthly_<YYYY-MM>.json",
+    "markdown_output": "output/涨停股月度复盘_<YYYY-MM>.md",
+    "metrics": "建档交易日数、累计涨停/首板/2板/高位连板家次、日均涨停、次日 4-15 元合格家次、逐日明细、月度高频涨停股 Top30、行业涨停家次 Top20、数据缺口",
+    "completeness_note": "月度统计仅覆盖已建档交易日；上线前的交易日无档案，不臆测补齐"
+  }
+}
