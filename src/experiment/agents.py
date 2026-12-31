@@ -10,11 +10,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .config import AGENT_IDS, REASON_LABELS, SNAPSHOT_TIME
+from .config import REASON_LABELS, SNAPSHOT_TIME
 from .models import MarketSnapshot, Pick, Submission
 
 ROOT = Path(__file__).resolve().parents[2]
 AGENT_DIR = ROOT / "var" / "experiment" / "agents"
+
+# 注意：治理收口（GOV-005）后，真正的四路通道是 config.CHANNELS
+# （LocModel/QwenGoStocks/RaccoonStocks/finance-select），由 channels.py 读取。
+# 这里的 SelectionAgent 仅作为「提交对象」的通用构造/校验工具（供测试与复用），
+# 不再承担「四体策略分工」的语义。
+AGENT_IDS = ("A", "B", "C", "D")
 
 # 策略函数：接收快照，返回次日组合的 picks 列表（框架注入；具体策略由各智能体实现）
 Strategy = Callable[[MarketSnapshot], List[Pick]]

@@ -31,17 +31,24 @@ def test_idempotent_record_keeps_chain_valid(tmp_path):
 
 
 def test_run_submissions_idempotent(tmp_path, monkeypatch):
+    import json
+
     from src.experiment import ledger as ledger_mod
-    from src.experiment.models import MarketSnapshot, Pick, SnapshotQuote
+    from src.experiment.config import CHANNEL_PATHS
     from src.experiment.runner import run_submissions
 
     monkeypatch.setattr(ledger_mod, "LEDGER_DIR", str(tmp_path / "ledger"))
-    monkeypatch.setattr("src.experiment.agents.AGENT_DIR", tmp_path / "agents")
-    snap = MarketSnapshot(date="2026-12-31", snapshot_time="15:30",
-                          quotes=[SnapshotQuote("600519", "贵州茅台", close=1500.0)])
-    strat = lambda s: [Pick("600519", "贵州茅台", 0.3, "动量", 1, "强势")]
-    run_submissions(snap, {a: strat for a in "ABCD"})
-    run_submissions(snap, {a: strat for a in "ABCD"})
-    # 四个 agent 各一条，重复运行不增加
+    root = tmp_path
+    # 四路各写一份提交档案
+    for ch in ("LocModel", "QwenGoStocks", "RaccoonStocks", "finance-select"):
+        path = root / CHANNEL_PATHS[ch]["morning"].format(date="20261231")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "channel": ch, "trade_date": "2026-12-31", "generated_at": "t",
+            "status": "ok", "picks": [{"code": "600519", "name": "贵州茅台", "reasons": ["强势"]}],
+        }, ensure_ascii=False), encoding="utf-8")
+    run_submissions("2026-12-31", root=root)
+    run_submissions("2026-12-31", root=root)
+    # 四个通道各一条，重复运行不增加
     subs = [r for r in ledger_mod.read_records(str(tmp_path / "ledger")) if r.kind == "submission"]
     assert len(subs) == 4

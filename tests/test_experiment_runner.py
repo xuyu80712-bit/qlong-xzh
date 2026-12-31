@@ -1,10 +1,10 @@
-"""四体选股实验编排入口测试：快照 → 四体提交 → 复盘 的端到端链路。"""
+"""四路实验编排入口测试：快照 → 通道提交读取 → 复盘 的端到端链路。"""
 import json
 
 import pytest
 
 from src.experiment import ledger
-from src.experiment.models import MarketSnapshot, Pick, SnapshotQuote
+from src.experiment.models import MarketSnapshot, Pick, SnapshotQuote, Submission
 from src.experiment.runner import generate_snapshot, run_review, run_submissions
 
 
@@ -16,52 +16,55 @@ def _snap():
     ])
 
 
-def _strategies():
-    def a(s):
-        return [Pick("600519", "贵州茅台", 0.4, "动量", 2, "强势突破")]
+def _write_channel(root, channel, date, picks):
+    """按通道路径模板写一份真实提交档案（模拟四路各自落盘）。"""
+    from src.experiment.config import CHANNEL_PATHS
 
-    def b(s):
-        return [Pick("000858", "五粮液", 0.4, "反转", 3, "超跌反弹")]
-
-    def c(s):
-        return [Pick("601318", "中国平安", 0.3, "基本面", 5, "低估值")]
-
-    def d(s):
-        return [Pick("600519", "贵州茅台", 0.35, "事件驱动", 1, "利好催化")]
-
-    return {"A": a, "B": b, "C": c, "D": d}
+    tpl = CHANNEL_PATHS[channel]["morning"]
+    path = root / tpl.format(date=date.replace("-", ""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "channel": channel, "trade_date": date, "generated_at": "2026-12-31T15:30:00",
+        "status": "ok", "picks": picks,
+    }, ensure_ascii=False), encoding="utf-8")
+    return path
 
 
 def test_end_to_end(tmp_path, monkeypatch):
-    base = str(tmp_path)
-    monkeypatch.setattr(ledger, "LEDGER_DIR", base + "/ledger_root")  # 通过 base_dir 传入更稳妥
+    monkeypatch.setattr(ledger, "LEDGER_DIR", str(tmp_path / "ledger"))
+    root = tmp_path
 
-    snap = _snap()
-    subs = run_submissions(snap, _strategies())
-    assert len(subs) == 4
-    assert {s.agent for s in subs} == {"A", "B", "C", "D"}
+    _write_channel(root, "LocModel", "2026-12-31",
+                   [{"code": "600519", "name": "贵州茅台", "reasons": ["强势突破"]}])
+    _write_channel(root, "QwenGoStocks", "2026-12-31",
+                   [{"code": "000858", "name": "五粮液", "reasons": ["打板"]}])
+    _write_channel(root, "RaccoonStocks", "2026-12-31",
+                   [{"code": "601318", "name": "中国平安", "reasons": ["低估值"]}])
+    _write_channel(root, "finance-select", "2026-12-31",
+                   [{"code": "600519", "name": "贵州茅台", "reasons": ["事件驱动"]}])
 
-    # 次日行情：A/D 持有的茅台涨 10%，B 五粮液跌 5%，C 平安涨 2%
+    subs = run_submissions("2026-12-31", slot="morning", root=root)
+    assert {s.agent for s in subs} == {"LocModel", "QwenGoStocks", "RaccoonStocks", "finance-select"}
+
     nxt = {"600519": 1650.0, "000858": 114.0, "601318": 51.0}
     prev = {"600519": 1500.0, "000858": 120.0, "601318": 50.0}
     result = run_review("2026-12-31", subs,
-                        next_close={a: nxt for a in "ABCD"},
-                        prev_close={a: prev for a in "ABCD"},
+                        next_close={s.agent: nxt for s in subs},
+                        prev_close={s.agent: prev for s in subs},
                         out_path=tmp_path / "report.md")
 
-    # A（茅台+10%）领先
-    assert result["scores"][0]["agent"] == "A"
+    # LocModel 与 finance-select 都持有茅台（+10%）并列领先
+    assert result["scores"][0]["agent"] in {"LocModel", "finance-select"}
     assert (tmp_path / "report.md").exists()
     text = (tmp_path / "report.md").read_text(encoding="utf-8")
-    assert "日报" in text and "A 领先" in text
-    # A 与 D 都持有茅台，触发趋同风险
+    assert "日报" in text
+    # LocModel 与 finance-select 同持茅台，触发趋同风险
     assert any(a["kind"] == "趋同风险" for a in result["anomalies"])
 
 
 def test_generate_snapshot_with_quotes(tmp_path, monkeypatch):
     from src.experiment import snapshot as snap_mod
     monkeypatch.setattr(snap_mod, "SNAP_DIR", tmp_path / "snaps")
-    base = str(tmp_path / "ledger")
     snap = generate_snapshot("2026-12-31",
                              quotes=[{"code": "600519", "name": "贵州茅台", "close": 1500.0}],
                              from_active_pool=False)

@@ -9,7 +9,7 @@ import statistics
 from datetime import date as _date
 from typing import Any, Dict, List, Optional
 
-from .config import AGENT_IDS, CONVERGENCE_THRESHOLD, METRICS
+from .config import CHANNELS, CONVERGENCE_THRESHOLD, METRICS
 from .models import Anomaly, DailyScore, PickReview, Submission
 
 

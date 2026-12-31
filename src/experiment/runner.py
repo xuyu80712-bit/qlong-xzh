@@ -1,11 +1,11 @@
 """四体选股实验编排入口（主系统视角）。
 
-一个交易日流程：
-1. generate_snapshot —— 主系统生成 15:30 统一数据快照（复用活股池可交易池）；
-2. run_submissions —— 四个选股智能体各自独立决策、提交锁定、写入台账；
-3. run_review —— 收盘考核，成绩 + 逐票点评 + 异常项 + 一句话日报。
+一个交易日流程（治理收口 GOV-005：四路 = LocModel/QwenGoStocks/RaccoonStocks/finance-select）：
+1. run_submissions —— 只读读取四路当日提交档案，登记台账（不替通道选股、不改其策略）；
+2. run_review —— 收盘考核，成绩 + 逐票点评 + 异常项 + 一句话日报。
 
-主系统只当裁判：考核完成前不向四体泄露他人结果，不下达选股指令。
+主系统只当裁判/教练/台账管理员：考核完成前不向四路泄露他人结果，不下达选股指令。
+QwenGoStocks 为「只复查」通道：只读结果、算分、出报告、检异常，不改其阈值/窗口/方向。
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import ledger
-from .agents import SelectionAgent, make_agents
-from .config import AGENT_IDS
+from .channels import read_all_channels
+from .config import CHANNELS
 from .models import Anomaly, DailyScore, MarketSnapshot, Pick, PickReview, Submission
 from .referee import (
     detect_anomalies, next_day_return, rank_scores, render_report, review_picks,
@@ -24,7 +24,6 @@ from .referee import (
 from .snapshot import (
     build_snapshot, load_snapshot, save_snapshot, snapshot_from_local_kline,
 )
-from .strategies import default_strategies
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = ROOT / "output"
@@ -44,18 +43,21 @@ def generate_snapshot(date: str, quotes: Optional[List[Dict[str, Any]]] = None,
     return snap
 
 
-def run_submissions(snap: MarketSnapshot,
-                    strategies: Optional[Dict[str, Any]] = None) -> List[Submission]:
-    """四体各自独立决策并提交；结果写入台账。strategies 缺省对应空组合（待填充）。"""
-    agents = make_agents(strategies)
+def run_submissions(date: str, slot: str = "morning",
+                    root: Optional[Path] = None) -> List[Submission]:
+    """只读读取四路当日提交并登记台账（不替通道选股、不改其策略）。
+
+    返回有提交的通道列表（Submission）；缺失通道不补数据、不臆造。
+    """
     subs: List[Submission] = []
-    for aid in AGENT_IDS:
-        sub = agents[aid].submit(snap)
+    for ch, sub in read_all_channels(date, slot, root).items():
+        if sub is None:
+            continue
         subs.append(sub)
-        ledger.append_record("submission", snap.date, {
-            "agent": aid, "hash": sub.hash, "pick_count": len(sub.picks),
-            "total_position": sub.total_position,
-        }, unique_key=f"sub:{aid}")
+        ledger.append_record("submission", date, {
+            "channel": ch, "slot": slot, "hash": sub.hash,
+            "pick_count": len(sub.picks), "total_position": sub.total_position,
+        }, unique_key=f"sub:{ch}:{slot}")
     return subs
 
 
@@ -121,28 +123,10 @@ def _win_rate(values) -> float:
     return round(sum(1 for v in valid if v > 0) / len(valid), 6)
 
 
-def load_submissions(date: str, agent_dir: Optional[Path] = None) -> List[Submission]:
-    """从四体状态目录读回某日的提交（复盘只读，不改原提交）。"""
-    from .agents import AGENT_DIR
-
-    base = Path(agent_dir) if agent_dir else AGENT_DIR
-    subs: List[Submission] = []
-    for aid in AGENT_IDS:
-        path = base / aid / f"{date}.json"
-        if not path.exists():
-            continue
-        try:
-            d = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        picks = [Pick(**p) for p in d.get("picks", [])]
-        subs.append(Submission(
-            agent=d.get("agent", aid), date=d.get("date", date),
-            snapshot_time=d.get("snapshot_time", ""), snapshot_hash=d.get("snapshot_hash", ""),
-            picks=picks, total_position=d.get("total_position", 0.0),
-            cash=d.get("cash", 0.0), max_single_weight=d.get("max_single_weight", 0.40),
-            risk_note=d.get("risk_note", ""), submitted_at=d.get("submitted_at", "")))
-    return subs
+def load_submissions(date: str, slot: str = "morning",
+                     root: Optional[Path] = None) -> List[Submission]:
+    """只读读取四路某日某时段提交（复盘只读，不改原档案）。"""
+    return [s for s in read_all_channels(date, slot, root).values() if s is not None]
 
 
 def _close_map(date: str) -> Dict[str, float]:
@@ -157,8 +141,9 @@ def _close_map(date: str) -> Dict[str, float]:
 
 
 def review_previous_day(today: Optional[str] = None,
-                        out_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """复盘上一交易日的四体提交：以 T 日收盘建仓、T+1（今日）收盘结算。
+                        out_dir: Optional[Path] = None,
+                        slot: str = "morning") -> Dict[str, Any]:
+    """复盘上一交易日四路提交：以 T 日收盘建仓、T+1（今日）收盘结算。
 
     返回 {status, reviewed, scores, reviews, anomalies, conclusion, report_path}；
     数据未就绪或无提交时返回 status='skip' 且 reason 说明，不抛异常。
@@ -173,9 +158,9 @@ def review_previous_day(today: Optional[str] = None,
         return {"status": "skip", "reason": "交易日历不可用，无法确定上一交易日"}
     prev_date = f"{prev_compact[:4]}-{prev_compact[4:6]}-{prev_compact[6:]}"
 
-    subs = load_submissions(prev_date)
+    subs = load_submissions(prev_date, slot=slot)
     if not subs:
-        return {"status": "skip", "reason": f"{prev_date} 无四体提交记录"}
+        return {"status": "skip", "reason": f"{prev_date} 无四路提交记录"}
 
     prev_map = _close_map(prev_date)
     next_map = _close_map(day)
@@ -184,17 +169,18 @@ def review_previous_day(today: Optional[str] = None,
 
     out = run_review(
         prev_date, subs,
-        next_close={a: next_map for a in AGENT_IDS},
-        prev_close={a: prev_map for a in AGENT_IDS},
+        next_close={s.agent: next_map for s in subs},
+        prev_close={s.agent: prev_map for s in subs},
         out_path=(Path(out_dir) if out_dir else OUTPUT_DIR) / f"四体复盘日报_{prev_date}.md")
     return {"status": "ok", "reviewed": prev_date, **out}
 
 
-def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """一个交易日的实验主流程：生成 15:30 快照 → 四体提交 → 台账落盘。
+def run_daily(date: Optional[str] = None, slot: str = "morning") -> Dict[str, Any]:
+    """一个交易日的实验主流程：生成 15:30 快照 → 只读读取四路提交 → 台账落盘。
 
-    strategies 缺省用四体默认策略（A 动量 / B 反转 / C 基本面 / D 事件驱动）。
-    返回 {snapshot, submissions, quote_count} 摘要，供调度器记录。
+    主系统只做复查：读取 LocModel/QwenGoStocks/RaccoonStocks/finance-select 的提交档案，
+    不替任何通道选股、不改其阈值/窗口/方向。
+    返回 {snapshot, submissions, quote_count, channels} 摘要，供调度器记录。
     """
     from datetime import datetime
 
@@ -208,8 +194,9 @@ def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] =
     save_snapshot(snap)
     ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)},
                          unique_key=f"snap:{snap.date}")
-    subs = run_submissions(snap, strategies if strategies is not None else default_strategies())
-    return {"snapshot": snap, "submissions": subs, "quote_count": len(snap.quotes)}
+    subs = run_submissions(day, slot=slot)
+    return {"snapshot": snap, "submissions": subs, "quote_count": len(snap.quotes),
+            "channels": [s.agent for s in subs]}
 
 
 # ---------------------------------------------------------------- 周报 / 月报
@@ -231,16 +218,16 @@ def _period_agents_data(days: List[str], base_dir: Optional[str] = None) -> Dict
     picks = [r for r in ledger.read_records(base_dir)
              if r.kind == "pick_result" and r.date in days]
 
-    daily_by_agent: Dict[str, List[float]] = {a: [] for a in AGENT_IDS}
+    daily_by_agent: Dict[str, List[float]] = {a: [] for a in CHANNELS}
     for r in sorted(scores, key=lambda x: x.date):
         daily_by_agent[r.payload.get("agent", "")].append(r.payload.get("next_day_return"))
 
-    pick_by_agent: Dict[str, List[Dict[str, Any]]] = {a: [] for a in AGENT_IDS}
+    pick_by_agent: Dict[str, List[Dict[str, Any]]] = {a: [] for a in CHANNELS}
     for r in picks:
         pick_by_agent[r.payload.get("agent", "")].append(r.payload)
 
     out: Dict[str, Dict[str, Any]] = {}
-    for a in AGENT_IDS:
+    for a in CHANNELS:
         ps = pick_by_agent[a]
         wins = sum(1 for p in ps if (p.get("result") or 0) > 0)
         n = len(ps)
@@ -273,7 +260,7 @@ def generate_period_report(kind: str, end: str, out_dir: Optional[Path] = None,
         return {"status": "skip", "reason": f"近 {span} 交易日无成绩记录，无法生成{kind}"}
 
     scores = [period_score(a, end, data[a]["daily_returns"], data[a]["win_rate"], None)
-              for a in AGENT_IDS]
+              for a in CHANNELS]
     scores = rank_scores(scores)
     leader = scores[0].agent if scores else "—"
 
@@ -297,7 +284,7 @@ def generate_period_report(kind: str, end: str, out_dir: Optional[Path] = None,
 def _weekly_observations(data: Dict[str, Dict[str, Any]]) -> List[str]:
     """周报观察项：仅建议自查，不含整改令。"""
     obs: List[str] = []
-    for a in AGENT_IDS:
+    for a in CHANNELS:
         d = data[a]
         if d["win_rate"] is not None and d["win_rate"] < 0.5:
             obs.append(f"{a} 本周胜率 {d['win_rate']:.0%} 低于 50%，建议自查选股理由与结果是否自洽")
@@ -313,7 +300,7 @@ def _monthly_attribution(data: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]
     from .referee import wilson_interval
 
     out = []
-    for a in AGENT_IDS:
+    for a in CHANNELS:
         d = data[a]
         wins = round((d["win_rate"] or 0) * d["sample"])
         ci = wilson_interval(wins, d["sample"]) if d["sample"] else None

@@ -1,17 +1,55 @@
-"""实验配置：考核口径、股票池规则、理由标签、红线常量。
+"""实验配置：四路通道登记、考核口径、红线常量。
+
+治理收口（GOV-005）：四路 = LocModel / QwenGoStocks / RaccoonStocks / finance-select。
+- QwenGoStocks（LIMIT-UP LAB）：单独放行，系统只复查结果（读提交、算分、出报告、检异常）；
+- LocModel / RaccoonStocks / finance-select：接入、口径对齐、统一考核、异常检测；
+- 主系统只复查、不干预：不改阈值、不改窗口、不暗示方向、不替它选股。
+LIMIT-UP LAB 是 QwenGoStocks 的内部策略分支，不单列第五路，月度归因时单独说明。
 
 口径在实验期间（一个月）内锁定，不可修改；发现重大问题只记录、上报，不擅自变更。
 """
-from typing import Dict, Final
+from typing import Dict, Final, List
 
-# 四体标识
-AGENT_IDS: Final = ("A", "B", "C", "D")
+# 四路通道（治理收口：四路=四路，不存在第五路）
+CHANNELS: Final = ("LocModel", "QwenGoStocks", "RaccoonStocks", "finance-select")
 
-# 理由标签（DEC-001 规定）
-REASON_LABELS: Final = ("动量", "反转", "基本面", "事件驱动", "其他")
+# 只复查通道：系统对其只读提交、算分、出报告、检异常，不下任何策略指令
+REVIEW_ONLY_CHANNELS: Final = ("QwenGoStocks",)
+
+# 各通道提交档案路径（相对仓库根），slot -> 路径模板；YYYYMMDD 由调用方替换
+# 对齐项 1：落盘路径登记，不改其格式、不补数据
+CHANNEL_PATHS: Final = {
+    "LocModel": {"morning": "LocModel/picks/{date}_927.json",
+                 "tail": "LocModel/tail_picks/{date}_1430.json"},
+    "QwenGoStocks": {"morning": "QwenGoStocks/runs/{date}_morning.json",
+                     "tail": "QwenGoStocks/runs/{date}_tail.json"},
+    "RaccoonStocks": {"morning": "RaccoonStocks/runs/{date}_morning.json",
+                      "tail": "RaccoonStocks/runs/{date}_tail.json"},
+    "finance-select": {"morning": "finance-select/data/picks/{date}_0927.json",
+                       "tail": "finance-select/data/picks/{date}_1430.json"},
+}
+
+# 考核口径登记（对齐项 2）：各通道买点/卖点/股票池/收益计算/提交时间，只登记不强统一
+CHANNEL_METRICS: Final = {
+    "LocModel": {"buy": "9:27 竞价参考价", "sell": "次日 10:00 卖出",
+                 "pool": "沪深主板 4~15 元", "return": "参考价→次日卖出价",
+                 "submit_time": "09:27 竞价"},
+    "QwenGoStocks": {"buy": "开盘参考价", "sell": "次日 10:00 卖出",
+                     "pool": "沪深主板 4~15 元（打板分支）", "return": "参考价→次日卖出价",
+                     "submit_time": "09:27 竞价"},
+    "RaccoonStocks": {"buy": "09:27 竞价参考价", "sell": "次日 10:00 卖出",
+                      "pool": "沪深主板 4~15 元", "return": "参考价→次日卖出价",
+                      "submit_time": "09:27 竞价"},
+    "finance-select": {"buy": "T 日开盘价", "sell": "T+1 收盘",
+                       "pool": "沪深主板 4~15 元", "return": "开盘价→收盘价",
+                       "submit_time": "09:27 竞价"},
+}
 
 # 统一数据时点（DEC-001 规定每日 15:30 快照）
 SNAPSHOT_TIME: Final = "15:30"
+
+# 理由标签（提交档案 reason 归类用）
+REASON_LABELS: Final = ("动量", "反转", "基本面", "事件驱动", "打板", "其他")
 
 # ---------------------------------------------------------------- 考核口径（锁定）
 # 次日收益率：T 日提交组合，T+1 日以 T 日收盘价建仓、T+1 日收盘价结算，组合加权。
@@ -29,7 +67,7 @@ METRICS: Final = {
 
 # 单票权重 / 仓位约束（异常判定阈值）
 MAX_SINGLE_WEIGHT: Final = 0.40  # 单票最大权重默认上限（红线：单票满仓需自评说明）
-CONVERGENCE_THRESHOLD: Final = 0.60  # 与其他体重合 >60% 标记趋同风险
+CONVERGENCE_THRESHOLD: Final = 0.60  # 与其他通道重合 >60% 标记趋同风险
 
 # 考核口径锁定：运行期禁止修改（测试通过快照对比保证）
 LOCKED_METRIC_KEYS: Final = tuple(sorted(METRICS))
@@ -43,3 +81,18 @@ def metric_formula(name: str) -> str:
 def locked_metrics() -> Dict[str, str]:
     """返回锁定的考核口径副本（调用方只读，不得修改 METRICS 本身）。"""
     return dict(METRICS)
+
+
+def is_review_only(channel: str) -> bool:
+    """该通道是否为「只复查」通道（系统只读结果，不下策略指令）。"""
+    return channel in REVIEW_ONLY_CHANNELS
+
+
+def channel_submission_paths(channel: str) -> Dict[str, str]:
+    """返回某通道 morning/tail 提交路径模板。"""
+    return CHANNEL_PATHS.get(channel, {})
+
+
+def channel_metrics(channel: str) -> Dict[str, str]:
+    """返回某通道登记的考核口径（买点/卖点/股票池/收益/提交时间）。"""
+    return CHANNEL_METRICS.get(channel, {})

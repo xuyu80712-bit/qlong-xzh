@@ -103,10 +103,11 @@ def test_agent_submit_persists_locked(tmp_path):
 
 
 def test_make_agents_isolation(tmp_path):
+    from src.experiment.agents import AGENT_IDS
     strategies = {aid: (lambda s, aid=aid: [Pick("600519", "贵州茅台", 0.3, "动量", 1, aid)])
-                  for aid in config.AGENT_IDS}
+                  for aid in AGENT_IDS}
     agents = make_agents(strategies)
-    assert set(agents) == set(config.AGENT_IDS)
+    assert set(agents) == set(AGENT_IDS)
     assert agents["A"].agent_id != agents["B"].agent_id
     assert agents["A"].base_dir != agents["B"].base_dir  # 独立状态目录
 

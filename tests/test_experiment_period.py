@@ -13,22 +13,22 @@ from src.experiment.runner import generate_period_report
 
 def _seed(base, dates):
     """按日期写 score + pick_result 台账记录，模拟一段时间的复盘结果。"""
-    # 每个 agent 每日收益交替，让排名可区分
-    daily = {"A": [0.02, 0.01, -0.01, 0.03, 0.01],
-             "B": [-0.01, 0.02, 0.01, -0.02, 0.00],
-             "C": [0.01, 0.01, 0.02, 0.01, 0.02],
-             "D": [0.00, 0.01, -0.02, 0.01, -0.01]}
+    from src.experiment.config import CHANNELS
+
+    daily = {"LocModel": [0.02, 0.01, -0.01, 0.03, 0.01],
+             "QwenGoStocks": [-0.01, 0.02, 0.01, -0.02, 0.00],
+             "RaccoonStocks": [0.01, 0.01, 0.02, 0.01, 0.02],
+             "finance-select": [0.00, 0.01, -0.02, 0.01, -0.01]}
     for i, d in enumerate(dates):
-        for a in "ABCD":
+        for a in CHANNELS:
             r = daily[a][i % len(daily[a])]
             ledger.append_record("score", d, {"agent": a, "next_day_return": r,
                                              "win_rate": 0.6 if r > 0 else 0.3,
                                              "rank": 1}, base_dir=base)
-            # 每 agent 当日 3 票，其中按收益正负决定胜负票数
             for j in range(3):
                 win = (r > 0 and j == 0) or (r <= 0 and j == 2)
                 ledger.append_record("pick_result", d, {
-                    "agent": a, "code": f"{a}{j}00", "reason_label": "动量",
+                    "agent": a, "code": f"{a[:2]}{j}00", "reason_label": "动量",
                     "result": 0.05 if win else -0.03}, base_dir=base)
 
 

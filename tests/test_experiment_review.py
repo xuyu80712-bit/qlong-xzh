@@ -1,10 +1,9 @@
-"""复盘读回与 review_previous_day 测试。"""
+"""复盘读回与 review_previous_day 测试（四路通道版）。"""
 import json
 
 import pytest
 
-from src.experiment.agents import SelectionAgent
-from src.experiment.models import MarketSnapshot, Pick, SnapshotQuote
+from src.experiment.models import MarketSnapshot, SnapshotQuote
 from src.experiment.runner import load_submissions, review_previous_day
 
 
@@ -16,46 +15,50 @@ def _q(code, close):
     return SnapshotQuote(code, f"股票{code}", close=close)
 
 
-def _write_submission(agent_dir, agent, date, codes, weights):
-    a = SelectionAgent(agent, base_dir=agent_dir / agent)
-    picks = [Pick(c, f"股票{c}", w, "动量", 1, f"理由-{c}") for c, w in zip(codes, weights)]
-    a._persist(type("S", (), {
-        "agent": agent, "date": date, "snapshot_time": "15:30", "snapshot_hash": "h",
-        "picks": picks, "total_position": sum(weights), "cash": 0.0,
-        "max_single_weight": 0.4, "risk_note": "", "submitted_at": "t", "hash": "x",
-    })())
+def _write_channel(root, channel, date, picks):
+    from src.experiment.config import CHANNEL_PATHS
+
+    tpl = CHANNEL_PATHS[channel]["morning"]
+    path = root / tpl.format(date=date.replace("-", ""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "channel": channel, "trade_date": date, "generated_at": "t",
+        "status": "ok", "picks": picks,
+    }, ensure_ascii=False), encoding="utf-8")
 
 
 def test_load_submissions_roundtrip(tmp_path):
-    _write_submission(tmp_path, "A", "2026-12-30", ["600519", "000858"], [0.4, 0.6])
-    _write_submission(tmp_path, "B", "2026-12-30", ["601318"], [0.3])
-    subs = load_submissions("2026-12-30", agent_dir=tmp_path)
-    assert {s.agent for s in subs} == {"A", "B"}
-    a = next(s for s in subs if s.agent == "A")
-    assert [(p.code, p.weight) for p in a.picks] == [("600519", 0.4), ("000858", 0.6)]
+    _write_channel(tmp_path, "LocModel", "2026-12-30",
+                   [{"code": "600519", "name": "贵州茅台", "reasons": ["强势"]}])
+    _write_channel(tmp_path, "RaccoonStocks", "2026-12-30",
+                   [{"code": "601318", "name": "中国平安", "reasons": ["低估值"]}])
+    subs = load_submissions("2026-12-30", root=tmp_path)
+    assert {s.agent for s in subs} == {"LocModel", "RaccoonStocks"}
+    loc = next(s for s in subs if s.agent == "LocModel")
+    assert loc.picks[0].code == "600519"
 
 
 def test_load_submissions_missing_date_empty(tmp_path):
-    assert load_submissions("1990-01-01", agent_dir=tmp_path) == []
+    assert load_submissions("1990-01-01", root=tmp_path) == []
 
 
 def test_review_previous_day_end_to_end(tmp_path, monkeypatch):
     import src.experiment.runner as runner
     import src.experiment.ledger as ledger
-    from src.experiment import snapshot as snap_mod
 
-    # 上一交易日提交
-    _write_submission(tmp_path / "agents", "A", "2026-12-30", ["600519"], [0.4])
-    _write_submission(tmp_path / "agents", "B", "2026-12-30", ["000858"], [0.4])
-    _write_submission(tmp_path / "agents", "C", "2026-12-30", ["601318"], [0.3])
-    _write_submission(tmp_path / "agents", "D", "2026-12-30", ["600519"], [0.3])
+    root = tmp_path / "repo"
+    _write_channel(root, "LocModel", "2026-12-30",
+                   [{"code": "600519", "name": "贵州茅台", "reasons": ["强势"]}])
+    _write_channel(root, "QwenGoStocks", "2026-12-30",
+                   [{"code": "000858", "name": "五粮液", "reasons": ["打板"]}])
+    _write_channel(root, "RaccoonStocks", "2026-12-30",
+                   [{"code": "601318", "name": "中国平安", "reasons": ["低估值"]}])
+    _write_channel(root, "finance-select", "2026-12-30",
+                   [{"code": "600519", "name": "贵州茅台", "reasons": ["事件驱动"]}])
 
-    monkeypatch.setattr("src.experiment.agents.AGENT_DIR", tmp_path / "agents")
     monkeypatch.setattr(ledger, "LEDGER_DIR", str(tmp_path / "ledger_root"))
-
-    # 交易日历：今日 12-31，上一交易日 12-30
     monkeypatch.setattr("src.data.trading_calendar.prev_trading_day", lambda d=None: "20261230")
-    # 收盘价：12-30 建仓价 vs 12-31 结算价
+
     def fake_kline(date):
         closes = {
             "2026-12-30": [("600519", 1500.0), ("000858", 120.0), ("601318", 50.0)],
@@ -64,17 +67,22 @@ def test_review_previous_day_end_to_end(tmp_path, monkeypatch):
         return _snap(date, [_q(c, p) for c, p in closes])
     monkeypatch.setattr(runner, "snapshot_from_local_kline", fake_kline)
 
+    # 让 load_submissions 默认读 tmp 下的通道档案
+    import src.experiment.channels as ch
+    monkeypatch.setattr(ch, "ROOT", root)
+
     r = review_previous_day("2026-12-31", out_dir=tmp_path)
     assert r["status"] == "ok" and r["reviewed"] == "2026-12-30"
-    # A 茅台 +10% 领先，B 五粮液 -5%
-    assert r["scores"][0]["agent"] == "A"
+    # LocModel / finance-select 茅台 +10% 领先
+    assert r["scores"][0]["agent"] in {"LocModel", "finance-select"}
     assert (tmp_path / "四体复盘日报_2026-12-30.md").exists()
 
 
 def test_review_previous_day_skip_no_submissions(tmp_path, monkeypatch):
     import src.experiment.runner as runner
+    import src.experiment.channels as ch
 
-    monkeypatch.setattr("src.experiment.agents.AGENT_DIR", tmp_path / "agents")
+    monkeypatch.setattr(ch, "ROOT", tmp_path / "empty_repo")
     monkeypatch.setattr("src.data.trading_calendar.prev_trading_day", lambda d=None: "20261230")
     r = review_previous_day("2026-12-31")
-    assert r["status"] == "skip" and "无四体提交" in r["reason"]
+    assert r["status"] == "skip" and "无四路提交" in r["reason"]

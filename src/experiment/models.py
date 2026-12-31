@@ -60,6 +60,7 @@ class Pick:
     reason_label: str
     hold_period: int
     reason: str
+    ref_price: Optional[float] = None      # 通道档案里的参考价（只读保留，供参考）
 
 
 @dataclass(frozen=True)
