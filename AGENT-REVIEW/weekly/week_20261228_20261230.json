@@ -1,0 +1,496 @@
+{
+  "week_start": "20261228",
+  "week_end": "20261230",
+  "scoring_version": "v2.0",
+  "results": [
+    {
+      "channel": "LocModel",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "trading_days_in_week": 3,
+      "pick_days": 2,
+      "archived_days": 3,
+      "metrics": {
+        "selected": 18,
+        "excluded_timing": 6,
+        "verified_proxy": 6,
+        "awaiting_or_unverified": 6,
+        "t1_close_ge_4_count": 1,
+        "t1_high_ge_4_count": 1,
+        "t1_close_positive_count": 2,
+        "t1_close_ge_4_rate_pct": 16.67,
+        "t1_high_ge_4_rate_pct": 16.67,
+        "t1_close_positive_rate_pct": 33.33,
+        "t1_avg_close_return_pct": -3.81
+      },
+      "metrics_by_mode": {
+        "morning": {
+          "selected": 9,
+          "excluded_timing": 3,
+          "verified_proxy": 3,
+          "awaiting_or_unverified": 3,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 1,
+          "t1_close_ge_4_rate_pct": 0.0,
+          "t1_high_ge_4_rate_pct": 0.0,
+          "t1_close_positive_rate_pct": 33.33,
+          "t1_avg_close_return_pct": -4.18
+        },
+        "tail": {
+          "selected": 9,
+          "excluded_timing": 3,
+          "verified_proxy": 3,
+          "awaiting_or_unverified": 3,
+          "t1_close_ge_4_count": 1,
+          "t1_high_ge_4_count": 1,
+          "t1_close_positive_count": 1,
+          "t1_close_ge_4_rate_pct": 33.33,
+          "t1_high_ge_4_rate_pct": 33.33,
+          "t1_close_positive_rate_pct": 33.33,
+          "t1_avg_close_return_pct": -3.45
+        }
+      },
+      "process_score": 85.0,
+      "process_breakdown": {
+        "archive_integrity": 30.0,
+        "timing_and_attribution": 15,
+        "discipline": 20,
+        "improvement_delivery": 20.0,
+        "first_week_baseline": true,
+        "previous_tasks_checked": 0,
+        "previous_tasks_completed": 0
+      },
+      "performance_status": "insufficient_sample",
+      "performance_score": null,
+      "performance_breakdown": {},
+      "total_score": null,
+      "previous_tasks_verification": [],
+      "new_improvement_tasks": [
+        {
+          "id": "20261228-loc-filename",
+          "channel": "LocModel",
+          "priority": 1,
+          "issue": "9:27 运行档案按基准日命名，与实际运行日错开一天，复盘需按 generated_at 纠偏",
+          "action": "修改 LocModel/scheduler/run_morning.py 与 auction_pick_927.py 的输出文件名为实际运行日 execution_date",
+          "acceptance": "下一运行日生成的 *_927.json 文件名日期与 generated_at 运行日一致",
+          "verify_key": "loc_filename_fixed"
+        },
+        {
+          "id": "20261228-loc-tail-window",
+          "channel": "LocModel",
+          "priority": 1,
+          "issue": "尾盘候选清单在 14:30—15:00 盘中窗口之外生成，不能作为当时实时推荐",
+          "action": "将 live_pool.py candidates 的落盘时间固定在 14:30—15:00，收盘后重建另存为 rebuild 档案",
+          "acceptance": "新生成 candidates_<date>.json 的 generated_at 落在 14:30—15:00，且不再触发 exclude_from_stats",
+          "verify_key": "loc_tail_window"
+        },
+        {
+          "id": "20261228-locmodel-own-review",
+          "channel": "LocModel",
+          "priority": 3,
+          "issue": "本周未发现该通道自有复盘留痕",
+          "action": "在通道自有复盘目录补齐每日复盘记录，形成自省闭环",
+          "acceptance": "下周该目录出现本周日期范围内的复盘文件",
+          "verify_key": "own_review_artifact"
+        }
+      ],
+      "anomalies": [
+        "LocModel 文件名沿用基准日 20261225，实际运行日 20261228（按运行日归属）",
+        "LocModel 文件名沿用基准日 20261228，实际运行日 20261229（按运行日归属）",
+        "LocModel 文件名沿用基准日 20261229，实际运行日 20261230（按运行日归属）",
+        "LocModel base_date 与文件名不符：20261231_927.json",
+        "LocModel 尾盘清单时点异常，已排除统计：candidates_20261228.json 16:40"
+      ],
+      "disclaimer": "仅为研究复盘与只读对照；出票价为盘中快照价或开盘价，不是实际成交价，T+1最高涨幅不是可兑现收益，不构成投资建议。仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
+    },
+    {
+      "channel": "QwenGoStocks",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "trading_days_in_week": 3,
+      "pick_days": 0,
+      "archived_days": 1,
+      "metrics": {
+        "selected": 1,
+        "excluded_timing": 1,
+        "verified_proxy": 0,
+        "awaiting_or_unverified": 0,
+        "t1_close_ge_4_count": 0,
+        "t1_high_ge_4_count": 0,
+        "t1_close_positive_count": 0,
+        "t1_close_ge_4_rate_pct": null,
+        "t1_high_ge_4_rate_pct": null,
+        "t1_close_positive_rate_pct": null,
+        "t1_avg_close_return_pct": null
+      },
+      "metrics_by_mode": {
+        "morning": {
+          "selected": 1,
+          "excluded_timing": 1,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        },
+        "tail": {
+          "selected": 0,
+          "excluded_timing": 0,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        }
+      },
+      "process_score": 80.0,
+      "process_breakdown": {
+        "archive_integrity": 10.0,
+        "timing_and_attribution": 30,
+        "discipline": 20,
+        "improvement_delivery": 20.0,
+        "first_week_baseline": true,
+        "previous_tasks_checked": 0,
+        "previous_tasks_completed": 0
+      },
+      "performance_status": "insufficient_sample",
+      "performance_score": null,
+      "performance_breakdown": {},
+      "total_score": null,
+      "previous_tasks_verification": [],
+      "new_improvement_tasks": [
+        {
+          "id": "20261228-qwengostocks-freshness-morning",
+          "channel": "QwenGoStocks",
+          "priority": 1,
+          "issue": "morning 运行档案与上游快照超出 20 分钟新鲜度窗口（auction 时差 182 分钟 > 20 分钟；gate 时差 182 分钟 > 20 分钟）",
+          "action": "把该通道 morning 实际运行前移到上游快照生成后 20 分钟内，并核对定时触发时刻",
+          "acceptance": "下一周 runs/<date>_<mode>.json 中来源快照与 run_at 时差均不超过窗口",
+          "verify_key": "freshness_window"
+        },
+        {
+          "id": "20261228-qwengostocks-samples",
+          "channel": "QwenGoStocks",
+          "priority": 2,
+          "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+          "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+          "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+          "verify_key": "sample_accumulation"
+        }
+      ],
+      "anomalies": [],
+      "disclaimer": "仅为研究复盘与只读对照；出票价为盘中快照价或开盘价，不是实际成交价，T+1最高涨幅不是可兑现收益，不构成投资建议。仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
+    },
+    {
+      "channel": "RaccoonStocks",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "trading_days_in_week": 3,
+      "pick_days": 0,
+      "archived_days": 1,
+      "metrics": {
+        "selected": 0,
+        "excluded_timing": 0,
+        "verified_proxy": 0,
+        "awaiting_or_unverified": 0,
+        "t1_close_ge_4_count": 0,
+        "t1_high_ge_4_count": 0,
+        "t1_close_positive_count": 0,
+        "t1_close_ge_4_rate_pct": null,
+        "t1_high_ge_4_rate_pct": null,
+        "t1_close_positive_rate_pct": null,
+        "t1_avg_close_return_pct": null
+      },
+      "metrics_by_mode": {
+        "morning": {
+          "selected": 0,
+          "excluded_timing": 0,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        },
+        "tail": {
+          "selected": 0,
+          "excluded_timing": 0,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        }
+      },
+      "process_score": 80.0,
+      "process_breakdown": {
+        "archive_integrity": 10.0,
+        "timing_and_attribution": 30,
+        "discipline": 20,
+        "improvement_delivery": 20.0,
+        "first_week_baseline": true,
+        "previous_tasks_checked": 0,
+        "previous_tasks_completed": 0
+      },
+      "performance_status": "insufficient_sample",
+      "performance_score": null,
+      "performance_breakdown": {},
+      "total_score": null,
+      "previous_tasks_verification": [],
+      "new_improvement_tasks": [
+        {
+          "id": "20261228-raccoonstocks-freshness-morning",
+          "channel": "RaccoonStocks",
+          "priority": 1,
+          "issue": "morning 运行档案与上游快照超出 20 分钟新鲜度窗口（auction 时差 96 分钟 > 20 分钟；gate 时差 96 分钟 > 20 分钟）",
+          "action": "把该通道 morning 实际运行前移到上游快照生成后 20 分钟内，并核对定时触发时刻",
+          "acceptance": "下一周 runs/<date>_<mode>.json 中来源快照与 run_at 时差均不超过窗口",
+          "verify_key": "freshness_window"
+        },
+        {
+          "id": "20261228-raccoonstocks-samples",
+          "channel": "RaccoonStocks",
+          "priority": 2,
+          "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+          "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+          "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+          "verify_key": "sample_accumulation"
+        }
+      ],
+      "anomalies": [],
+      "disclaimer": "仅为研究复盘与只读对照；出票价为盘中快照价或开盘价，不是实际成交价，T+1最高涨幅不是可兑现收益，不构成投资建议。仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
+    },
+    {
+      "channel": "finance-select",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "trading_days_in_week": 3,
+      "pick_days": 0,
+      "archived_days": 1,
+      "metrics": {
+        "selected": 4,
+        "excluded_timing": 4,
+        "verified_proxy": 0,
+        "awaiting_or_unverified": 0,
+        "t1_close_ge_4_count": 0,
+        "t1_high_ge_4_count": 0,
+        "t1_close_positive_count": 0,
+        "t1_close_ge_4_rate_pct": null,
+        "t1_high_ge_4_rate_pct": null,
+        "t1_close_positive_rate_pct": null,
+        "t1_avg_close_return_pct": null
+      },
+      "metrics_by_mode": {
+        "morning": {
+          "selected": 3,
+          "excluded_timing": 3,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        },
+        "tail": {
+          "selected": 1,
+          "excluded_timing": 1,
+          "verified_proxy": 0,
+          "awaiting_or_unverified": 0,
+          "t1_close_ge_4_count": 0,
+          "t1_high_ge_4_count": 0,
+          "t1_close_positive_count": 0,
+          "t1_close_ge_4_rate_pct": null,
+          "t1_high_ge_4_rate_pct": null,
+          "t1_close_positive_rate_pct": null,
+          "t1_avg_close_return_pct": null
+        }
+      },
+      "process_score": 80.0,
+      "process_breakdown": {
+        "archive_integrity": 10.0,
+        "timing_and_attribution": 30,
+        "discipline": 20,
+        "improvement_delivery": 20.0,
+        "first_week_baseline": true,
+        "previous_tasks_checked": 0,
+        "previous_tasks_completed": 0
+      },
+      "performance_status": "insufficient_sample",
+      "performance_score": null,
+      "performance_breakdown": {},
+      "total_score": null,
+      "previous_tasks_verification": [],
+      "new_improvement_tasks": [
+        {
+          "id": "20261228-fs-window",
+          "channel": "finance-select",
+          "priority": 1,
+          "issue": "本周出票档案均为非盘中窗口补算/生成，不能作为当时实时推荐（档案于 03:12 生成（非morning盘中窗口），留痕但不计入成绩分母；档案于 03:12 生成（非tail盘中窗口），留痕但不计入成绩分母）",
+          "action": "把 finance-select 0927/1430 出票前移到当日盘中窗口执行并落盘原始生成时刻，避免凌晨补算冒充实时推荐",
+          "acceptance": "下周 data/picks/*.json 对应报告的生成时刻落在早盘09:15—11:35或尾盘14:25—15:05，且不再触发 exclude_from_stats",
+          "verify_key": "fs_in_window"
+        },
+        {
+          "id": "20261228-finance-select-samples",
+          "channel": "finance-select",
+          "priority": 2,
+          "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+          "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+          "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+          "verify_key": "sample_accumulation"
+        },
+        {
+          "id": "20261228-finance-select-own-review",
+          "channel": "finance-select",
+          "priority": 3,
+          "issue": "本周未发现该通道自有复盘留痕",
+          "action": "在通道自有复盘目录补齐每日复盘记录，形成自省闭环",
+          "acceptance": "下周该目录出现本周日期范围内的复盘文件",
+          "verify_key": "own_review_artifact"
+        }
+      ],
+      "anomalies": [],
+      "disclaimer": "仅为研究复盘与只读对照；出票价为盘中快照价或开盘价，不是实际成交价，T+1最高涨幅不是可兑现收益，不构成投资建议。仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
+    }
+  ],
+  "excellence": {
+    "trigger": "any_channel_excellent",
+    "proposal_eligible": false,
+    "eligible_channels": [],
+    "system_benchmark": {
+      "selected": 54,
+      "excluded_timing": 0,
+      "verified_proxy": 41,
+      "awaiting_or_unverified": 13,
+      "t1_close_ge_4_count": 9,
+      "t1_high_ge_4_count": 25,
+      "t1_close_positive_count": 19,
+      "t1_close_ge_4_rate_pct": 21.95,
+      "t1_high_ge_4_rate_pct": 60.98,
+      "t1_close_positive_rate_pct": 46.34,
+      "t1_avg_close_return_pct": -0.06
+    },
+    "per_channel": {
+      "LocModel": {
+        "cumulative_verified_samples": 6,
+        "cumulative_pick_days": 2,
+        "iso_weeks": 1,
+        "cumulative_hit_rate_pct": 16.67,
+        "cumulative_avg_return_pct": -3.81,
+        "cumulative_positive_rate_pct": 33.33,
+        "excess_hit_vs_system_pct": -5.28,
+        "excess_avg_vs_system_pct": -3.75,
+        "checks": {
+          "cumulative_samples": false,
+          "cumulative_days": false,
+          "iso_weeks": false,
+          "week_process_score": true,
+          "week_total_score": false,
+          "hit_rate_abs": false,
+          "avg_return_abs": false,
+          "positive_rate": false,
+          "excess_hit_vs_system": false,
+          "excess_avg_vs_system": false
+        },
+        "excellent": false
+      },
+      "QwenGoStocks": {
+        "cumulative_verified_samples": 0,
+        "cumulative_pick_days": 0,
+        "iso_weeks": 0,
+        "cumulative_hit_rate_pct": null,
+        "cumulative_avg_return_pct": null,
+        "cumulative_positive_rate_pct": null,
+        "excess_hit_vs_system_pct": null,
+        "excess_avg_vs_system_pct": null,
+        "checks": {
+          "cumulative_samples": false,
+          "cumulative_days": false,
+          "iso_weeks": false,
+          "week_process_score": true,
+          "week_total_score": false,
+          "hit_rate_abs": false,
+          "avg_return_abs": false,
+          "positive_rate": false,
+          "excess_hit_vs_system": false,
+          "excess_avg_vs_system": false
+        },
+        "excellent": false
+      },
+      "RaccoonStocks": {
+        "cumulative_verified_samples": 0,
+        "cumulative_pick_days": 0,
+        "iso_weeks": 0,
+        "cumulative_hit_rate_pct": null,
+        "cumulative_avg_return_pct": null,
+        "cumulative_positive_rate_pct": null,
+        "excess_hit_vs_system_pct": null,
+        "excess_avg_vs_system_pct": null,
+        "checks": {
+          "cumulative_samples": false,
+          "cumulative_days": false,
+          "iso_weeks": false,
+          "week_process_score": true,
+          "week_total_score": false,
+          "hit_rate_abs": false,
+          "avg_return_abs": false,
+          "positive_rate": false,
+          "excess_hit_vs_system": false,
+          "excess_avg_vs_system": false
+        },
+        "excellent": false
+      },
+      "finance-select": {
+        "cumulative_verified_samples": 0,
+        "cumulative_pick_days": 0,
+        "iso_weeks": 0,
+        "cumulative_hit_rate_pct": null,
+        "cumulative_avg_return_pct": null,
+        "cumulative_positive_rate_pct": null,
+        "excess_hit_vs_system_pct": null,
+        "excess_avg_vs_system_pct": null,
+        "checks": {
+          "cumulative_samples": false,
+          "cumulative_days": false,
+          "iso_weeks": false,
+          "week_process_score": true,
+          "week_total_score": false,
+          "hit_rate_abs": false,
+          "avg_return_abs": false,
+          "positive_rate": false,
+          "excess_hit_vs_system": false,
+          "excess_avg_vs_system": false
+        },
+        "excellent": false
+      }
+    },
+    "on_pass": "仅产出《系统修正提案》草案（写明优秀通道、假设、系统对照证据、跨周一致性与样本外回测方案）；须人工复核与R5独立审批、以新版本留痕后才可改系统，禁止自动改阈值",
+    "on_fail": "只记录四路成绩、系统对比与改进任务；禁止调参、禁止修正系统"
+  },
+  "anomalies": [
+    "LocModel 文件名沿用基准日 20261225，实际运行日 20261228（按运行日归属）",
+    "LocModel 文件名沿用基准日 20261228，实际运行日 20261229（按运行日归属）",
+    "LocModel 文件名沿用基准日 20261229，实际运行日 20261230（按运行日归属）",
+    "LocModel base_date 与文件名不符：20261231_927.json",
+    "LocModel 尾盘清单时点异常，已排除统计：candidates_20261228.json 16:40"
+  ]
+}

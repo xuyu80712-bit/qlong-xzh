@@ -1,0 +1,20 @@
+{
+  "version": "adaptive-v1",
+  "effective_from": "2026-12-30",
+  "applies_to": "RaccoonStocks only",
+  "source": "仅独立 runs/ 中已出票股票的严格 T+1 日线代理表现",
+  "lookback_trading_days": 20,
+  "minimum_pick_days_per_mode": 5,
+  "minimum_verified_per_mode": 10,
+  "minimum_coverage_ratio": 0.8,
+  "weak_t1_close_ge_4_rate_below_pct": 30,
+  "when_weak": {"mainline_min": 80, "max_candidates": 1},
+  "when_insufficient_or_not_weak": "保持 v1.0 原规则",
+  "risk_controls": [
+    "早盘与尾盘分别统计，不混合分母",
+    "数据仅允许取运行日之前的交易日；未验证与停牌不按失败或成功填充",
+    "盘中最高价达到4%不计入收盘代理成功",
+    "只收紧不放宽；不自动修改 src/、LocModel/、历史运行档案、v1.0 配置",
+    "收盘代理成功率不是可成交收益率；实际可买性没有证明"
+  ]
+}

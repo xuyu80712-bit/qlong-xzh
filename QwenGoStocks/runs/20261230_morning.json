@@ -1,0 +1,42 @@
+{
+ "status": "ok",
+ "picks": [
+  {
+   "code": "603166",
+   "name": "福达股份",
+   "price": 12.67,
+   "gap_pct": 0.78,
+   "change": -1.78,
+   "main_net_wan": 431.6,
+   "turnover": 0.66,
+   "float_mv_yi": 81.44,
+   "streak": "首板",
+   "sector": "汽车-汽车零部件-底盘与发动机系统",
+   "heat": 53.0,
+   "mainline_strength": 54.0,
+   "hot_tag": false,
+   "score": 43.6
+  }
+ ],
+ "rejected": [
+  {
+   "code": "002520",
+   "name": "日发精机",
+   "reasons": [
+    "竞价高开-3.44%不在0.0-6.0%区间",
+    "主力净额-263.4万元低于门槛（本工作区要求为正）"
+   ]
+  }
+ ],
+ "gaps": [],
+ "sources": {
+  "auction": "2026-12-30 09:34:39",
+  "gate": "2026-12-30 09:34:43",
+  "archive_date": "2026-12-29"
+ },
+ "rule_version": "v1",
+ "mode": "morning",
+ "date": "20261230",
+ "run_at": "2026-12-30T12:36:22",
+ "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}

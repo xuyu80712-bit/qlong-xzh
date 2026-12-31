@@ -1,0 +1,47 @@
+{
+  "date": "20261230",
+  "data_latest": "20261230",
+  "runs": [
+    {
+      "date": "20261230",
+      "mode": "morning",
+      "status": "no_pick",
+      "picks": [],
+      "gaps": [
+        "合格候选为零；独立门槛不放宽，也不硬凑三只"
+      ]
+    }
+  ],
+  "stock_records": [],
+  "summary": {
+    "selected": 0,
+    "verified_proxy": 0,
+    "awaiting_or_unverified": 0,
+    "t1_close_ge_4_count": 0,
+    "t1_high_ge_4_count": 0,
+    "t1_close_ge_4_rate_pct": null,
+    "t1_high_ge_4_rate_pct": null
+  },
+  "by_mode": {
+    "morning": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "tail": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    }
+  },
+  "improvement_advice": "样本不足（需至少5个出票交易日、10条可核实个股、覆盖率≥80%）；暂不提出参数或主系统改进意见，继续按 v1.1 积累真实 T+1 样本。",
+  "disclaimer": "仅为研究复盘；快照价不是实际成交价，最高涨幅不是可兑现收益，不构成投资建议。"
+}

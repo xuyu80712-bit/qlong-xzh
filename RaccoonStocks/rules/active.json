@@ -1,0 +1,5 @@
+{
+  "active_version": "v1.1",
+  "effective_from": "2026-12-31",
+  "change_policy": "只可在独立目录新增新版本并复核后更新本指针；不改系统或既有运行记录"
+}

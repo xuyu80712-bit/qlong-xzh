@@ -1,0 +1,67 @@
+{
+  "version": "v2.0",
+  "effective_from": "2026-12-31",
+  "supersedes": "weekly_scoring_v1.json",
+  "status": "frozen_baseline",
+  "owner": "AGENT-REVIEW only",
+  "channels": ["LocModel", "QwenGoStocks", "RaccoonStocks", "finance-select"],
+  "scope": "四路每周只读评分与改进督促；结果写入各通道自有文件夹；不改 src/、config/、生产出票与冻结阈值",
+  "process_score": {
+    "max": 100,
+    "weights": {
+      "archive_integrity": 30,
+      "timing_and_attribution": 30,
+      "discipline": 20,
+      "improvement_delivery": 20
+    },
+    "rules": {
+      "archive_integrity": "每运行日具备可读出票档案且日期/模式一致；缺失运行日按周内交易日比例扣分",
+      "timing_and_attribution": "按 generated_at/run_at 归属运行日；早盘09:15—11:35、尾盘14:25—15:00盘中窗口；无收盘后补建或凌晨补算冒充；快照时点可追溯",
+      "discipline": "不足不硬凑、fail-closed 留痕、未擅自放宽本通道冻结门槛",
+      "improvement_delivery": "上周改进任务完成数/总数；首周无上周任务记满分并标注首周基线"
+    }
+  },
+  "performance_score": {
+    "max": 100,
+    "min_verified_samples": 5,
+    "min_pick_days": 2,
+    "insufficient_sample_action": "不给成绩分与总分，仅出过程分与改进任务；禁止以不足样本评价策略优劣",
+    "weights": {
+      "t1_close_ge_4_rate": 40,
+      "t1_avg_close_return": 30,
+      "downside_control": 30
+    },
+    "anchors": {
+      "hit_rate_target_pct": 35.0,
+      "avg_return_full_pct": 2.0,
+      "avg_return_zero_pct": 0.0,
+      "avg_return_floor_pct": -2.0,
+      "negative_rate_full_pct": 40.0,
+      "negative_rate_zero_pct": 100.0
+    },
+    "notes": "T+1 收益为相对盘中快照价/开盘价的代理观察，与系统「次日4%」（相对涨停日收盘价）口径不同；T+1最高≥4%仅作观察不计分"
+  },
+  "total_score_weights": {"process": 0.4, "performance": 0.6},
+  "excellent_gate": {
+    "trigger": "any_channel_excellent",
+    "min_cumulative_verified_samples": 10,
+    "min_cumulative_pick_days": 5,
+    "min_cumulative_iso_weeks": 2,
+    "min_week_process_score": 80.0,
+    "min_week_total_score": 75.0,
+    "min_cumulative_close_ge_4_rate_pct": 35.0,
+    "min_cumulative_avg_close_return_pct": 1.0,
+    "min_cumulative_positive_rate_pct": 55.0,
+    "min_excess_hit_vs_system_pct": 5.0,
+    "min_excess_avg_vs_system_pct": 1.0,
+    "on_pass": "仅产出《系统修正提案》草案（写明优秀通道、假设、系统对照证据、跨周一致性与样本外回测方案）；须人工复核与R5独立审批、以新版本留痕后才可改系统，禁止自动改阈值",
+    "on_fail": "只记录四路成绩、系统对比与改进任务；禁止调参、禁止修正系统"
+  },
+  "improvement_loop": {
+    "task_file": "AGENT-REVIEW_improvement_tasks.json",
+    "deadline": "下周五收盘前",
+    "verification": "下周评分时按脚本可核验的档案证据逐条判定 completed / open",
+    "channel_ownership": "改进只在各通道自有目录内执行，不得改系统 src/ config/ 或他路目录"
+  },
+  "disclaimer": "仅为研究复盘与过程督促；快照价不是实际成交价，不构成投资建议。"
+}

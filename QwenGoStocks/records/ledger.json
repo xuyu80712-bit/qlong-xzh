@@ -1,0 +1,102 @@
+{
+ "created_at": "2026-12-30T12:36:25",
+ "records": [
+  {
+   "id": "20261230-morning-603166",
+   "pick_date": "20261230",
+   "mode": "morning",
+   "pick_at": "2026-12-30T12:36:22",
+   "code": "603166",
+   "name": "福达股份",
+   "pick_price": 12.67,
+   "score": 43.6,
+   "rule_version": "v1",
+   "gap_pct": 0.78,
+   "main_net_wan": 431.6,
+   "turnover": 0.66,
+   "sector": "汽车-汽车零部件-底盘与发动机系统",
+   "same_day": {
+    "date": "20261230",
+    "close": 12.359999656677246,
+    "pct_chg": -4.185999870300293,
+    "ret_pct": -2.45,
+    "high_pct": 2.6,
+    "low_pct": -3.71
+   },
+   "next_day": null
+  },
+  {
+   "id": "20261230-tail-603118",
+   "pick_date": "20261230",
+   "mode": "tail",
+   "pick_at": "2026-12-30T14:43:00",
+   "code": "603118",
+   "name": "共进股份",
+   "pick_price": 12.84,
+   "score": null,
+   "rule_version": "finance-select",
+   "gap_pct": null,
+   "main_net_wan": 5928.16,
+   "turnover": 6.53,
+   "sector": "通信",
+   "same_day": {
+    "date": "20261230",
+    "close": 12.710000038146973,
+    "pct_chg": -1.0125000476837158,
+    "ret_pct": -1.01,
+    "high_pct": 3.5,
+    "low_pct": -1.64
+   },
+   "next_day": null
+  },
+  {
+   "id": "20261230-tail-002585",
+   "pick_date": "20261230",
+   "mode": "tail",
+   "pick_at": "2026-12-30T14:43:00",
+   "code": "002585",
+   "name": "双星新材",
+   "pick_price": 7.2,
+   "score": null,
+   "rule_version": "finance-select",
+   "gap_pct": null,
+   "main_net_wan": 3408.68,
+   "turnover": 6.35,
+   "sector": "基础化工",
+   "same_day": {
+    "date": "20261230",
+    "close": 6.880000114440918,
+    "pct_chg": -4.444399833679199,
+    "ret_pct": -4.44,
+    "high_pct": -0.69,
+    "low_pct": -5.83
+   },
+   "next_day": null
+  },
+  {
+   "id": "20261230-tail-600626",
+   "pick_date": "20261230",
+   "mode": "tail",
+   "pick_at": "2026-12-30T14:43:00",
+   "code": "600626",
+   "name": "申达股份",
+   "pick_price": 4.52,
+   "score": null,
+   "rule_version": "finance-select",
+   "gap_pct": null,
+   "main_net_wan": 3342.2,
+   "turnover": 4.18,
+   "sector": "汽车",
+   "same_day": {
+    "date": "20261230",
+    "close": 4.309999942779541,
+    "pct_chg": -4.645999908447266,
+    "ret_pct": -4.65,
+    "high_pct": 1.77,
+    "low_pct": -5.97
+   },
+   "next_day": null
+  }
+ ],
+ "updated_at": "2026-12-30T16:16:48"
+}

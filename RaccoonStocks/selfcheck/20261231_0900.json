@@ -1,0 +1,57 @@
+{
+  "date": "20261231",
+  "checked_at": "2026-12-31T09:01:13+08:00",
+  "status": "ready",
+  "checks": [
+    {
+      "name": "交易日",
+      "ok": true,
+      "detail": "交易日历确认"
+    },
+    {
+      "name": "规则版本",
+      "ok": true,
+      "detail": "active=v1.1"
+    },
+    {
+      "name": "当日早盘档案未占用",
+      "ok": true,
+      "detail": "09:27 可写入"
+    },
+    {
+      "name": "当日尾盘档案未占用",
+      "ok": true,
+      "detail": "14:30 可写入"
+    },
+    {
+      "name": "前日早盘/尾盘待卖",
+      "ok": false,
+      "detail": "前交易日 20261230 早盘=有，尾盘=无"
+    },
+    {
+      "name": "系统09:27目录",
+      "ok": true,
+      "detail": "var/auction_picks"
+    },
+    {
+      "name": "前交易日涨停档案",
+      "ok": true,
+      "detail": "var/limitup_archive/2026-12-30.json"
+    },
+    {
+      "name": "系统14:30输出目录",
+      "ok": true,
+      "detail": "output/"
+    },
+    {
+      "name": "Tushare凭证",
+      "ok": true,
+      "detail": "仅检查存在，不输出内容"
+    },
+    {
+      "name": "妙想凭证",
+      "ok": true,
+      "detail": "10:00 实时行情回退通道"
+    }
+  ]
+}

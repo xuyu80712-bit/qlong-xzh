@@ -1,0 +1,31 @@
+{
+  "version": "strategy-config-v1",
+  "effective_from": "2026-12-31",
+  "evaluation": {
+    "morning_sell": "次一交易日10:00",
+    "tail_sell": "次一交易日10:00",
+    "primary_success": "10:00卖出价 > 选股快照参考价",
+    "secondary_hit": "10:00卖出价相对参考价 >= 4%"
+  },
+  "local_adaptation": {
+    "min_verified": 10,
+    "min_pick_days": 5,
+    "min_coverage": 0.8,
+    "weak_win_rate_pct": 40,
+    "strong_win_rate_pct": 60,
+    "strong_avg_return_pct": 1.0,
+    "score_step": 5,
+    "max_candidates_step": 1,
+    "score_ceiling": 85,
+    "max_candidates_ceiling": 3,
+    "max_candidates_floor": 1,
+    "rule": "样本达标才调整；弱于40%收紧研究分下限并减少只数，强于60%且均值>1%才小幅放宽，其余保持"
+  },
+  "system_advice": {
+    "min_verified": 20,
+    "min_pick_days": 10,
+    "min_weeks": 2,
+    "min_coverage": 0.8,
+    "rule": "只有本通道结果成熟后才输出对主系统的选股建议；不自动修改主系统"
+  }
+}

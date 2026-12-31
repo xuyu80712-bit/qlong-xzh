@@ -1,0 +1,32 @@
+{
+  "channel": "QwenGoStocks",
+  "updated_at": "20261230",
+  "tasks": [
+    {
+      "id": "20261228-qwengostocks-freshness-morning",
+      "channel": "QwenGoStocks",
+      "priority": 1,
+      "issue": "morning 运行档案与上游快照超出 20 分钟新鲜度窗口（auction 时差 182 分钟 > 20 分钟；gate 时差 182 分钟 > 20 分钟）",
+      "action": "把该通道 morning 实际运行前移到上游快照生成后 20 分钟内，并核对定时触发时刻",
+      "acceptance": "下一周 runs/<date>_<mode>.json 中来源快照与 run_at 时差均不超过窗口",
+      "verify_key": "freshness_window",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "status": "open",
+      "created_at": "20261230"
+    },
+    {
+      "id": "20261228-qwengostocks-samples",
+      "channel": "QwenGoStocks",
+      "priority": 2,
+      "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+      "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+      "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+      "verify_key": "sample_accumulation",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "status": "open",
+      "created_at": "20261230"
+    }
+  ]
+}

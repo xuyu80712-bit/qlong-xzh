@@ -1,0 +1,236 @@
+{
+  "assessed_day": "20261231",
+  "handover_day": "20270104",
+  "price_range": [
+    4.0,
+    15.0
+  ],
+  "archives": [
+    {
+      "channel": "LocModel",
+      "mode": "morning",
+      "archive": "LocModel/picks/20261231_927.json",
+      "exists": true,
+      "generated_at": "2026-12-31T09:27:01",
+      "clock": "09:27",
+      "on_time": true,
+      "status": "picks",
+      "picks": [
+        {
+          "rank": 1,
+          "code": "600241",
+          "name": "时代万恒",
+          "reference_price": 7.98,
+          "price_in_range": true,
+          "score": 56.7
+        },
+        {
+          "rank": 2,
+          "code": "002474",
+          "name": "榕基软件",
+          "reference_price": 7.6,
+          "price_in_range": true,
+          "score": 32.5
+        }
+      ],
+      "price_violations": []
+    },
+    {
+      "channel": "LocModel",
+      "mode": "tail",
+      "archive": "LocModel/tail_picks/20261231_1430.json",
+      "exists": true,
+      "generated_at": "2026-12-31T14:30:19",
+      "clock": "14:30",
+      "on_time": true,
+      "status": "picks",
+      "picks": [
+        {
+          "rank": 1,
+          "code": "603169",
+          "name": "兰石重装",
+          "reference_price": 7.14,
+          "price_in_range": true,
+          "score": 63.0
+        },
+        {
+          "rank": 2,
+          "code": "600120",
+          "name": "浙江东方",
+          "reference_price": 5.05,
+          "price_in_range": true,
+          "score": 59.5
+        }
+      ],
+      "price_violations": []
+    },
+    {
+      "channel": "QwenGoStocks",
+      "mode": "morning",
+      "archive": "QwenGoStocks/runs/20261231_morning.json",
+      "exists": false,
+      "generated_at": null,
+      "clock": null,
+      "on_time": false,
+      "status": "missing",
+      "picks": [],
+      "price_violations": []
+    },
+    {
+      "channel": "QwenGoStocks",
+      "mode": "tail",
+      "archive": "QwenGoStocks/runs/20261231_tail.json",
+      "exists": false,
+      "generated_at": null,
+      "clock": null,
+      "on_time": false,
+      "status": "missing",
+      "picks": [],
+      "price_violations": []
+    },
+    {
+      "channel": "RaccoonStocks",
+      "mode": "morning",
+      "archive": "RaccoonStocks/runs/20261231_morning.json",
+      "exists": true,
+      "generated_at": "2026-12-31T09:28:24+08:00",
+      "clock": "09:28",
+      "on_time": true,
+      "status": "no_pick",
+      "picks": [],
+      "price_violations": []
+    },
+    {
+      "channel": "RaccoonStocks",
+      "mode": "tail",
+      "archive": "RaccoonStocks/runs/20261231_tail.json",
+      "exists": true,
+      "generated_at": "2026-12-31T14:31:21+08:00",
+      "clock": "14:31",
+      "on_time": true,
+      "status": "candidates",
+      "picks": [
+        {
+          "rank": 1,
+          "code": "603577",
+          "name": "汇金通",
+          "reference_price": 7.92,
+          "price_in_range": true,
+          "score": 64.45
+        },
+        {
+          "rank": 2,
+          "code": "000151",
+          "name": "中成股份",
+          "reference_price": 9.34,
+          "price_in_range": true,
+          "score": 60.11
+        },
+        {
+          "rank": 3,
+          "code": "000020",
+          "name": "深华发Ａ",
+          "reference_price": 10.11,
+          "price_in_range": true,
+          "score": 57.62
+        }
+      ],
+      "price_violations": []
+    },
+    {
+      "channel": "finance-select",
+      "mode": "morning",
+      "archive": "finance-select/data/picks/20261231_0927.json",
+      "exists": true,
+      "generated_at": "2026-12-31T09:32:18",
+      "clock": "09:32",
+      "on_time": true,
+      "status": "picks",
+      "picks": [
+        {
+          "rank": 1,
+          "code": "600241",
+          "name": "时代万恒",
+          "reference_price": 7.98,
+          "price_in_range": true,
+          "score": 16.52
+        },
+        {
+          "rank": 2,
+          "code": "603876",
+          "name": "鼎胜新材",
+          "reference_price": 12.5,
+          "price_in_range": true,
+          "score": 6.18
+        },
+        {
+          "rank": 3,
+          "code": "002805",
+          "name": "丰元股份",
+          "reference_price": 13.48,
+          "price_in_range": true,
+          "score": -0.12
+        }
+      ],
+      "price_violations": []
+    },
+    {
+      "channel": "finance-select",
+      "mode": "tail",
+      "archive": "finance-select/data/picks/20261231_1430.json",
+      "exists": true,
+      "generated_at": "2026-12-31T17:54:35",
+      "clock": "17:54",
+      "on_time": false,
+      "status": "picks",
+      "picks": [
+        {
+          "rank": 1,
+          "code": "001202",
+          "name": "炬申股份",
+          "reference_price": 11.93,
+          "price_in_range": true,
+          "score": 115.0
+        },
+        {
+          "rank": 2,
+          "code": "002319",
+          "name": "乐通股份",
+          "reference_price": 6.96,
+          "price_in_range": true,
+          "score": 109.0
+        },
+        {
+          "rank": 3,
+          "code": "003042",
+          "name": "中农联合",
+          "reference_price": 11.04,
+          "price_in_range": true,
+          "score": 109.0
+        }
+      ],
+      "price_violations": []
+    }
+  ],
+  "overlap_on_time": [
+    {
+      "mode": "morning",
+      "code": "600241",
+      "name": "时代万恒",
+      "channels": [
+        "LocModel",
+        "finance-select"
+      ],
+      "prices": {
+        "LocModel": 7.98,
+        "finance-select": 7.98
+      },
+      "all_in_price_range": true
+    }
+  ],
+  "settlement": [
+    "- finance-select 10:00 价档案：`未落盘`",
+    "- RaccoonStocks 10:00 卖出档案：`未落盘`",
+    "- LocModel 验证档案：`未落盘`"
+  ]
+}

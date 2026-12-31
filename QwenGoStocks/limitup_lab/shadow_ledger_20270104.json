@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "instruction": "GOV-003",
+    "created": "2026-12-31",
+    "purpose": "1月4日影子台账：按 T日涨停价买 → T+1开盘卖 虚拟记账，不实盘；与实盘3%档并行记录一周，下份周报对比胜率与亏损>=6%占比",
+    "shadow_rule": {"turnover_max": 8.0, "vr_max": 1.5, "window": "T日涨停价买→T+1开盘卖"},
+    "real_rule": {"turnover_max": 3.0, "vr_max": 1.5, "window": "T日涨停价买→T+1开盘卖"},
+    "note": "影子组仅虚拟记账，不占用真实资金，不计入KPI"
+  },
+  "shadow": [
+    {"code": "600571", "name": "信雅达", "trade_date": "2027-01-04", "close_1231": 12.79, "limit_px": 14.07,
+     "turnover_pct": 5.69, "vol_ratio": 0.40, "seal_ratio": 30.9, "first_seal_time": "09:30:25",
+     "score": 17.63, "board_stage": "首板", "buy_status": "pending", "t1_open": null, "ret_pct": null},
+    {"code": "001208", "name": "华菱线缆", "trade_date": "2027-01-04", "close_1231": 11.77, "limit_px": 12.95,
+     "turnover_pct": 7.38, "vol_ratio": 1.30, "seal_ratio": 28.0, "first_seal_time": null,
+     "score": 9.82, "board_stage": "首板", "buy_status": "pending", "t1_open": null, "ret_pct": null},
+    {"code": "601360", "name": "三六零", "trade_date": "2027-01-04", "close_1231": 11.04, "limit_px": 12.14,
+     "turnover_pct": 5.46, "vol_ratio": 1.05, "seal_ratio": 10.3, "first_seal_time": "09:41:00",
+     "score": 8.82, "board_stage": "首板", "buy_status": "pending", "t1_open": null, "ret_pct": null}
+  ],
+  "real": {
+    "trade_date": "2027-01-04",
+    "signal_count": 0,
+    "status": "无信号·空仓",
+    "picks": []
+  },
+  "summary": {
+    "shadow_n": 3, "real_n": 0,
+    "shadow_win": null, "shadow_big_loss": null,
+    "real_win": null, "real_big_loss": null,
+    "comparison": "待1月5日T+1开盘后回填"
+  }
+}

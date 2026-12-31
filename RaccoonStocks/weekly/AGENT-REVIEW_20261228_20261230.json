@@ -1,0 +1,87 @@
+{
+  "channel": "RaccoonStocks",
+  "week_start": "20261228",
+  "week_end": "20261230",
+  "trading_days_in_week": 3,
+  "pick_days": 0,
+  "archived_days": 1,
+  "metrics": {
+    "selected": 0,
+    "excluded_timing": 0,
+    "verified_proxy": 0,
+    "awaiting_or_unverified": 0,
+    "t1_close_ge_4_count": 0,
+    "t1_high_ge_4_count": 0,
+    "t1_close_positive_count": 0,
+    "t1_close_ge_4_rate_pct": null,
+    "t1_high_ge_4_rate_pct": null,
+    "t1_close_positive_rate_pct": null,
+    "t1_avg_close_return_pct": null
+  },
+  "metrics_by_mode": {
+    "morning": {
+      "selected": 0,
+      "excluded_timing": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_positive_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null,
+      "t1_close_positive_rate_pct": null,
+      "t1_avg_close_return_pct": null
+    },
+    "tail": {
+      "selected": 0,
+      "excluded_timing": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_positive_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null,
+      "t1_close_positive_rate_pct": null,
+      "t1_avg_close_return_pct": null
+    }
+  },
+  "process_score": 80.0,
+  "process_breakdown": {
+    "archive_integrity": 10.0,
+    "timing_and_attribution": 30,
+    "discipline": 20,
+    "improvement_delivery": 20.0,
+    "first_week_baseline": true,
+    "previous_tasks_checked": 0,
+    "previous_tasks_completed": 0
+  },
+  "performance_status": "insufficient_sample",
+  "performance_score": null,
+  "performance_breakdown": {},
+  "total_score": null,
+  "previous_tasks_verification": [],
+  "new_improvement_tasks": [
+    {
+      "id": "20261228-raccoonstocks-freshness-morning",
+      "channel": "RaccoonStocks",
+      "priority": 1,
+      "issue": "morning 运行档案与上游快照超出 20 分钟新鲜度窗口（auction 时差 96 分钟 > 20 分钟；gate 时差 96 分钟 > 20 分钟）",
+      "action": "把该通道 morning 实际运行前移到上游快照生成后 20 分钟内，并核对定时触发时刻",
+      "acceptance": "下一周 runs/<date>_<mode>.json 中来源快照与 run_at 时差均不超过窗口",
+      "verify_key": "freshness_window"
+    },
+    {
+      "id": "20261228-raccoonstocks-samples",
+      "channel": "RaccoonStocks",
+      "priority": 2,
+      "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+      "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+      "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+      "verify_key": "sample_accumulation"
+    }
+  ],
+  "anomalies": [],
+  "week_records": [],
+  "disclaimer": "仅为研究复盘与只读对照；出票价为盘中快照价或开盘价，不是实际成交价，T+1最高涨幅不是可兑现收益，不构成投资建议。仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
+}

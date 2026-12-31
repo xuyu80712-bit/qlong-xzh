@@ -1,0 +1,64 @@
+{
+ "week_start": "20261228",
+ "week_end": "20261230",
+ "days": [
+  "20261228",
+  "20261229",
+  "20261230"
+ ],
+ "generated_at": "2026-12-30T12:37:31",
+ "rule_version": "v1",
+ "picks": [
+  {
+   "date": "20261230",
+   "mode": "morning",
+   "code": "603166",
+   "name": "福达股份",
+   "price": 12.67,
+   "score": 43.6,
+   "rule_version": "v1"
+  }
+ ],
+ "resolved": [
+  {
+   "pick_date": "20261230",
+   "mode": "morning",
+   "code": "603166",
+   "name": "福达股份",
+   "pick_price": 12.67,
+   "same_day_ret_pct": null,
+   "next_day_date": null,
+   "next_day_ret_pct": null,
+   "success": null
+  }
+ ],
+ "stocks": [
+  {
+   "code": "603166",
+   "name": "福达股份",
+   "times": 1,
+   "wins": 0,
+   "avg_ret_pct": null
+  }
+ ],
+ "stats": {
+  "n": 0,
+  "note": "本周入选样本的次日验证尚未全部完成（或尚无样本）"
+ },
+ "rule_changes": [
+  {
+   "version": "v1",
+   "date": "2026-12-30",
+   "note": "基线规则（自 2026-12-30 起执行）。早盘：沪深主板非ST、4-15元、竞价高开0-6%、涨幅-3%~<9.5%、热度分≥45、主线强度≥50、主力净额>0；尾盘：清单∩终审∩午后快照、涨幅2-5%、主力净额>0且净额占比≥2%、剔除封板/资金背离/主线不匹配。次日按滚动成功率自动调整参数"
+  }
+ ],
+ "rule_notes": [
+  "本周结束时规则版本：v1",
+  "调参依据滚动次日验证成功率（窗口/阈值见 rules.json adaptive），样本少时仅作方向性参考"
+ ],
+ "rolling_all": {
+  "n": 0,
+  "window_total": 0,
+  "note": "尚无已完成次日验证的样本"
+ }
+}

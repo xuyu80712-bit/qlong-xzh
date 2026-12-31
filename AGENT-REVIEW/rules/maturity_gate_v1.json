@@ -1,0 +1,27 @@
+{
+  "version": "v1.0",
+  "effective_from": "2026-12-30",
+  "status": "frozen_baseline",
+  "owner": "AGENT-REVIEW only",
+  "channels": ["LocModel", "QwenGoStocks", "RaccoonStocks"],
+  "scope": "三路独立智能体统一只读复盘层；不修改 src/、config/、各通道规则与生产出票链路",
+  "evaluation": {
+    "reference_price": "各通道当日盘中快照价，非实际成交价",
+    "t_plus_1_close_return_pct": "(T+1收盘价 / T日快照价 - 1) * 100；仅代理观察",
+    "t_plus_1_high_reach_pct": "(T+1最高价 / T日快照价 - 1) * 100；不可视为可兑现收益",
+    "t_plus_1_definition": "推荐实际运行日之后首个本地日线缓存交易日",
+    "missing_data": "awaiting_t1 或 unverified_missing_quote；不计入分母，不以0填充",
+    "comparison_rule": "不同通道快照时点不同；与系统「次日4%」（相对涨停日收盘价）口径不混比",
+    "date_attribution": "按 generated_at / run_at 归属实际运行日，不盲信文件名中的基准日"
+  },
+  "gates": {
+    "min_independent_pick_days_per_channel": 5,
+    "min_verified_samples_per_channel": 10,
+    "min_total_verified_samples": 30,
+    "min_calendar_weeks": 2,
+    "require_date_attribution_audit": true,
+    "require_manual_approval": true
+  },
+  "on_pass": "仅可产出《系统修正提案》（写明假设、分通道证据、跨周一致性与回测方案）；须经人工复核与 R5 独立审批、以新版本留痕后才可修改系统，禁止自动改阈值",
+  "on_fail": "仅记录样本、缺口与错误类型；禁止调参、禁止修正系统、禁止以单日或单周命中率反推规则有效性"
+}

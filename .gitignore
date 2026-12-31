@@ -20,6 +20,9 @@ data/legacy/*.db
 .workbuddy/
 # LocModel 为外部研究工具的运行产物目录（pool/profiles/picks/daily 数据），不入版本控制
 LocModel/
+# 四路独立智能体的大体积可重生成数据缓存（parquet/pkl），不入版本控制
+*.parquet
+*.pkl
 AGENTS.md
 HEARTBEAT.md
 IDENTITY.md

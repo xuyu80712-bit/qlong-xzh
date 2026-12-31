@@ -1,0 +1,55 @@
+{
+  "mode": "morning",
+  "date": "20261231",
+  "run_at": "2026-12-31T09:28:24+08:00",
+  "replay": false,
+  "rule_version": "v1.1",
+  "adaptive_decision": {
+    "decision_day": "20261231",
+    "mode": "morning",
+    "policy_version": "adaptive-v1.1",
+    "lookback_trading_days": 20,
+    "pick_days": [],
+    "metrics": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "coverage_ratio": null,
+    "missing_observation_days": [],
+    "action": "hold",
+    "reason": "样本或覆盖不足，不调整",
+    "mainline_min": 0,
+    "min_score": 0,
+    "max_candidates": 3,
+    "price_range": [
+      4,
+      15
+    ],
+    "gap_pct_range": [
+      0,
+      6
+    ],
+    "change_pct_range": null,
+    "turnover_range": null,
+    "min_volume_ratio": 1.0,
+    "min_distance_to_limit_pct": 0.5,
+    "snapshot_max_age_minutes": 20,
+    "source_scope": "RaccoonStocks/runs 与 var/factor_cache/raw 只读；截至决策日前一交易日"
+  },
+  "status": "no_pick",
+  "picks": [],
+  "gaps": [
+    "09:27 竞价快照日期不是当日"
+  ],
+  "sources": {
+    "source": "var\\auction_picks\\2026-12-31_first_board.json",
+    "generated_at": "2026-12-31 09:27:24",
+    "quote_time": null
+  },
+  "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}

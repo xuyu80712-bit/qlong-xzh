@@ -1,0 +1,54 @@
+{
+  "version": "v2.0",
+  "effective_from": "2026-12-31",
+  "supersedes": "maturity_gate_v1.json",
+  "status": "frozen_baseline",
+  "owner": "AGENT-REVIEW only",
+  "channels": ["LocModel", "QwenGoStocks", "RaccoonStocks", "finance-select"],
+  "scope": "四路独立智能体统一每日只读复盘与系统正式出票对比；不修改 src/、config/、各通道规则与生产出票链路",
+  "system_benchmarks": [
+    {
+      "id": "SYSTEM/gain4",
+      "label": "系统次日4%终审放行",
+      "source_glob": "output/次日4%互查终审_<YYYYMMDD>.md",
+      "section": "一、放行清单",
+      "reference_price": "T日收盘价",
+      "note": "主系统正式放行口径，次日4%目标相对T日收盘价"
+    },
+    {
+      "id": "SYSTEM/hot3",
+      "label": "系统09:30热度三选放行",
+      "source_glob": "output/涨停股热度三选_<YYYYMMDD>.md",
+      "section": "一、放行清单",
+      "reference_price": "09:30盘中现价",
+      "note": "系统早盘正式放行口径，不足3只不硬凑"
+    }
+  ],
+  "excluded_system_reports": [
+    {
+      "source_glob": "output/尾盘选股_<YYYYMMDD>.md",
+      "reason": "14:20核对清单保留为0时属降级候选而非正式放行，仅作观察，不计入系统基准分母"
+    }
+  ],
+  "comparison": {
+    "method": "统一T+1日线代理：(T+1收盘 / T日参考价 - 1) * 100 与 (T+1最高 / T日参考价 - 1) * 100；仅作同日线窗口横向对照",
+    "caveat": "四路参考价为各自盘中快照价或开盘价，系统gain4参考价为T日收盘价；口径不完全相同，超额仅作方向性证据，不作绝对优劣裁决",
+    "missing_data": "T+1日线未落盘记 awaiting_t1，停牌/缺行情记 unverified_missing_quote，均不计入分母、不以0填充",
+    "timing_rule": "非盘中窗口生成或补算的档案保留留痕但标记 exclude_from_stats，不计入分母与优秀门槛"
+  },
+  "excellence": {
+    "min_verified_samples": 10,
+    "min_pick_days": 5,
+    "min_iso_weeks": 2,
+    "min_close_ge_4_rate_pct": 35.0,
+    "min_avg_close_return_pct": 1.0,
+    "min_positive_rate_pct": 55.0,
+    "min_excess_vs_system_hit_pct": 5.0,
+    "min_excess_vs_system_avg_pct": 1.0,
+    "min_process_score": 80.0,
+    "require_no_fatal_anomalies": true
+  },
+  "trigger": "any_channel_excellent",
+  "on_pass": "仅可产出《系统修正提案》草案（写明优秀通道、假设、系统对照证据、跨周一致性与样本外回测方案）；须人工复核与R5独立审批、以新版本留痕后才可修改系统，禁止自动改阈值",
+  "on_fail": "仅统计四路结果、系统对比、样本缺口与改进任务；禁止调参、禁止修正系统、禁止以单日或单周命中率反推规则有效性"
+}

@@ -1,0 +1,26 @@
+{
+  "pick_date": "20261231",
+  "mode": "tail",
+  "code": "603577",
+  "name": "汇金通",
+  "rank": 1,
+  "reference_price": 7.92,
+  "run_at": "2026-12-31T14:31:21+08:00",
+  "score": 64.45,
+  "reasons_at_pick": [
+    "尾盘涨幅 +3.53%（2%—5% 区间）",
+    "量比 3.12，换手 4.82%",
+    "流通市值 26.9亿",
+    "昨收相对5日线 +4.79%、10日线 +2.11%",
+    "前5日动量 +2.14%",
+    "5/20日量能比 1.84",
+    "系统匹配 5/7（收盘位置需人工复核）"
+  ],
+  "risk_at_pick": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核",
+  "source_run": "RaccoonStocks\\runs\\20261231_tail.json",
+  "rule_version": "v1.1",
+  "t1_date": "20270104",
+  "status": "awaiting_t1",
+  "t1_close_return_pct": null,
+  "t1_high_reach_pct": null
+}

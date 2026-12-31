@@ -1,0 +1,45 @@
+{
+  "channel": "finance-select",
+  "updated_at": "20261230",
+  "tasks": [
+    {
+      "id": "20261228-fs-window",
+      "channel": "finance-select",
+      "priority": 1,
+      "issue": "本周出票档案均为非盘中窗口补算/生成，不能作为当时实时推荐（档案于 03:12 生成（非morning盘中窗口），留痕但不计入成绩分母；档案于 03:12 生成（非tail盘中窗口），留痕但不计入成绩分母）",
+      "action": "把 finance-select 0927/1430 出票前移到当日盘中窗口执行并落盘原始生成时刻，避免凌晨补算冒充实时推荐",
+      "acceptance": "下周 data/picks/*.json 对应报告的生成时刻落在早盘09:15—11:35或尾盘14:25—15:05，且不再触发 exclude_from_stats",
+      "verify_key": "fs_in_window",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "status": "open",
+      "created_at": "20261230"
+    },
+    {
+      "id": "20261228-finance-select-samples",
+      "channel": "finance-select",
+      "priority": 2,
+      "issue": "本周可核实 T+1 代理样本仅 0 条，不足以评价策略有效性",
+      "action": "保持当前冻结阈值不变，按既有调度连续出票并保留完整 runs/picks 留痕，积累样本",
+      "acceptance": "下周该通道可核实 T+1 样本达到5条后再启动成绩分与改进假设检验",
+      "verify_key": "sample_accumulation",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "status": "open",
+      "created_at": "20261230"
+    },
+    {
+      "id": "20261228-finance-select-own-review",
+      "channel": "finance-select",
+      "priority": 3,
+      "issue": "本周未发现该通道自有复盘留痕",
+      "action": "在通道自有复盘目录补齐每日复盘记录，形成自省闭环",
+      "acceptance": "下周该目录出现本周日期范围内的复盘文件",
+      "verify_key": "own_review_artifact",
+      "week_start": "20261228",
+      "week_end": "20261230",
+      "status": "open",
+      "created_at": "20261230"
+    }
+  ]
+}

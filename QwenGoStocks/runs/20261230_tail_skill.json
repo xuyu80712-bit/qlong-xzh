@@ -1,0 +1,52 @@
+{
+ "mode": "tail",
+ "date": "20261230",
+ "run_at": "2026-12-30T14:43:00",
+ "rule_version": "finance-select",
+ "status": "ok",
+ "source": "finance-select 技能（官方智能选股）",
+ "data_date": "2026-12-29",
+ "note": "技能筛选基准数据为 2026-12-29 收盘；今日14:32系统清单显示三只主力净额已转负、未保留",
+ "picks": [
+  {
+   "code": "603118",
+   "name": "共进股份",
+   "price": 12.84,
+   "change": 4.65,
+   "main_net_wan": 5928.16,
+   "turnover": 6.53,
+   "float_mv_yi": 101.09,
+   "sector": "通信",
+   "leader": null,
+   "net_ratio_pct": null,
+   "score": null
+  },
+  {
+   "code": "002585",
+   "name": "双星新材",
+   "price": 7.2,
+   "change": 4.2,
+   "main_net_wan": 3408.68,
+   "turnover": 6.35,
+   "float_mv_yi": 82.18,
+   "sector": "基础化工",
+   "leader": null,
+   "net_ratio_pct": null,
+   "score": null
+  },
+  {
+   "code": "600626",
+   "name": "申达股份",
+   "price": 4.52,
+   "change": 3.43,
+   "main_net_wan": 3342.2,
+   "turnover": 4.18,
+   "float_mv_yi": 59.7,
+   "sector": "汽车",
+   "leader": null,
+   "net_ratio_pct": null,
+   "score": null
+  }
+ ],
+ "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}

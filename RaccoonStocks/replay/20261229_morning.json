@@ -1,0 +1,115 @@
+{
+  "mode": "morning",
+  "date": "20261229",
+  "run_at": "2026-12-29T09:28:00+08:00",
+  "replay": true,
+  "rule_version": "v1.1",
+  "adaptive_decision": {
+    "decision_day": "20261229",
+    "mode": "morning",
+    "policy_version": "adaptive-v1.1",
+    "lookback_trading_days": 20,
+    "pick_days": [],
+    "metrics": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "coverage_ratio": null,
+    "missing_observation_days": [],
+    "action": "hold",
+    "reason": "样本或覆盖不足，不调整",
+    "mainline_min": 0,
+    "min_score": 0,
+    "max_candidates": 3,
+    "source_scope": "RaccoonStocks/runs 与 var/factor_cache/raw 只读；截至决策日前一交易日"
+  },
+  "status": "candidates",
+  "picks": [
+    {
+      "code": "002522",
+      "name": "浙江众成",
+      "price": 4.7,
+      "score": 62.43,
+      "gap_pct": 1.51,
+      "change_pct": 1.51,
+      "volume_ratio": 11.34,
+      "auction_amount_ratio_pct": 0.12,
+      "unmatched_buy_ratio": 0.04,
+      "board_avg_gap_pct": 5.73,
+      "distance_to_limit_up_pct": 8.3,
+      "market_cap_yi": 41.94,
+      "reasons": [
+        "竞价高开 +1.51%（0—6% 温和区间）",
+        "量比 11.34",
+        "竞价额/流通市值 0.12%",
+        "净委买/匹配量 +0.04",
+        "板块竞价 +5.73%",
+        "距涨停 8.30%",
+        "流通市值 41.9亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    },
+    {
+      "code": "600241",
+      "name": "时代万恒",
+      "price": 7.49,
+      "score": 60.43,
+      "gap_pct": 2.18,
+      "change_pct": 2.18,
+      "volume_ratio": 7.41,
+      "auction_amount_ratio_pct": 0.21,
+      "unmatched_buy_ratio": -0.02,
+      "board_avg_gap_pct": 3.66,
+      "distance_to_limit_up_pct": 7.61,
+      "market_cap_yi": 21.57,
+      "reasons": [
+        "竞价高开 +2.18%（0—6% 温和区间）",
+        "量比 7.41",
+        "竞价额/流通市值 0.21%",
+        "净委买/匹配量 -0.02",
+        "板块竞价 +3.66%",
+        "距涨停 7.61%",
+        "流通市值 21.6亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    },
+    {
+      "code": "002255",
+      "name": "海陆重工",
+      "price": 7.58,
+      "score": 59.66,
+      "gap_pct": 4.41,
+      "change_pct": 4.41,
+      "volume_ratio": 7.59,
+      "auction_amount_ratio_pct": 0.21,
+      "unmatched_buy_ratio": -0.02,
+      "board_avg_gap_pct": 4.41,
+      "distance_to_limit_up_pct": 5.41,
+      "market_cap_yi": 60.32,
+      "reasons": [
+        "竞价高开 +4.41%（0—6% 温和区间）",
+        "量比 7.59",
+        "竞价额/流通市值 0.21%",
+        "净委买/匹配量 -0.02",
+        "板块竞价 +4.41%",
+        "距涨停 5.41%",
+        "流通市值 60.3亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    }
+  ],
+  "gaps": [],
+  "sources": {
+    "source": "var\\auction_picks\\2026-12-29_first_board.json",
+    "generated_at": "2026-12-29 09:27:14",
+    "quote_time": "09:24:27",
+    "quote_mode": "09:24竞价末段",
+    "universe_count": 35
+  },
+  "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}

@@ -1,0 +1,86 @@
+{
+  "version": "v1",
+  "start_date": "2026-12-30",
+  "updated_at": "2026-12-30",
+  "note": "v1 为基线规则，自 2026-12-30 起每日复盘并依据滚动成功率自动调整；只调整本文件（我的选股系统），不修改系统 src/config/var",
+  "morning": {
+    "price_min": 4.0,
+    "price_max": 15.0,
+    "gap_pct_min": 0.0,
+    "gap_pct_max": 6.0,
+    "change_min": -3.0,
+    "change_max": 9.5,
+    "heat_min": 45.0,
+    "mainline_strength_min": 50.0,
+    "main_net_wan_min": 0.0,
+    "turnover_max": null,
+    "max_picks": 3,
+    "allow_second_board": true,
+    "weights": {
+      "heat": 0.5,
+      "strength": 0.3,
+      "net_divisor": 1000.0,
+      "net_cap": 10.0,
+      "net_weight": 2.0,
+      "gap_strong_bonus": 0.0,
+      "gap_weak_bonus": 0.0,
+      "first_board_bonus": 0.0,
+      "turnover_low_bonus": 0.0,
+      "hot_tag_bonus": 20.0
+    }
+  },
+  "tail": {
+    "price_min": 4.0,
+    "price_max": 15.0,
+    "change_min": 2.0,
+    "change_max": 5.0,
+    "main_net_wan_min": 0.0,
+    "net_ratio_min": 2.0,
+    "turnover_max": null,
+    "max_picks": 3,
+    "weights": {
+      "ratio_cap": 30.0,
+      "ratio_weight": 1.5,
+      "net_divisor": 2000.0,
+      "net_cap": 15.0,
+      "leader_first": 25.0,
+      "leader_second": 18.0,
+      "leader_other": 8.0,
+      "strength": 0.25,
+      "turnover_low_bonus": 0.0
+    }
+  },
+  "adaptive": {
+    "window": 10,
+    "min_samples": 5,
+    "high_win_rate_pct": 60.0,
+    "high_avg_ret_pct": 0.0,
+    "low_win_rate_pct": 40.0,
+    "low_avg_ret_pct": -1.0,
+    "loosen": {
+      "heat_min_delta": -3.0,
+      "mainline_strength_min_delta": -3.0,
+      "gap_pct_min_delta": -0.5
+    },
+    "tighten": {
+      "heat_min_delta": 3.0,
+      "mainline_strength_min_delta": 3.0,
+      "net_ratio_min_delta": 0.5,
+      "max_picks_delta": -1
+    },
+    "bounds": {
+      "heat_min": [38.0, 62.0],
+      "mainline_strength_min": [42.0, 68.0],
+      "gap_pct_min": [-1.0, 2.0],
+      "net_ratio_min": [1.5, 5.0],
+      "max_picks": [1, 3]
+    }
+  },
+  "changelog": [
+    {
+      "version": "v1",
+      "date": "2026-12-30",
+      "note": "基线规则（自 2026-12-30 起执行）。早盘：沪深主板非ST、4-15元、竞价高开0-6%、涨幅-3%~<9.5%、热度分≥45、主线强度≥50、主力净额>0；尾盘：清单∩终审∩午后快照、涨幅2-5%、主力净额>0且净额占比≥2%、剔除封板/资金背离/主线不匹配。次日按滚动成功率自动调整参数"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "mode": "tail",
+  "date": "20261231",
+  "run_at": "2026-12-31T14:31:21+08:00",
+  "replay": false,
+  "rule_version": "v1.1",
+  "adaptive_decision": {
+    "decision_day": "20261231",
+    "mode": "tail",
+    "policy_version": "adaptive-v1.1",
+    "lookback_trading_days": 20,
+    "pick_days": [],
+    "metrics": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "coverage_ratio": null,
+    "missing_observation_days": [],
+    "action": "hold",
+    "reason": "样本或覆盖不足，不调整",
+    "mainline_min": 0,
+    "min_score": 0,
+    "max_candidates": 3,
+    "price_range": [
+      4,
+      15
+    ],
+    "gap_pct_range": null,
+    "change_pct_range": [
+      2,
+      5
+    ],
+    "turnover_range": [
+      3,
+      15
+    ],
+    "min_volume_ratio": 1.5,
+    "min_distance_to_limit_pct": null,
+    "snapshot_max_age_minutes": 15,
+    "source_scope": "RaccoonStocks/runs 与 var/factor_cache/raw 只读；截至决策日前一交易日"
+  },
+  "status": "candidates",
+  "picks": [
+    {
+      "code": "603577",
+      "name": "汇金通",
+      "price": 7.92,
+      "score": 64.45,
+      "change_pct": 3.53,
+      "volume_ratio": 3.12,
+      "turnover_pct": 4.82,
+      "float_mv_yi": 26.86,
+      "prior": {
+        "bars": 25,
+        "last_trade_date": "20261230",
+        "ma5_pct": 4.79,
+        "ma10_pct": 2.11,
+        "ret5_pct": 2.14,
+        "vol_ratio_5_20": 1.84
+      },
+      "reasons": [
+        "尾盘涨幅 +3.53%（2%—5% 区间）",
+        "量比 3.12，换手 4.82%",
+        "流通市值 26.9亿",
+        "昨收相对5日线 +4.79%、10日线 +2.11%",
+        "前5日动量 +2.14%",
+        "5/20日量能比 1.84",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+    },
+    {
+      "code": "000151",
+      "name": "中成股份",
+      "price": 9.34,
+      "score": 60.11,
+      "change_pct": 2.3,
+      "volume_ratio": 3.91,
+      "turnover_pct": 9.74,
+      "float_mv_yi": 28.76,
+      "prior": {
+        "bars": 25,
+        "last_trade_date": "20261230",
+        "ma5_pct": 7.84,
+        "ma10_pct": 5.24,
+        "ret5_pct": 6.29,
+        "vol_ratio_5_20": 1.16
+      },
+      "reasons": [
+        "尾盘涨幅 +2.30%（2%—5% 区间）",
+        "量比 3.91，换手 9.74%",
+        "流通市值 28.8亿",
+        "昨收相对5日线 +7.84%、10日线 +5.24%",
+        "前5日动量 +6.29%",
+        "5/20日量能比 1.16",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+    },
+    {
+      "code": "000020",
+      "name": "深华发Ａ",
+      "price": 10.11,
+      "score": 57.62,
+      "change_pct": 4.77,
+      "volume_ratio": 4.01,
+      "turnover_pct": 14.59,
+      "float_mv_yi": 18.32,
+      "prior": {
+        "bars": 25,
+        "last_trade_date": "20261230",
+        "ma5_pct": 11.69,
+        "ma10_pct": 6.78,
+        "ret5_pct": 10.67,
+        "vol_ratio_5_20": 1.21
+      },
+      "reasons": [
+        "尾盘涨幅 +4.77%（2%—5% 区间）",
+        "量比 4.01，换手 14.59%",
+        "流通市值 18.3亿",
+        "昨收相对5日线 +11.69%、10日线 +6.78%",
+        "前5日动量 +10.67%",
+        "5/20日量能比 1.21",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+    }
+  ],
+  "gaps": [],
+  "sources": {
+    "source": "output\\尾盘选股_20261231.md",
+    "generated_at": "2026-12-31 14:31:14",
+    "degraded": true,
+    "system_rows": 5,
+    "missing_prior_features": 0,
+    "missing_float_mv": 0
+  },
+  "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}

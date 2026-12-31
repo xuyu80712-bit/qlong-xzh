@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "day": "20261231",
+  "mode": "1430",
+  "label": "尾盘资金动量（T 收盘价买入）",
+  "breadth": 0.1943,
+  "breadth_note": "盘中用竞价广度(开盘价>昨收占比)做弱代理，非全天真实宽度",
+  "regime": {
+    "level": "池闸门≥40",
+    "max_picks": 1,
+    "pool_size": 6,
+    "pool_thin": true,
+    "note": "候选池 6 只，闸门 40（进化模块写入）"
+  },
+  "max_picks": 1,
+  "candidate_count": 6,
+  "picks": [
+    {
+      "ts_code": "600857.SH",
+      "name": "宁波中百",
+      "industry": "百货",
+      "score": 99.0,
+      "price": 11.13,
+      "pct_chg": 4.02,
+      "vol_ratio": 1.57,
+      "turnover_rate": 3.58,
+      "close_pos": 0.703,
+      "amount_yi": 0.88,
+      "float_mv_yi": 24.97,
+      "why": [
+        "流通市值25.0亿（<30亿，弹性最优）",
+        "成交额0.88亿（不过热，筹码未分散）",
+        "量比1.57（温和放量，非脉冲）",
+        "换手3.6%（充分但不过热）",
+        "当日涨4.02%（力度足）"
+      ],
+      "buy_price": 11.13
+    }
+  ],
+  "buy_price_field": "price",
+  "verify_field": "ret_close2n1close"
+}

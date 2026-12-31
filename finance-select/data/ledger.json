@@ -1,0 +1,92 @@
+{
+  "updated": "2026-12-31T16:16:44",
+  "days": {
+    "20261230": {
+      "day": "20261230",
+      "modes": {
+        "0927": {
+          "picks": [
+            {
+              "ts_code": "603969.SH",
+              "name": "银龙股份",
+              "score": 110.72,
+              "buy_price": 5.85,
+              "sell_price": 5.58,
+              "sell_at": "20261231 1000",
+              "sell_price_at": "1000",
+              "val_day": "20261231",
+              "win_high": 5.880000114440918,
+              "win_low": 5.570000171661377,
+              "ret": -0.0462,
+              "ret_field": "ret_open2n1_1000",
+              "hit4": false,
+              "stop": false,
+              "verified": true,
+              "note": null
+            },
+            {
+              "ts_code": "603803.SH",
+              "name": "瑞斯康达",
+              "score": 78.99,
+              "buy_price": 8.01,
+              "sell_price": 8.08,
+              "sell_at": "20261231 1000",
+              "sell_price_at": "1000",
+              "val_day": "20261231",
+              "win_high": 8.15999984741211,
+              "win_low": 7.599999904632568,
+              "ret": 0.0087,
+              "ret_field": "ret_open2n1_1000",
+              "hit4": false,
+              "stop": true,
+              "verified": true,
+              "note": null
+            },
+            {
+              "ts_code": "002490.SZ",
+              "name": "山东墨龙",
+              "score": 72.94,
+              "buy_price": 4.96,
+              "sell_price": 4.9,
+              "sell_at": "20261231 1000",
+              "sell_price_at": "1000",
+              "val_day": "20261231",
+              "win_high": 5.010000228881836,
+              "win_low": 4.840000152587891,
+              "ret": -0.0121,
+              "ret_field": "ret_open2n1_1000",
+              "hit4": false,
+              "stop": false,
+              "verified": true,
+              "note": null
+            }
+          ],
+          "note": null
+        },
+        "1430": {
+          "picks": [
+            {
+              "ts_code": "600857.SH",
+              "name": "宁波中百",
+              "score": 99.0,
+              "buy_price": 11.13,
+              "sell_price": 12.24,
+              "sell_at": "20261231 1000",
+              "sell_price_at": "1000",
+              "val_day": "20261231",
+              "win_high": 12.24,
+              "win_low": 11.17,
+              "ret": 0.0997,
+              "ret_field": "ret_close2n1_1000",
+              "hit4": true,
+              "stop": false,
+              "verified": true,
+              "note": null
+            }
+          ],
+          "note": null
+        }
+      }
+    }
+  }
+}

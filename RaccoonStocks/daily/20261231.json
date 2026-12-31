@@ -1,0 +1,218 @@
+{
+  "date": "20261231",
+  "data_latest": "20261231",
+  "runs": [
+    {
+      "date": "20261231",
+      "mode": "morning",
+      "status": "no_pick",
+      "picks": [],
+      "gaps": [
+        "09:27 竞价快照日期不是当日"
+      ]
+    },
+    {
+      "date": "20261231",
+      "mode": "tail",
+      "status": "candidates",
+      "picks": [
+        {
+          "code": "603577",
+          "name": "汇金通",
+          "price": 7.92,
+          "score": 64.45,
+          "change_pct": 3.53,
+          "volume_ratio": 3.12,
+          "turnover_pct": 4.82,
+          "float_mv_yi": 26.86,
+          "prior": {
+            "bars": 25,
+            "last_trade_date": "20261230",
+            "ma5_pct": 4.79,
+            "ma10_pct": 2.11,
+            "ret5_pct": 2.14,
+            "vol_ratio_5_20": 1.84
+          },
+          "reasons": [
+            "尾盘涨幅 +3.53%（2%—5% 区间）",
+            "量比 3.12，换手 4.82%",
+            "流通市值 26.9亿",
+            "昨收相对5日线 +4.79%、10日线 +2.11%",
+            "前5日动量 +2.14%",
+            "5/20日量能比 1.84",
+            "系统匹配 5/7（收盘位置需人工复核）"
+          ],
+          "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+        },
+        {
+          "code": "000151",
+          "name": "中成股份",
+          "price": 9.34,
+          "score": 60.11,
+          "change_pct": 2.3,
+          "volume_ratio": 3.91,
+          "turnover_pct": 9.74,
+          "float_mv_yi": 28.76,
+          "prior": {
+            "bars": 25,
+            "last_trade_date": "20261230",
+            "ma5_pct": 7.84,
+            "ma10_pct": 5.24,
+            "ret5_pct": 6.29,
+            "vol_ratio_5_20": 1.16
+          },
+          "reasons": [
+            "尾盘涨幅 +2.30%（2%—5% 区间）",
+            "量比 3.91，换手 9.74%",
+            "流通市值 28.8亿",
+            "昨收相对5日线 +7.84%、10日线 +5.24%",
+            "前5日动量 +6.29%",
+            "5/20日量能比 1.16",
+            "系统匹配 5/7（收盘位置需人工复核）"
+          ],
+          "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+        },
+        {
+          "code": "000020",
+          "name": "深华发Ａ",
+          "price": 10.11,
+          "score": 57.62,
+          "change_pct": 4.77,
+          "volume_ratio": 4.01,
+          "turnover_pct": 14.59,
+          "float_mv_yi": 18.32,
+          "prior": {
+            "bars": 25,
+            "last_trade_date": "20261230",
+            "ma5_pct": 11.69,
+            "ma10_pct": 6.78,
+            "ret5_pct": 10.67,
+            "vol_ratio_5_20": 1.21
+          },
+          "reasons": [
+            "尾盘涨幅 +4.77%（2%—5% 区间）",
+            "量比 4.01，换手 14.59%",
+            "流通市值 18.3亿",
+            "昨收相对5日线 +11.69%、10日线 +6.78%",
+            "前5日动量 +10.67%",
+            "5/20日量能比 1.21",
+            "系统匹配 5/7（收盘位置需人工复核）"
+          ],
+          "risk": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核"
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "stock_records": [
+    {
+      "pick_date": "20261231",
+      "mode": "tail",
+      "code": "603577",
+      "name": "汇金通",
+      "rank": 1,
+      "reference_price": 7.92,
+      "run_at": "2026-12-31T14:31:21+08:00",
+      "score": 64.45,
+      "reasons_at_pick": [
+        "尾盘涨幅 +3.53%（2%—5% 区间）",
+        "量比 3.12，换手 4.82%",
+        "流通市值 26.9亿",
+        "昨收相对5日线 +4.79%、10日线 +2.11%",
+        "前5日动量 +2.14%",
+        "5/20日量能比 1.84",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk_at_pick": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核",
+      "source_run": "RaccoonStocks\\runs\\20261231_tail.json",
+      "rule_version": "v1.1",
+      "t1_date": "20270104",
+      "status": "awaiting_t1",
+      "t1_close_return_pct": null,
+      "t1_high_reach_pct": null
+    },
+    {
+      "pick_date": "20261231",
+      "mode": "tail",
+      "code": "000151",
+      "name": "中成股份",
+      "rank": 2,
+      "reference_price": 9.34,
+      "run_at": "2026-12-31T14:31:21+08:00",
+      "score": 60.11,
+      "reasons_at_pick": [
+        "尾盘涨幅 +2.30%（2%—5% 区间）",
+        "量比 3.91，换手 9.74%",
+        "流通市值 28.8亿",
+        "昨收相对5日线 +7.84%、10日线 +5.24%",
+        "前5日动量 +6.29%",
+        "5/20日量能比 1.16",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk_at_pick": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核",
+      "source_run": "RaccoonStocks\\runs\\20261231_tail.json",
+      "rule_version": "v1.1",
+      "t1_date": "20270104",
+      "status": "awaiting_t1",
+      "t1_close_return_pct": null,
+      "t1_high_reach_pct": null
+    },
+    {
+      "pick_date": "20261231",
+      "mode": "tail",
+      "code": "000020",
+      "name": "深华发Ａ",
+      "rank": 3,
+      "reference_price": 10.11,
+      "run_at": "2026-12-31T14:31:21+08:00",
+      "score": 57.62,
+      "reasons_at_pick": [
+        "尾盘涨幅 +4.77%（2%—5% 区间）",
+        "量比 4.01，换手 14.59%",
+        "流通市值 18.3亿",
+        "昨收相对5日线 +11.69%、10日线 +6.78%",
+        "前5日动量 +10.67%",
+        "5/20日量能比 1.21",
+        "系统匹配 5/7（收盘位置需人工复核）"
+      ],
+      "risk_at_pick": "系统尾盘数据降级（均线多头缺失），仅对系统候选表做独立复排；尾盘盘口与公告需复核",
+      "source_run": "RaccoonStocks\\runs\\20261231_tail.json",
+      "rule_version": "v1.1",
+      "t1_date": "20270104",
+      "status": "awaiting_t1",
+      "t1_close_return_pct": null,
+      "t1_high_reach_pct": null
+    }
+  ],
+  "summary": {
+    "selected": 3,
+    "verified_proxy": 0,
+    "awaiting_or_unverified": 3,
+    "t1_close_ge_4_count": 0,
+    "t1_high_ge_4_count": 0,
+    "t1_close_ge_4_rate_pct": null,
+    "t1_high_ge_4_rate_pct": null
+  },
+  "by_mode": {
+    "morning": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "tail": {
+      "selected": 3,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 3,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    }
+  },
+  "improvement_advice": "样本未成熟（需至少10个出票交易日、20条可核实个股、覆盖率≥80%）；暂不提出主系统选股意见，继续积累本通道结果。",
+  "disclaimer": "仅为研究复盘；快照价不是实际成交价，最高涨幅不是可兑现收益，不构成投资建议。"
+}

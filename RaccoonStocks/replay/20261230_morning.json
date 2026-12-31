@@ -1,0 +1,115 @@
+{
+  "mode": "morning",
+  "date": "20261230",
+  "run_at": "2026-12-30T09:28:00+08:00",
+  "replay": true,
+  "rule_version": "v1.1",
+  "adaptive_decision": {
+    "decision_day": "20261230",
+    "mode": "morning",
+    "policy_version": "adaptive-v1.1",
+    "lookback_trading_days": 20,
+    "pick_days": [],
+    "metrics": {
+      "selected": 0,
+      "verified_proxy": 0,
+      "awaiting_or_unverified": 0,
+      "t1_close_ge_4_count": 0,
+      "t1_high_ge_4_count": 0,
+      "t1_close_ge_4_rate_pct": null,
+      "t1_high_ge_4_rate_pct": null
+    },
+    "coverage_ratio": null,
+    "missing_observation_days": [],
+    "action": "hold",
+    "reason": "样本或覆盖不足，不调整",
+    "mainline_min": 0,
+    "min_score": 0,
+    "max_candidates": 3,
+    "source_scope": "RaccoonStocks/runs 与 var/factor_cache/raw 只读；截至决策日前一交易日"
+  },
+  "status": "candidates",
+  "picks": [
+    {
+      "code": "002829",
+      "name": "星网宇达",
+      "price": 13.85,
+      "score": 59.4,
+      "gap_pct": 3.75,
+      "change_pct": 3.75,
+      "volume_ratio": 10.6,
+      "auction_amount_ratio_pct": 0.11,
+      "unmatched_buy_ratio": 0.0,
+      "board_avg_gap_pct": 3.75,
+      "distance_to_limit_up_pct": 6.06,
+      "market_cap_yi": 27.74,
+      "reasons": [
+        "竞价高开 +3.75%（0—6% 温和区间）",
+        "量比 10.60",
+        "竞价额/流通市值 0.11%",
+        "净委买/匹配量 +0.00",
+        "板块竞价 +3.75%",
+        "距涨停 6.06%",
+        "流通市值 27.7亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    },
+    {
+      "code": "603065",
+      "name": "宿迁联盛",
+      "price": 11.5,
+      "score": 57.09,
+      "gap_pct": 5.41,
+      "change_pct": 5.41,
+      "volume_ratio": 11.35,
+      "auction_amount_ratio_pct": 0.06,
+      "unmatched_buy_ratio": 0.06,
+      "board_avg_gap_pct": 5.41,
+      "distance_to_limit_up_pct": 4.35,
+      "market_cap_yi": 45.71,
+      "reasons": [
+        "竞价高开 +5.41%（0—6% 温和区间）",
+        "量比 11.35",
+        "竞价额/流通市值 0.06%",
+        "净委买/匹配量 +0.06",
+        "板块竞价 +5.41%",
+        "距涨停 4.35%",
+        "流通市值 45.7亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    },
+    {
+      "code": "002735",
+      "name": "王子新材",
+      "price": 11.27,
+      "score": 52.71,
+      "gap_pct": 4.74,
+      "change_pct": 4.74,
+      "volume_ratio": 5.45,
+      "auction_amount_ratio_pct": 0.15,
+      "unmatched_buy_ratio": -0.0,
+      "board_avg_gap_pct": 4.74,
+      "distance_to_limit_up_pct": 5.06,
+      "market_cap_yi": 40.38,
+      "reasons": [
+        "竞价高开 +4.74%（0—6% 温和区间）",
+        "量比 5.45",
+        "竞价额/流通市值 0.15%",
+        "净委买/匹配量 -0.00",
+        "板块竞价 +4.74%",
+        "距涨停 5.06%",
+        "流通市值 40.4亿"
+      ],
+      "risk": "09:24 竞价末段采样（非 09:25 最终开盘价）；需复核盘口可成交性与公告时效"
+    }
+  ],
+  "gaps": [],
+  "sources": {
+    "source": "var\\auction_picks\\2026-12-30_first_board.json",
+    "generated_at": "2026-12-30 09:27:11",
+    "quote_time": "09:24:26",
+    "quote_mode": "09:24竞价末段",
+    "universe_count": 44
+  },
+  "disclaimer": "仅为研究观察，不构成投资建议；未核实可交易性或最新公告时不应据此交易。"
+}
