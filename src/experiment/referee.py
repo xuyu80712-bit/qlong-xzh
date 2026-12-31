@@ -9,7 +9,7 @@ import statistics
 from datetime import date as _date
 from typing import Any, Dict, List, Optional
 
-from .config import CHANNELS, CONVERGENCE_THRESHOLD, METRICS
+from .config import CHANNELS, CONSECUTIVE_EMPTY_DAYS, CONVERGENCE_THRESHOLD, METRICS
 from .models import Anomaly, DailyScore, PickReview, Submission
 
 
@@ -71,18 +71,22 @@ def turnover(prev_picks: Dict[str, float], curr_picks: Dict[str, float]) -> floa
 
 # ---------------------------------------------------------------- 异常检测
 def detect_convergence(subs: List[Submission], threshold: float = CONVERGENCE_THRESHOLD) -> List[Anomaly]:
-    """趋同风险：任一智能体与他体重合度 > 阈值。重合度 = 共有代码数 / 该体代码数。"""
+    """趋同风险：任一智能体与他体重合度 > 阈值。
+
+    重合度 = 代码集合 Jaccard 相似度 = |A ∩ B| / |A ∪ B|（GOV-006 写死公式）。
+    """
     anomalies: List[Anomaly] = []
     by_agent = {s.agent: {p.code for p in s.picks} for s in subs if s.picks}
     for a, codes in by_agent.items():
         if not codes:
             continue
         others = [b for b, c in by_agent.items() if b != a and c]
-        overlapped = [b for b in others if len(codes & by_agent[b]) / len(codes) > threshold]
+        overlapped = [b for b in others
+                      if len(codes & by_agent[b]) / len(codes | by_agent[b]) > threshold]
         if overlapped:
             anomalies.append(Anomaly(
                 kind="趋同风险", agents=[a] + overlapped,
-                description=f"{a} 与 {','.join(overlapped)} 重合度超过 {threshold:.0%}",
+                description=f"{a} 与 {','.join(overlapped)} Jaccard 相似度超过 {threshold:.0%}",
                 disposition="记录"))
     return anomalies
 
@@ -113,6 +117,28 @@ def detect_empty(subs: List[Submission]) -> List[Anomaly]:
 
 def detect_anomalies(subs: List[Submission]) -> List[Anomaly]:
     return detect_convergence(subs) + detect_concentration(subs) + detect_empty(subs)
+
+
+def detect_consecutive_empty(empty_days: Dict[str, set], all_days: List[str],
+                             threshold: int = CONSECUTIVE_EMPTY_DAYS) -> List[Anomaly]:
+    """连续空仓：某通道连续 >= threshold 个交易日空仓，记异常（GOV-006 §四）。
+
+    empty_days: {agent: {date, ...}} 该 agent 空仓的日期集合；
+    all_days: 按升序的交易日列表（用于计算连续长度）。
+    允许策略性空仓（风险自评写明触发条件即可），故处置为「记录/需风险自评说明」。
+    """
+    out: List[Anomaly] = []
+    for agent, days in empty_days.items():
+        run = best = 0
+        for d in all_days:
+            run = run + 1 if d in days else 0
+            best = max(best, run)
+        if best >= threshold:
+            out.append(Anomaly(
+                kind="连续空仓", agents=[agent],
+                description=f"{agent} 连续 {best} 个交易日空仓（阈值 {threshold} 日），需风险自评说明",
+                disposition="记录/需风险自评说明"))
+    return out
 
 
 # ---------------------------------------------------------------- 逐票点评

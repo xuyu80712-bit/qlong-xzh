@@ -58,14 +58,18 @@ CHANNEL_METRICS: Final = {
                        "submit_time": "09:27 竞价"},
 }
 
-# 统一数据时点（DEC-001 规定每日 15:30 快照）
-SNAPSHOT_TIME: Final = "15:30"
+# 统一数据时点：GOV-006 裁定官方口径 = 15:40 快照（pool_{date}.json 实测 15:40:54 生成，
+# 原「15:30 快照」字面与文件系统冲突，作废）。提交截止 15:45。
+SNAPSHOT_TIME: Final = "15:40"
+SUBMIT_DEADLINE: Final = "15:45"
 
 # 理由标签（提交档案 reason 归类用）
 REASON_LABELS: Final = ("动量", "反转", "基本面", "事件驱动", "打板", "其他")
 
 # ---------------------------------------------------------------- 考核口径（锁定）
-# 次日收益率：T 日提交组合，T+1 日以 T 日收盘价建仓、T+1 日收盘价结算，组合加权。
+# GOV-006 裁定：统一口径为「唯一正式排名口径」；通道自有口径（CHANNEL_METRICS 登记的
+# 竞价/开盘买、次日 10:00 卖）只作辅助留痕、不参与排名。
+# 次日收益率：T 日收盘建仓、T+1 日收盘结算，组合加权（(next/prev - 1) * w）。
 # 周累计收益：本周每日收益 (1+r) 连乘 - 1。
 # 最大回撤：资金曲线从历史峰值到当前净值的最大跌幅。
 # 胜率：盈利票数 / 参与考核票数。
@@ -78,9 +82,10 @@ METRICS: Final = {
     "turnover": "换手率（相对上一日组合权重变动之和 / 2）",
 }
 
-# 单票权重 / 仓位约束（异常判定阈值）
+# 单票权重 / 仓位约束（异常判定阈值，GOV-006 写死）
 MAX_SINGLE_WEIGHT: Final = 0.40  # 单票最大权重默认上限（红线：单票满仓需自评说明）
-CONVERGENCE_THRESHOLD: Final = 0.60  # 与其他通道重合 >60% 标记趋同风险
+CONVERGENCE_THRESHOLD: Final = 0.60  # Jaccard 相似度 >0.60 标记趋同风险
+CONSECUTIVE_EMPTY_DAYS: Final = 3  # 连续空仓 >=3 个交易日需风险自评说明
 
 # 考核口径锁定：运行期禁止修改（测试通过快照对比保证）
 LOCKED_METRIC_KEYS: Final = tuple(sorted(METRICS))

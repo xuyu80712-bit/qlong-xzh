@@ -9,8 +9,8 @@ from src.experiment.models import (
     Anomaly, DailyScore, MarketSnapshot, Pick, PickReview, SnapshotQuote, Submission, content_hash,
 )
 from src.experiment.referee import (
-    detect_anomalies, detect_convergence, detect_empty, max_drawdown, next_day_return,
-    rank_scores, render_report, review_picks, turnover, week_return, win_rate,
+    detect_anomalies, detect_consecutive_empty, detect_convergence, detect_empty, max_drawdown,
+    next_day_return, rank_scores, render_report, review_picks, turnover, week_return, win_rate,
 )
 from src.experiment.snapshot import build_snapshot, snapshot_from_active_pool
 
@@ -69,6 +69,39 @@ def test_detect_empty_requires_note():
     assert any(x.kind == "空仓" for x in detect_empty([sub]))
     ok = _sub("A", [], [], risk_note="市场无机会，空仓观望")
     assert not any(x.kind == "空仓" for x in detect_empty([ok]))
+
+
+# ---------------------------------------------------------------- GOV-006 裁定口径
+def test_gov006_constants_locked():
+    assert config.SNAPSHOT_TIME == "15:40"
+    assert config.SUBMIT_DEADLINE == "15:45"
+    assert config.CONSECUTIVE_EMPTY_DAYS == 3
+    assert config.CONVERGENCE_THRESHOLD == 0.60
+
+
+def test_detect_convergence_jaccard_boundary():
+    # A 与 B 的 Jaccard = 2/4 = 0.50 ≤ 0.60 → 不记趋同
+    s = [_sub("A", ["1", "2"], [0.5, 0.5]),
+         _sub("B", ["1", "2", "3", "4"], [0.25] * 4)]
+    assert not detect_convergence(s)
+    # 交集扩到 3 只，Jaccard = 3/4 = 0.75 > 0.60 → 记趋同
+    s2 = [_sub("A", ["1", "2", "3"], [0.3, 0.3, 0.4]),
+          _sub("B", ["1", "2", "3", "4"], [0.25] * 4)]
+    hits = detect_convergence(s2)
+    assert any(x.kind == "趋同风险" and "A" in x.agents and "B" in x.agents for x in hits)
+
+
+def test_detect_consecutive_empty_threshold():
+    days = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04"]
+    # 连续 3 日空仓 → 记异常
+    out = detect_consecutive_empty({"A": set(days[:3])}, days)
+    assert any(x.kind == "连续空仓" and "A" in x.agents for x in out)
+    # 仅连续 2 日 → 不记
+    assert not detect_consecutive_empty({"B": set(days[:2])}, days)
+    # 分散空仓（不连续）→ 不记
+    assert not detect_consecutive_empty({"C": {days[0], days[2], days[4]}}, days)
+    # 未空仓 → 不记
+    assert not detect_consecutive_empty({"D": set()}, days)
 
 
 # ---------------------------------------------------------------- 提交锁定 + 校验

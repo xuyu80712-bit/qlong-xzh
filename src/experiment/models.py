@@ -20,7 +20,7 @@ def content_hash(obj: Any) -> str:
 # ---------------------------------------------------------------- 数据快照
 @dataclass(frozen=True)
 class SnapshotQuote:
-    """快照内单只股票的可交易行情（15:30 时点）。"""
+    """快照内单只股票的可交易行情（统一快照时点）。"""
     code: str
     name: str
     close: Optional[float] = None
@@ -34,7 +34,7 @@ class SnapshotQuote:
 
 @dataclass(frozen=True)
 class MarketSnapshot:
-    """主系统每日 15:30 下发的统一数据快照（可交易池 + 行情）。"""
+    """主系统每日 15:40 下发的统一数据快照（可交易池 + 行情）。"""
     date: str
     snapshot_time: str
     quotes: List[SnapshotQuote] = field(default_factory=list)

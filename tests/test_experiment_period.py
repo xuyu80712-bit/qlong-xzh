@@ -79,3 +79,26 @@ def test_generate_period_report_skip_when_empty(tmp_path, monkeypatch):
     monkeypatch.setattr("src.experiment.runner._trading_days_upto", lambda end, n: ["2026-12-25"])
     r = generate_period_report("weekly", "2026-12-25", out_dir=tmp_path)
     assert r["status"] == "skip"
+
+
+def test_weekly_report_flags_consecutive_empty(tmp_path, monkeypatch):
+    """GOV-006 §四：连续 >=3 个交易日空仓进周报异常项。"""
+    base = str(tmp_path / "ledger")
+    dates = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"]
+    monkeypatch.setattr("src.experiment.runner._trading_days_upto", lambda end, n: dates)
+    _seed(base, dates)
+    # LocModel 连续 3 日空仓提交（pick_count=0），其余通道正常持仓
+    for d in dates[:3]:
+        ledger.append_record("submission", d, {"channel": "LocModel", "slot": "tail",
+                                              "pick_count": 0, "total_position": 0.0},
+                             unique_key="sub:LocModel:tail", base_dir=base)
+    for d in dates:
+        ledger.append_record("submission", d, {"channel": "RaccoonStocks", "slot": "tail",
+                                              "pick_count": 3, "total_position": 0.9},
+                             unique_key="sub:RaccoonStocks:tail", base_dir=base)
+    r = generate_period_report("weekly", "2026-12-25", out_dir=tmp_path, base_dir=base)
+    assert r["status"] == "ok"
+    assert any(a["kind"] == "连续空仓" and "LocModel" in a["agents"] for a in r["anomalies"])
+    assert not any("RaccoonStocks" in a["agents"] for a in r["anomalies"])
+    text = (tmp_path / "四体周报_2026-12-25.md").read_text(encoding="utf-8")
+    assert "连续空仓" in text

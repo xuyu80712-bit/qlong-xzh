@@ -1,7 +1,7 @@
-"""15:30 统一数据快照：主系统每日下发，四个选股智能体共享同一时点数据。
+"""15:40 统一数据快照（GOV-006 官方时点）：主系统每日下发，四个选股智能体共享同一时点数据。
 
 复用现有数据层：可交易池来自活股池（active_stock_pool，已剔除 ST/停牌/创业板/科创板/北交所/
-银行证券等），行情快照来自本地日线 + 东财批量资金。仅使用 15:30 时点，禁止盘中/盘后数据。
+银行证券等），行情快照来自本地日线 + 东财批量资金。仅使用收盘后统一时点（15:40 快照口径），禁止盘中数据。
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def build_snapshot(date: str, quotes: List[Dict[str, Any]], source: str = "",
 
 
 def snapshot_from_active_pool(as_of: Optional[str] = None) -> MarketSnapshot:
-    """复用活股池（可交易池）生成 15:30 快照：池内个股 + 最新价/板块/流通市值。
+    """复用活股池（可交易池）生成统一快照：池内个股 + 最新价/板块/流通市值。
 
     这是 DEC-001「统一股票池」的首选来源：活股池已剔除 ST/停牌/创业板/科创板/北交所/银行证券。
     """
@@ -61,7 +61,7 @@ def snapshot_from_active_pool(as_of: Optional[str] = None) -> MarketSnapshot:
 
 
 def snapshot_from_local_kline(date: str) -> MarketSnapshot:
-    """从本地日线面板（var/factor_cache/raw/<YYYYMMDD>.parquet）构建 15:30 快照。
+    """从本地日线面板（var/factor_cache/raw/<YYYYMMDD>.parquet）构建统一快照。
 
     相比活股池，本地日线含完整字段（pct_chg/turnover_rate/circ_mv），四体策略依赖的
     动量/反转/基本面/事件驱动标签都有数据可算。统一股票池 = 全市场剔除 ST/停牌/创业板/

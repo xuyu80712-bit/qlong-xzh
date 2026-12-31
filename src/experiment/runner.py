@@ -31,7 +31,7 @@ OUTPUT_DIR = ROOT / "output"
 
 def generate_snapshot(date: str, quotes: Optional[List[Dict[str, Any]]] = None,
                       from_active_pool: bool = True) -> MarketSnapshot:
-    """生成并落盘 15:30 统一快照；quotes 未给时默认复用活股池可交易池。"""
+    """生成并落盘统一快照（15:40 口径）；quotes 未给时默认复用活股池可交易池。"""
     if quotes is None and from_active_pool:
         from .snapshot import snapshot_from_active_pool
         snap = snapshot_from_active_pool()
@@ -176,7 +176,7 @@ def review_previous_day(today: Optional[str] = None,
 
 
 def run_daily(date: Optional[str] = None, slot: str = "morning") -> Dict[str, Any]:
-    """一个交易日的实验主流程：生成 15:30 快照 → 只读读取四路提交 → 台账落盘。
+    """一个交易日的实验主流程：生成统一快照 → 只读读取四路提交 → 台账落盘。
 
     主系统只做复查：读取 LocModel/QwenGoStocks/RaccoonStocks/finance-select 的提交档案，
     不替任何通道选股、不改其阈值/窗口/方向。
@@ -217,6 +217,8 @@ def _period_agents_data(days: List[str], base_dir: Optional[str] = None) -> Dict
               if r.kind == "score" and r.date in days]
     picks = [r for r in ledger.read_records(base_dir)
              if r.kind == "pick_result" and r.date in days]
+    subs = [r for r in ledger.read_records(base_dir)
+            if r.kind == "submission" and r.date in days]
 
     daily_by_agent: Dict[str, List[float]] = {a: [] for a in CHANNELS}
     for r in sorted(scores, key=lambda x: x.date):
@@ -225,6 +227,13 @@ def _period_agents_data(days: List[str], base_dir: Optional[str] = None) -> Dict
     pick_by_agent: Dict[str, List[Dict[str, Any]]] = {a: [] for a in CHANNELS}
     for r in picks:
         pick_by_agent[r.payload.get("agent", "")].append(r.payload)
+
+    # 空仓日期集合（GOV-006 §四：连续空仓 >=3 交易日记异常）
+    empty_by_agent: Dict[str, set] = {a: set() for a in CHANNELS}
+    for r in subs:
+        ch = r.payload.get("channel") or r.payload.get("agent") or ""
+        if ch in empty_by_agent and not r.payload.get("pick_count"):
+            empty_by_agent[ch].add(r.date)
 
     out: Dict[str, Dict[str, Any]] = {}
     for a in CHANNELS:
@@ -240,6 +249,7 @@ def _period_agents_data(days: List[str], base_dir: Optional[str] = None) -> Dict
             "daily_returns": daily_by_agent[a],
             "win_rate": wr, "sample": n,
             "label_dist": labels,
+            "empty_days": empty_by_agent[a],
         }
     return out
 
@@ -251,7 +261,7 @@ def generate_period_report(kind: str, end: str, out_dir: Optional[Path] = None,
     kind='weekly'：周度排名表 + 观察项；kind='monthly'：归因报告（样本量/置信区间/风格暴露）
     + 改进建议清单。数据不足（无成绩记录）时返回 status='skip'。
     """
-    from .referee import period_score, rank_scores, wilson_interval
+    from .referee import detect_consecutive_empty, period_score, rank_scores, wilson_interval
 
     span = 5 if kind == "weekly" else 20
     days = _trading_days_upto(end, span)
@@ -263,22 +273,23 @@ def generate_period_report(kind: str, end: str, out_dir: Optional[Path] = None,
               for a in CHANNELS]
     scores = rank_scores(scores)
     leader = scores[0].agent if scores else "—"
+    anomalies = detect_consecutive_empty({a: data[a]["empty_days"] for a in CHANNELS}, days)
 
     if kind == "weekly":
         observations = _weekly_observations(data)
-        conclusion = f"{leader} 本周领先"
-        report = render_report("weekly", end, scores, [], [], conclusion, observations)
+        conclusion = f"{leader} 本周领先；异常 {len(anomalies)} 项"
+        report = render_report("weekly", end, scores, [], anomalies, conclusion, observations)
     else:
         attribution = _monthly_attribution(data)
         conclusion = f"{leader} 本月领先；样本量与置信区间见归因"
-        report = _render_monthly(end, scores, attribution)
+        report = _render_monthly(end, scores, attribution, anomalies)
 
     path = (Path(out_dir) if out_dir else OUTPUT_DIR) / f"四体{'周报' if kind == 'weekly' else '月报'}_{end}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(report, encoding="utf-8")
     ledger.append_record("report", end, {"kind": kind, "path": str(path)}, base_dir=base_dir)
     return {"status": "ok", "kind": kind, "scores": [s.__dict__ for s in scores],
-            "report_path": str(path)}
+            "anomalies": [a.__dict__ for a in anomalies], "report_path": str(path)}
 
 
 def _weekly_observations(data: Dict[str, Dict[str, Any]]) -> List[str]:
@@ -324,8 +335,8 @@ def _attribution_verdict(n: int, wr: Optional[float]) -> str:
     return "运气管内（胜率接近 50%，不足以排除运气）"
 
 
-def _render_monthly(end: str, scores, attribution) -> str:
-    """渲染月报：成绩表 + 归因（样本量/置信区间/风格暴露）+ 改进建议清单。"""
+def _render_monthly(end: str, scores, attribution, anomalies=None) -> str:
+    """渲染月报：成绩表 + 归因（样本量/置信区间/风格暴露）+ 异常项 + 改进建议清单。"""
     L = [f"【月报】日期：{end}", "", "一、成绩表：智能体 | 月累计 | 最大回撤 | 胜率 | 排名", ""]
     for s in sorted(scores, key=lambda x: (x.rank is None, x.rank or 0)):
         L.append(f"- {s.agent} | {_pct(s.next_day_return)} | {_pct(s.max_drawdown)} | "
@@ -335,8 +346,13 @@ def _render_monthly(end: str, scores, attribution) -> str:
         ci = f"{a['win_ci'][0]:.0%}~{a['win_ci'][1]:.0%}" if a["win_ci"] else "—"
         L.append(f"- {a['agent']} | {a['sample']} | {_pct(a['win_rate'])} | {ci} | "
                  f"{a['label_dist']} | {a['verdict']}")
-    L += ["", "三、系统改进建议清单（按优先级，经批准后再动系统）：", "",
-          "1. 数据质量：核对每日 15:30 快照与次日结算价口径，缺口如实标注",
+    L += ["", "三、异常项：类型 | 涉及智能体 | 描述 | 处置", ""]
+    for a in (anomalies or []):
+        L.append(f"- {a.kind} | {','.join(a.agents)} | {a.description} | {a.disposition}")
+    if not anomalies:
+        L.append("- 无")
+    L += ["", "四、系统改进建议清单（按优先级，经批准后再动系统）：", "",
+          "1. 数据质量：核对每日 15:40 快照与次日结算价口径，缺口如实标注",
           "2. 考核口径：确认次日收益率/回撤/胜率/换手率公式无歧义",
           "3. 股票池规则：确认统一可交易池剔除项（ST/停牌/板别）是否充分",
           "4. 策略模板：满月后按归因结果迭代四体策略",
