@@ -53,17 +53,29 @@ def verify_chain(base_dir: Optional[str] = None) -> Dict[str, Any]:
 
 
 def append_record(kind: str, date: str, payload: Dict[str, Any],
-                  base_dir: Optional[str] = None) -> LedgerRecord:
-    """追加一条台账记录；记录哈希链锁定，返回写入的记录。"""
+                  base_dir: Optional[str] = None,
+                  unique_key: Optional[str] = None) -> LedgerRecord:
+    """追加一条台账记录；记录哈希链锁定，返回写入的记录。
+
+    unique_key 非空时做幂等：同 (kind, date, unique_key) 已存在则不重复写，返回已有记录。
+    用于防止调度器同日重跑/补跑产生重复成绩记录。
+    """
     base = base_dir or LEDGER_DIR
     _ensure_dir(base)
     path = ledger_path(base)
     existing = read_records(base)
+    if unique_key is not None:
+        for r in existing:
+            if r.kind == kind and r.date == date and r.payload.get("_uk") == unique_key:
+                return r
     seq = len(existing) + 1
     prev_hash = existing[-1].record_hash if existing else ""
+    stored = dict(payload)
+    if unique_key is not None:
+        stored["_uk"] = unique_key
     rec = LedgerRecord(
-        seq=seq, kind=kind, date=date, payload=payload,
-        record_hash=content_hash({"kind": kind, "date": date, "payload": payload, "prev_hash": prev_hash}),
+        seq=seq, kind=kind, date=date, payload=stored,
+        record_hash=content_hash({"kind": kind, "date": date, "payload": stored, "prev_hash": prev_hash}),
         prev_hash=prev_hash)
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps({

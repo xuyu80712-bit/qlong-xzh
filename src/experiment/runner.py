@@ -39,7 +39,8 @@ def generate_snapshot(date: str, quotes: Optional[List[Dict[str, Any]]] = None,
     else:
         snap = build_snapshot(date, quotes or [])
     save_snapshot(snap)
-    ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)})
+    ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)},
+                         unique_key=f"snap:{snap.date}")
     return snap
 
 
@@ -54,7 +55,7 @@ def run_submissions(snap: MarketSnapshot,
         ledger.append_record("submission", snap.date, {
             "agent": aid, "hash": sub.hash, "pick_count": len(sub.picks),
             "total_position": sub.total_position,
-        })
+        }, unique_key=f"sub:{aid}")
     return subs
 
 
@@ -87,18 +88,18 @@ def run_review(snap_date: str, subs: List[Submission],
         ledger.append_record("score", snap_date, {
             "agent": s.agent, "next_day_return": s.next_day_return,
             "win_rate": s.win_rate, "rank": s.rank,
-        })
+        }, unique_key=f"score:{s.agent}")
     # 逐票结果落盘（供周报/月报重算胜率、换手率与风格暴露）
     for r in reviews:
         ledger.append_record("pick_result", snap_date, {
             "agent": r.agent, "code": r.code, "reason_label": r.reason_label,
             "result": r.result,
-        })
+        }, unique_key=f"pick:{r.agent}:{r.code}")
     for a in anomalies:
         ledger.append_record("anomaly", snap_date, {
             "kind": a.kind, "agents": a.agents, "description": a.description,
             "disposition": a.disposition,
-        })
+        }, unique_key=f"anom:{a.kind}:{','.join(a.agents)}:{a.description}")
 
     leader = scores[0].agent if scores else "—"
     conclusion = f"{leader} 领先；异常 {len(anomalies)} 项"
@@ -205,7 +206,8 @@ def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] =
         from .snapshot import snapshot_from_active_pool
         snap = snapshot_from_active_pool()
     save_snapshot(snap)
-    ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)})
+    ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)},
+                         unique_key=f"snap:{snap.date}")
     subs = run_submissions(snap, strategies if strategies is not None else default_strategies())
     return {"snapshot": snap, "submissions": subs, "quote_count": len(snap.quotes)}
 
