@@ -20,7 +20,9 @@ TDX_ENDPOINT = "https://txmcp.tdx.com.cn:3001/traemcp"
 DEFAULT_TIMEOUT = 60.0
 
 
-def _load_env(path: str = ".env") -> None:
+def _load_env(path=None) -> None:
+    if path is None:
+        path = str(__import__("pathlib").Path(__file__).resolve().parents[2] / ".env")
     if not os.path.exists(path):
         return
     with open(path, encoding="utf-8") as f:
@@ -226,7 +228,9 @@ class TDXClient:
         df = pd.DataFrame(recs).set_index("dt").sort_index()
         return df[~df.index.duplicated(keep="last")]
 
-    def quotes(self, code: str, setcode: str = "1") -> dict:
+    def quotes(self, code: str, setcode: Optional[str] = None) -> dict:
+        if setcode is None:
+            setcode = "1" if code.startswith("6") else ("2" if code.startswith(("4", "8", "9")) else "0")
         """实时行情快照（含十档盘口 BspInfo、财务 CwInfo）"""
         data = self.call("tdx_quotes", {"code": code, "setcode": setcode,
                                         "hasCwInfo": "1", "bspNum": "10"})

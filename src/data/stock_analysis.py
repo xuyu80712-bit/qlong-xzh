@@ -33,6 +33,27 @@ def _rsi(close: pd.Series, n: int) -> pd.Series:
     return (100 - 100 / (1 + rs)).where(loss > 0, 100.0)
 
 
+def _wilder(s: pd.Series, n: int) -> pd.Series:
+    """Wilder 平滑（alpha=1/n，前 n 根无输出），与 ADX/ATR 标准口径一致。"""
+    return s.ewm(alpha=1.0 / n, min_periods=n).mean()
+
+
+def _true_range(high: pd.Series, low: pd.Series, close: pd.Series) -> pd.Series:
+    """真实波幅 TR = max(H-L, |H-prevC|, |L-prevC|)。"""
+    prev_close = close.shift(1)
+    return pd.concat(
+        [high - low, (high - prev_close).abs(), (low - prev_close).abs()], axis=1
+    ).max(axis=1)
+
+
+def _round_or_none(v, digits: int = 2):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(f, digits) if np.isfinite(f) else None
+
+
 def compute_indicators(df: pd.DataFrame) -> Dict[str, Any]:
     """从日线计算一组技术指标（纯函数）。"""
     if df is None or df.empty or "close" not in df.columns:
@@ -87,6 +108,100 @@ def compute_indicators(df: pd.DataFrame) -> Dict[str, Any]:
         if len(close) > n:
             base = float(close.iloc[-1 - n])
             out[f"chg_{n}d"] = round((last - base) / base * 100, 2) if base else None
+
+    # ---- 波动率 / 趋势强度 / 位置风险（纯日线派生；缺列或样本不足自动跳过） ----
+    has_hl = {"high", "low"}.issubset(s.columns)
+    if has_hl:
+        high = s["high"].astype(float)
+        low = s["low"].astype(float)
+
+        if len(close) >= 15:
+            tr = _true_range(high, low, close)
+            # ATR(14) 与占现价比例
+            atr_last = _round_or_none(_wilder(tr, 14).iloc[-1])
+            if atr_last is not None:
+                out["atr14"] = atr_last
+                atr_pct = _round_or_none(atr_last / last * 100) if last else None
+                if atr_pct is not None:
+                    out["atr14_pct"] = atr_pct
+
+            # ADX(14) / +DI / -DI：+DM/-DM → TR → Wilder 平滑 → DX → ADX
+            up_move = high - high.shift(1)
+            down_move = low.shift(1) - low
+            plus_dm = pd.Series(0.0, index=high.index)
+            minus_dm = pd.Series(0.0, index=high.index)
+            plus_dm[(up_move > down_move) & (up_move > 0)] = up_move
+            minus_dm[(down_move > up_move) & (down_move > 0)] = down_move
+            sm_tr = _wilder(tr, 14).replace(0, np.nan)
+            plus_di = 100 * _wilder(plus_dm, 14) / sm_tr
+            minus_di = 100 * _wilder(minus_dm, 14) / sm_tr
+            di_sum = (plus_di + minus_di).replace(0, np.nan)
+            dx = 100 * (plus_di - minus_di).abs() / di_sum
+            adx_last = _round_or_none(_wilder(dx, 14).iloc[-1], 1)
+            plus_last = _round_or_none(plus_di.iloc[-1], 1)
+            minus_last = _round_or_none(minus_di.iloc[-1], 1)
+            if adx_last is not None:
+                out["adx14"] = adx_last
+                out["plus_di14"] = plus_last
+                out["minus_di14"] = minus_last
+                if adx_last >= 25 and plus_last is not None and minus_last is not None:
+                    out["adx14_direction"] = (
+                        "UP" if plus_last > minus_last else "DOWN" if minus_last > plus_last else "NEUTRAL"
+                    )
+                else:
+                    out["adx14_direction"] = "NEUTRAL"
+
+            # MFI(14)：典型价格 × 成交量，按涨跌方向分离资金流
+            if "volume" in s.columns:
+                vol = s["volume"].astype(float)
+                tp = (high + low + close) / 3.0
+                tp_delta = tp.diff()
+                mf = tp * vol
+                pos = mf.where(tp_delta > 0, 0.0).tail(14).sum()
+                neg = mf.where(tp_delta < 0, 0.0).tail(14).sum()
+                if pos > 0 and neg > 0:
+                    out["mfi14"] = _round_or_none(100 - 100 / (1 + pos / neg), 1)
+                elif pos > 0:
+                    out["mfi14"] = 100.0
+                elif neg > 0:
+                    out["mfi14"] = 0.0
+
+            # 当日振幅（相对前收）
+            prev_close = close.shift(1).iloc[-1]
+            if prev_close and np.isfinite(prev_close):
+                amp = _round_or_none((high.iloc[-1] - low.iloc[-1]) / prev_close * 100)
+                if amp is not None:
+                    out["amplitude_pct"] = amp
+
+            # 近 60 日最大回撤（收盘口径）与距 60 日最高价（含日内高点）
+            win = close.tail(60)
+            roll_max = win.cummax()
+            mdd = _round_or_none(((win / roll_max) - 1).min() * 100)
+            high_60 = high.tail(60).max()
+            dist_high = _round_or_none((last / float(high_60) - 1) * 100) if high_60 else None
+            if mdd is not None:
+                out["max_drawdown_60d"] = mdd
+            if dist_high is not None:
+                out["dist_60d_high_pct"] = dist_high
+
+    # HV20：20 日对数收益标准差年化（%）
+    if len(close) >= 21:
+        hv = _round_or_none(np.log(close / close.shift(1)).tail(20).std(ddof=1) * np.sqrt(252) * 100)
+        if hv is not None:
+            out["hv20"] = hv
+
+    # 20 日 VWAP 与现价偏离（通达信量单位为手，按量级自适应）
+    if {"amount", "volume"}.issubset(s.columns) and len(close) >= 20:
+        vol = s["volume"].astype(float).tail(20)
+        amt = s["amount"].astype(float).tail(20)
+        if vol.sum() > 0 and amt.sum() > 0 and last:
+            unit = 100.0 if (amt.sum() / vol.sum()) > last * 3 else 1.0
+            vwap20 = amt.sum() / (vol.sum() * unit)
+            if vwap20 > 0:
+                out["vwap20"] = _round_or_none(vwap20)
+                dev = _round_or_none((last / vwap20 - 1) * 100)
+                if dev is not None:
+                    out["vwap20_dev_pct"] = dev
     return out
 
 
@@ -201,6 +316,21 @@ def render_report(profile: Dict[str, Any], ind: Dict[str, Any],
     lines.append(f"| MACD | DIF {_fmt(ind.get('macd_dif'), '', 3)} / DEA {_fmt(ind.get('macd_dea'), '', 3)}，柱 {_fmt(ind.get('macd_hist'), '', 3)} | {'多头' if ind.get('macd_bull') else '空头'} |")
     rsi_cells = " / ".join(_fmt(ind.get(f"rsi{n}"), '', 1) for n in (6, 12, 24) if f"rsi{n}" in ind)
     lines.append(f"| RSI(6/12/24) | {rsi_cells} | 中性 |")
+    atr_pct = ind.get("atr14_pct")
+    atr_note = "日均波幅大" if (atr_pct is not None and atr_pct >= 5) else "—"
+    lines.append(f"| ATR(14) | {_fmt(ind.get('atr14'), ' 元')}（占股价 {_fmt(atr_pct, '%')}） | {atr_note} |")
+    hv20 = ind.get("hv20")
+    hv_note = "高波动" if (hv20 is not None and hv20 >= 60) else "波动偏高" if (hv20 is not None and hv20 >= 30) else "—"
+    lines.append(f"| HV20(年化波动率) | {_fmt(hv20, '%')} | {hv_note} |")
+    dir_map = {"UP": "多头主导", "DOWN": "空头主导", "NEUTRAL": "震荡/方向不明"}
+    dir_note = dir_map.get(ind.get("adx14_direction"), "—")
+    lines.append(
+        f"| ADX(14) / ±DI | {_fmt(ind.get('adx14'), '', 1)} / "
+        f"+DI {_fmt(ind.get('plus_di14'), '', 1)} / -DI {_fmt(ind.get('minus_di14'), '', 1)} | {dir_note} |"
+    )
+    mfi = ind.get("mfi14")
+    mfi_note = "超买" if (mfi is not None and mfi >= 80) else "超卖" if (mfi is not None and mfi <= 20) else "中性"
+    lines.append(f"| MFI(14) | {_fmt(mfi, '', 1)} | {mfi_note} |")
     lines.append("")
 
     # 量价
@@ -210,6 +340,11 @@ def render_report(profile: Dict[str, Any], ind: Dict[str, Any],
     if ind.get("price_vol_corr") is not None:
         lines.append(f"- 近 20 日量价相关性：{ind['price_vol_corr']}")
     lines.append(f"- 换手率：{_fmt(quote.get('turnover_rate'), '%')}｜20 日涨幅：{_fmt(ind.get('chg_20d'), '%')}｜60 日涨幅：{_fmt(ind.get('chg_60d'), '%')}")
+    lines.append(
+        f"- 当日振幅：{_fmt(ind.get('amplitude_pct'), '%')}｜20 日 VWAP：{_fmt(ind.get('vwap20'), ' 元')}"
+        f"（偏离 {_fmt(ind.get('vwap20_dev_pct'), '%')}）｜60 日最大回撤：{_fmt(ind.get('max_drawdown_60d'), '%')}"
+        f"｜距 60 日高点：{_fmt(ind.get('dist_60d_high_pct'), '%')}"
+    )
     if capital and capital.get("net_inflow") is not None:
         ratio = (f"｜占比 {_fmt(capital.get('net_inflow_ratio'), '%')}"
                  if capital.get('net_inflow_ratio') is not None else "")
