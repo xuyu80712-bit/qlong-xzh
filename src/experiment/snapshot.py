@@ -60,6 +60,62 @@ def snapshot_from_active_pool(as_of: Optional[str] = None) -> MarketSnapshot:
     return build_snapshot(date, rows, source="活股池 var/active_stock_pool/active_pool.json")
 
 
+def snapshot_from_local_kline(date: str) -> MarketSnapshot:
+    """从本地日线面板（var/factor_cache/raw/<YYYYMMDD>.parquet）构建 15:30 快照。
+
+    相比活股池，本地日线含完整字段（pct_chg/turnover_rate/circ_mv），四体策略依赖的
+    动量/反转/基本面/事件驱动标签都有数据可算。统一股票池 = 全市场剔除 ST/停牌/创业板/
+    科创板/北交所/银行证券/风险股（复用 screening_filter 的排除规则 + 价格/流通市值过滤）。
+    """
+    import pandas as pd
+
+    from src.data.screening_filter import is_excluded
+
+    raw_path = ROOT / "var" / "factor_cache" / "raw" / f"{date.replace('-', '')}.parquet"
+    if not raw_path.exists():
+        raise FileNotFoundError(f"本地日线快照不存在：{raw_path}")
+
+    df = pd.read_parquet(raw_path)
+    basic = _load_basic()
+    rows: List[Dict[str, Any]] = []
+    for rec in df.itertuples(index=False):
+        code = str(rec.ts_code).split(".")[0].zfill(6)
+        name = basic.get(code, {}).get("name", code)
+        sector = basic.get(code, {}).get("industry", "")
+        close = _num(rec.close)
+        amount = _num(rec.amount)
+        # 停牌：无成交额或无有效收盘价
+        if close is None or (amount is not None and amount <= 0):
+            continue
+        if is_excluded(code, name, sector):
+            continue
+        rows.append({
+            "code": code, "name": name, "sector": sector,
+            "close": close, "prev_close": _num(rec.pre_close),
+            "pct_chg": _num(rec.pct_chg), "turnover": _num(rec.turnover_rate),
+            "volume_ratio": None, "float_mv": _num(rec.circ_mv),
+        })
+    return build_snapshot(date, rows, source=f"本地日线 {raw_path.name}")
+
+
+def _load_basic() -> Dict[str, Dict[str, str]]:
+    """代码 → {name, industry}，来自本地 stock_basic.parquet。"""
+    import pandas as pd
+
+    path = ROOT / "var" / "factor_cache" / "stock_basic.parquet"
+    out: Dict[str, Dict[str, str]] = {}
+    if not path.exists():
+        return out
+    try:
+        df = pd.read_parquet(path, columns=["ts_code", "name", "industry"])
+        for rec in df.itertuples(index=False):
+            code = str(rec.ts_code).split(".")[0].zfill(6)
+            out[code] = {"name": str(rec.name or ""), "industry": str(rec.industry or "")}
+    except Exception:
+        return out
+    return out
+
+
 def save_snapshot(snap: MarketSnapshot, base_dir: Optional[str] = None) -> Path:
     """落盘快照（带哈希），供四体只读引用。"""
     d = Path(base_dir) if base_dir else SNAP_DIR

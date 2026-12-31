@@ -21,7 +21,10 @@ from .models import Anomaly, DailyScore, MarketSnapshot, Pick, PickReview, Submi
 from .referee import (
     detect_anomalies, next_day_return, rank_scores, render_report, review_picks,
 )
-from .snapshot import build_snapshot, load_snapshot, save_snapshot
+from .snapshot import (
+    build_snapshot, load_snapshot, save_snapshot, snapshot_from_local_kline,
+)
+from .strategies import default_strategies
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = ROOT / "output"
@@ -109,3 +112,24 @@ def _win_rate(values) -> float:
     if not valid:
         return 0.0
     return round(sum(1 for v in valid if v > 0) / len(valid), 6)
+
+
+def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """一个交易日的实验主流程：生成 15:30 快照 → 四体提交 → 台账落盘。
+
+    strategies 缺省用四体默认策略（A 动量 / B 反转 / C 基本面 / D 事件驱动）。
+    返回 {snapshot, submissions, quote_count} 摘要，供调度器记录。
+    """
+    from datetime import datetime
+
+    day = date or datetime.now().strftime("%Y-%m-%d")
+    # 优先本地日线（字段完整），失败降级活股池
+    try:
+        snap = snapshot_from_local_kline(day)
+    except Exception:
+        from .snapshot import snapshot_from_active_pool
+        snap = snapshot_from_active_pool()
+    save_snapshot(snap)
+    ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)})
+    subs = run_submissions(snap, strategies if strategies is not None else default_strategies())
+    return {"snapshot": snap, "submissions": subs, "quote_count": len(snap.quotes)}

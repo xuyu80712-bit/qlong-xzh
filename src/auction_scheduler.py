@@ -11,6 +11,7 @@
   15:30 收盘涨停股建档（全市场涨停 + 次日合格池个股档案 + 当月复盘台账刷新）
   15:35 收盘评估（先采样再出结论快报）
   15:40 30 日滚动活股池收盘终版（当日涨停/炸板归档 + 资金覆盖核对清单与板块龙头汇总）
+  15:41 四体选股实验（生成 15:30 统一快照 → A/B/C/D 独立提交 → 台账落盘，复盘次日收盘出日报）
 
 轮询每 15 秒一次，错过 3 分钟内仍补跑；状态落盘避免重复执行。
 状态机：执行前记 running（锁文件写入持有进程 PID），成功后改记完成时间；
@@ -56,6 +57,7 @@ SCHEDULE = [
     ("15:30", "limitup_archive", "limitup_archive"),
     ("15:35", "evaluate", "evaluate"),
     ("15:40", "active_pool_close", "active_pool"),
+    ("15:41", "experiment", "experiment"),
 ]
 
 # 调度按北京时间执行，显式用 Asia/Shanghai 时区，避免主机处于其他时区时 cron 语义漂移
@@ -362,9 +364,21 @@ def do_hot_mainline() -> str:
             f"来源 {r['source']['limitup']} → {Path(r['snapshot_path']).name}")
 
 
+def do_experiment() -> str:
+    from src.experiment.runner import run_daily
+
+    r = run_daily()
+    subs = r["submissions"]
+    picks = {s.agent: len(s.picks) for s in subs}
+    return (f"四体选股实验：快照 {r['quote_count']} 只 → A/B/C/D 提交 "
+            f"{picks} → 台账已落盘（复盘次日收盘后出日报）")
+
+
 def run_job(kind: str) -> str:
     if kind == "hot_mainline":
         return do_hot_mainline()
+    if kind == "experiment":
+        return do_experiment()
     if kind == "pre":
         return do_pre()
     if kind == "auction":
