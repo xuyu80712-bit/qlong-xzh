@@ -11,6 +11,7 @@
   15:30 收盘涨停股建档（全市场涨停 + 次日合格池个股档案 + 当月复盘台账刷新）
   15:35 收盘评估（先采样再出结论快报）
   15:40 30 日滚动活股池收盘终版（当日涨停/炸板归档 + 资金覆盖核对清单与板块龙头汇总）
+  15:40 DEC-001 选股智能体指令发布（→ AGENT-REVIEW/decrees/，四路读取后 15:41 提交）
   15:41 四体选股实验（生成 15:30 统一快照 → A/B/C/D 独立提交 → 台账落盘）
   15:42 四体复盘（用今日收盘价结算上一交易日提交，出成绩/点评/异常/一句话日报）
   15:43 四体周报/月报（周五收盘出周报；每月最后一个交易日收盘出月报归因）
@@ -59,6 +60,7 @@ SCHEDULE = [
     ("15:30", "limitup_archive", "limitup_archive"),
     ("15:35", "evaluate", "evaluate"),
     ("15:40", "active_pool_close", "active_pool"),
+    ("15:40", "decree", "decree"),
     ("15:41", "experiment", "experiment"),
     ("15:42", "review", "review"),
     ("15:43", "period_report", "period_report"),
@@ -220,7 +222,7 @@ def do_pre() -> str:
     now = _now()
     path = ap.PICK_DIR / f"{now.strftime('%Y-%m-%d')}_pre0925.json"
     ap._save(path, {"sampled_at": now.isoformat(timespec="seconds"), "market_phase": ap.market_phase(now),
-                    "provider": ap.PROVIDER, "quotes": quotes})
+                    "provider": quotes.get("_source_note") or ap.PROVIDER, "quotes": quotes})
     return f"竞价末段采样 {len([k for k in quotes if not k.startswith('_')])}/{len(cands)} 只 → {path.name}"
 
 
@@ -368,6 +370,18 @@ def do_hot_mainline() -> str:
             f"来源 {r['source']['limitup']} → {Path(r['snapshot_path']).name}")
 
 
+def do_decree() -> str:
+    """15:40 发布当日 DEC-001 选股智能体指令到统一文件夹，供四路读取。"""
+    from src.experiment.decree import publish
+
+    today = _now().strftime("%Y-%m-%d")
+    r = publish(today)
+    if r.get("status") != "ok":
+        return f"DEC-001 指令发布跳过：{r.get('reason')}"
+    return (f"DEC-001 指令已发布 → {Path(r['path']).name} "
+            f"（sha256 {r['sha256'][:8]}，接收方 {len(r['receivers'])} 路）")
+
+
 def do_experiment() -> str:
     from src.experiment.runner import run_daily
 
@@ -427,6 +441,8 @@ def _is_month_end(compact: str) -> bool:
 def run_job(kind: str) -> str:
     if kind == "hot_mainline":
         return do_hot_mainline()
+    if kind == "decree":
+        return do_decree()
     if kind == "experiment":
         return do_experiment()
     if kind == "review":
