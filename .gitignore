@@ -18,8 +18,22 @@ data/legacy/*.db
 # 其他 agent（openclaw/computer-use）在工作目录产生的文件，不属于本项目
 .openclaw/
 .workbuddy/
-# LocModel 为外部研究工具的运行产物目录（pool/profiles/picks/daily 数据），不入版本控制
-LocModel/
+# LocModel：代码与规则入库，运行数据/产物不入版本控制
+LocModel/pool/
+LocModel/picks/
+LocModel/tail_picks/
+LocModel/daily/
+LocModel/journal/
+LocModel/ledger/
+LocModel/weekly/
+LocModel/suggestions/
+LocModel/tracking/
+LocModel/logs/
+LocModel/verify/
+LocModel/trades.json
+LocModel/data/stock_names.json
+LocModel/data/cache/
+LocModel/__pycache__/
 # 四路独立智能体的大体积可重生成数据缓存（parquet/pkl），不入版本控制
 *.parquet
 *.pkl
