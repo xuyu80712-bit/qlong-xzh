@@ -88,6 +88,12 @@ def run_review(snap_date: str, subs: List[Submission],
             "agent": s.agent, "next_day_return": s.next_day_return,
             "win_rate": s.win_rate, "rank": s.rank,
         })
+    # 逐票结果落盘（供周报/月报重算胜率、换手率与风格暴露）
+    for r in reviews:
+        ledger.append_record("pick_result", snap_date, {
+            "agent": r.agent, "code": r.code, "reason_label": r.reason_label,
+            "result": r.result,
+        })
     for a in anomalies:
         ledger.append_record("anomaly", snap_date, {
             "kind": a.kind, "agents": a.agents, "description": a.description,
@@ -202,3 +208,152 @@ def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] =
     ledger.append_record("snapshot", snap.date, {"hash": snap.hash, "quote_count": len(snap.quotes)})
     subs = run_submissions(snap, strategies if strategies is not None else default_strategies())
     return {"snapshot": snap, "submissions": subs, "quote_count": len(snap.quotes)}
+
+
+# ---------------------------------------------------------------- 周报 / 月报
+def _trading_days_upto(end: str, count: int) -> List[str]:
+    """截至 end（含）最近 count 个交易日，升序 YYYY-MM-DD；日历不可用返回空。"""
+    from src.data.trading_calendar import calendar_days
+
+    compact = end.replace("-", "")
+    year = int(compact[:4])
+    days = {**calendar_days(year - 1, allow_fetch=False), **calendar_days(year, allow_fetch=False)}
+    up = sorted(d for d, flag in days.items() if flag and d <= compact)[-count:]
+    return [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in up]
+
+
+def _period_agents_data(days: List[str], base_dir: Optional[str] = None) -> Dict[str, Any]:
+    """从台账汇总一段时间内四体的逐日收益、逐票结果、换手率与策略标签分布。"""
+    scores = [r for r in ledger.read_records(base_dir)
+              if r.kind == "score" and r.date in days]
+    picks = [r for r in ledger.read_records(base_dir)
+             if r.kind == "pick_result" and r.date in days]
+
+    daily_by_agent: Dict[str, List[float]] = {a: [] for a in AGENT_IDS}
+    for r in sorted(scores, key=lambda x: x.date):
+        daily_by_agent[r.payload.get("agent", "")].append(r.payload.get("next_day_return"))
+
+    pick_by_agent: Dict[str, List[Dict[str, Any]]] = {a: [] for a in AGENT_IDS}
+    for r in picks:
+        pick_by_agent[r.payload.get("agent", "")].append(r.payload)
+
+    out: Dict[str, Dict[str, Any]] = {}
+    for a in AGENT_IDS:
+        ps = pick_by_agent[a]
+        wins = sum(1 for p in ps if (p.get("result") or 0) > 0)
+        n = len(ps)
+        wr = round(wins / n, 4) if n else None
+        # 策略标签分布（用于月报风格暴露）
+        labels: Dict[str, int] = {}
+        for p in ps:
+            labels[p.get("reason_label", "其他")] = labels.get(p.get("reason_label", "其他"), 0) + 1
+        out[a] = {
+            "daily_returns": daily_by_agent[a],
+            "win_rate": wr, "sample": n,
+            "label_dist": labels,
+        }
+    return out
+
+
+def generate_period_report(kind: str, end: str, out_dir: Optional[Path] = None,
+                           base_dir: Optional[str] = None) -> Dict[str, Any]:
+    """生成周报（5 交易日）或月报（20 交易日）并落盘。
+
+    kind='weekly'：周度排名表 + 观察项；kind='monthly'：归因报告（样本量/置信区间/风格暴露）
+    + 改进建议清单。数据不足（无成绩记录）时返回 status='skip'。
+    """
+    from .referee import period_score, rank_scores, wilson_interval
+
+    span = 5 if kind == "weekly" else 20
+    days = _trading_days_upto(end, span)
+    data = _period_agents_data(days, base_dir=base_dir)
+    if not any(d["daily_returns"] for d in data.values()):
+        return {"status": "skip", "reason": f"近 {span} 交易日无成绩记录，无法生成{kind}"}
+
+    scores = [period_score(a, end, data[a]["daily_returns"], data[a]["win_rate"], None)
+              for a in AGENT_IDS]
+    scores = rank_scores(scores)
+    leader = scores[0].agent if scores else "—"
+
+    if kind == "weekly":
+        observations = _weekly_observations(data)
+        conclusion = f"{leader} 本周领先"
+        report = render_report("weekly", end, scores, [], [], conclusion, observations)
+    else:
+        attribution = _monthly_attribution(data)
+        conclusion = f"{leader} 本月领先；样本量与置信区间见归因"
+        report = _render_monthly(end, scores, attribution)
+
+    path = (Path(out_dir) if out_dir else OUTPUT_DIR) / f"四体{'周报' if kind == 'weekly' else '月报'}_{end}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(report, encoding="utf-8")
+    ledger.append_record("report", end, {"kind": kind, "path": str(path)}, base_dir=base_dir)
+    return {"status": "ok", "kind": kind, "scores": [s.__dict__ for s in scores],
+            "report_path": str(path)}
+
+
+def _weekly_observations(data: Dict[str, Dict[str, Any]]) -> List[str]:
+    """周报观察项：仅建议自查，不含整改令。"""
+    obs: List[str] = []
+    for a in AGENT_IDS:
+        d = data[a]
+        if d["win_rate"] is not None and d["win_rate"] < 0.5:
+            obs.append(f"{a} 本周胜率 {d['win_rate']:.0%} 低于 50%，建议自查选股理由与结果是否自洽")
+        if d["sample"] == 0:
+            obs.append(f"{a} 本周无有效选股记录，建议自查是否连续空仓")
+    if not obs:
+        obs.append("本周四体运行正常，未发现明显异常")
+    return obs
+
+
+def _monthly_attribution(data: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """月报归因：区分策略有效性与运气（样本量 + 胜率置信区间 + 风格暴露）。"""
+    from .referee import wilson_interval
+
+    out = []
+    for a in AGENT_IDS:
+        d = data[a]
+        wins = round((d["win_rate"] or 0) * d["sample"])
+        ci = wilson_interval(wins, d["sample"]) if d["sample"] else None
+        labels = "、".join(f"{k}{v}" for k, v in sorted(d["label_dist"].items())) or "无"
+        out.append({
+            "agent": a, "sample": d["sample"], "win_rate": d["win_rate"],
+            "win_ci": ci, "label_dist": labels,
+            "verdict": _attribution_verdict(d["sample"], d["win_rate"]),
+        })
+    return out
+
+
+def _attribution_verdict(n: int, wr: Optional[float]) -> str:
+    """粗判策略有效性 vs 运气：样本不足→不可判；胜率显著偏离 50%→有效，否则运气管内。"""
+    if not n or wr is None:
+        return "样本不足，不可判定"
+    if n < 10:
+        return "样本偏少（<10 票），结论暂不作准"
+    if wr >= 0.60 or wr <= 0.40:
+        return "策略有效性信号（胜率显著偏离 50%）"
+    return "运气管内（胜率接近 50%，不足以排除运气）"
+
+
+def _render_monthly(end: str, scores, attribution) -> str:
+    """渲染月报：成绩表 + 归因（样本量/置信区间/风格暴露）+ 改进建议清单。"""
+    L = [f"【月报】日期：{end}", "", "一、成绩表：智能体 | 月累计 | 最大回撤 | 胜率 | 排名", ""]
+    for s in sorted(scores, key=lambda x: (x.rank is None, x.rank or 0)):
+        L.append(f"- {s.agent} | {_pct(s.next_day_return)} | {_pct(s.max_drawdown)} | "
+                 f"{_pct(s.win_rate)} | {s.rank if s.rank is not None else '—'}")
+    L += ["", "二、归因（策略有效性 vs 运气）：智能体 | 样本 | 胜率 | 胜率95%置信区间 | 风格暴露 | 判定", ""]
+    for a in attribution:
+        ci = f"{a['win_ci'][0]:.0%}~{a['win_ci'][1]:.0%}" if a["win_ci"] else "—"
+        L.append(f"- {a['agent']} | {a['sample']} | {_pct(a['win_rate'])} | {ci} | "
+                 f"{a['label_dist']} | {a['verdict']}")
+    L += ["", "三、系统改进建议清单（按优先级，经批准后再动系统）：", "",
+          "1. 数据质量：核对每日 15:30 快照与次日结算价口径，缺口如实标注",
+          "2. 考核口径：确认次日收益率/回撤/胜率/换手率公式无歧义",
+          "3. 股票池规则：确认统一可交易池剔除项（ST/停牌/板别）是否充分",
+          "4. 策略模板：满月后按归因结果迭代四体策略",
+          "", "> 本清单仅记录，不擅自变更；经批准后启动下一轮实验。", ""]
+    return "\n".join(L)
+
+
+def _pct(v):
+    return "—" if v is None else f"{v:+.2%}"

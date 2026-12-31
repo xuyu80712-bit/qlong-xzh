@@ -13,6 +13,7 @@
   15:40 30 日滚动活股池收盘终版（当日涨停/炸板归档 + 资金覆盖核对清单与板块龙头汇总）
   15:41 四体选股实验（生成 15:30 统一快照 → A/B/C/D 独立提交 → 台账落盘）
   15:42 四体复盘（用今日收盘价结算上一交易日提交，出成绩/点评/异常/一句话日报）
+  15:43 四体周报/月报（周五收盘出周报；每月最后一个交易日收盘出月报归因）
 
 轮询每 15 秒一次，错过 3 分钟内仍补跑；状态落盘避免重复执行。
 状态机：执行前记 running（锁文件写入持有进程 PID），成功后改记完成时间；
@@ -60,6 +61,7 @@ SCHEDULE = [
     ("15:40", "active_pool_close", "active_pool"),
     ("15:41", "experiment", "experiment"),
     ("15:42", "review", "review"),
+    ("15:43", "period_report", "period_report"),
 ]
 
 # 调度按北京时间执行，显式用 Asia/Shanghai 时区，避免主机处于其他时区时 cron 语义漂移
@@ -387,6 +389,41 @@ def do_review() -> str:
             f" → {Path(r['report_path']).name}")
 
 
+def do_period_report() -> str:
+    from src.experiment.runner import generate_period_report
+
+    today = _now().strftime("%Y-%m-%d")
+    compact = today.replace("-", "")
+    msgs: list[str] = []
+    if _now().weekday() == 4:  # 周五
+        w = generate_period_report("weekly", today)
+        msgs.append(f"周报 → {Path(w['report_path']).name}" if w.get("status") == "ok"
+                    else f"周报跳过：{w.get('reason') or w.get('status')}")
+    if _is_month_end(compact):
+        m = generate_period_report("monthly", today)
+        msgs.append(f"月报 → {Path(m['report_path']).name}" if m.get("status") == "ok"
+                    else f"月报跳过：{m.get('reason') or m.get('status')}")
+    if not msgs:
+        return f"非周报/月报日，跳过"
+    return f"四体周期报告：{'；'.join(msgs)}"
+
+
+def _is_month_end(compact: str) -> bool:
+    """今日是否为该月最后一个交易日（下一交易日跨月）。"""
+    from src.data.trading_calendar import calendar_days
+
+    year = int(compact[:4])
+    days = calendar_days(year, allow_fetch=False)
+    future = sorted(d for d, flag in days.items() if flag and d > compact)
+    if not future:
+        # 年末：下一交易日可能在下一年
+        days = {**days, **calendar_days(year + 1, allow_fetch=False)}
+        future = sorted(d for d, flag in days.items() if flag and d > compact)
+    if not future:
+        return False
+    return future[0][:6] != compact[:6]
+
+
 def run_job(kind: str) -> str:
     if kind == "hot_mainline":
         return do_hot_mainline()
@@ -394,6 +431,8 @@ def run_job(kind: str) -> str:
         return do_experiment()
     if kind == "review":
         return do_review()
+    if kind == "period_report":
+        return do_period_report()
     if kind == "pre":
         return do_pre()
     if kind == "auction":
@@ -471,7 +510,7 @@ def main() -> None:
                         save_state(state)
                         closed = True
                         break
-        if closed or cur > 15 * 60 + 43:
+        if closed or cur > 15 * 60 + 46:
             log("当日时间表执行完毕，退出")
             break
         time.sleep(15)

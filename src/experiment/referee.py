@@ -170,3 +170,35 @@ def rank_scores(scores: List[DailyScore]) -> List[DailyScore]:
     for i, s in enumerate(ordered, start=1):
         ranked.append(DailyScore(**{**s.__dict__, "rank": i}))
     return ranked
+
+
+# ---------------------------------------------------------------- 期间聚合（周报/月报）
+def cum_return_and_drawdown(daily_returns: List[float]) -> tuple:
+    """由逐日收益序列求 (累计收益, 最大回撤)；空序列返回 (None, None)。"""
+    if not daily_returns:
+        return None, None
+    cum = week_return(daily_returns)
+    equity = [1.0]
+    for r in daily_returns:
+        equity.append(equity[-1] * (1.0 + r))
+    return cum, max_drawdown(equity)
+
+
+def period_score(agent: str, date: str, daily_returns: List[float],
+                 win_rate_val: Optional[float], turnover_val: Optional[float]) -> DailyScore:
+    """聚合一个 agent 一段期间的 DailyScore：累计收益进 next_day_return/week_return，
+    最大回撤、胜率、换手率分别填 max_drawdown/win_rate/turnover。"""
+    cum, mdd = cum_return_and_drawdown(daily_returns)
+    return DailyScore(agent=agent, date=date, next_day_return=cum, week_return=cum,
+                      max_drawdown=mdd, win_rate=win_rate_val, turnover=turnover_val)
+
+
+def wilson_interval(wins: int, n: int, z: float = 1.96) -> Optional[tuple]:
+    """胜率的 Wilson 置信区间（近似）；样本不足返回 None。"""
+    if n <= 0:
+        return None
+    p = wins / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)
