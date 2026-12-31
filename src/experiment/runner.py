@@ -114,6 +114,75 @@ def _win_rate(values) -> float:
     return round(sum(1 for v in valid if v > 0) / len(valid), 6)
 
 
+def load_submissions(date: str, agent_dir: Optional[Path] = None) -> List[Submission]:
+    """从四体状态目录读回某日的提交（复盘只读，不改原提交）。"""
+    from .agents import AGENT_DIR
+
+    base = Path(agent_dir) if agent_dir else AGENT_DIR
+    subs: List[Submission] = []
+    for aid in AGENT_IDS:
+        path = base / aid / f"{date}.json"
+        if not path.exists():
+            continue
+        try:
+            d = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        picks = [Pick(**p) for p in d.get("picks", [])]
+        subs.append(Submission(
+            agent=d.get("agent", aid), date=d.get("date", date),
+            snapshot_time=d.get("snapshot_time", ""), snapshot_hash=d.get("snapshot_hash", ""),
+            picks=picks, total_position=d.get("total_position", 0.0),
+            cash=d.get("cash", 0.0), max_single_weight=d.get("max_single_weight", 0.40),
+            risk_note=d.get("risk_note", ""), submitted_at=d.get("submitted_at", "")))
+    return subs
+
+
+def _close_map(date: str) -> Dict[str, float]:
+    """某日代码 → 收盘价；优先本地日线，降级已落盘快照。"""
+    try:
+        snap = snapshot_from_local_kline(date)
+    except Exception:
+        snap = load_snapshot(date)
+    if snap is None:
+        return {}
+    return {q.code: q.close for q in snap.quotes if q.close is not None}
+
+
+def review_previous_day(today: Optional[str] = None,
+                        out_dir: Optional[Path] = None) -> Dict[str, Any]:
+    """复盘上一交易日的四体提交：以 T 日收盘建仓、T+1（今日）收盘结算。
+
+    返回 {status, reviewed, scores, reviews, anomalies, conclusion, report_path}；
+    数据未就绪或无提交时返回 status='skip' 且 reason 说明，不抛异常。
+    """
+    from datetime import datetime
+
+    from src.data.trading_calendar import prev_trading_day
+
+    day = today or datetime.now().strftime("%Y-%m-%d")
+    prev_compact = prev_trading_day(day.replace("-", ""))
+    if not prev_compact:
+        return {"status": "skip", "reason": "交易日历不可用，无法确定上一交易日"}
+    prev_date = f"{prev_compact[:4]}-{prev_compact[4:6]}-{prev_compact[6:]}"
+
+    subs = load_submissions(prev_date)
+    if not subs:
+        return {"status": "skip", "reason": f"{prev_date} 无四体提交记录"}
+
+    prev_map = _close_map(prev_date)
+    next_map = _close_map(day)
+    if not next_map:
+        return {"status": "skip", "reason": f"{day} 收盘数据未就绪"}
+
+    out = run_review(
+        prev_date, subs,
+        next_close={a: next_map for a in AGENT_IDS},
+        prev_close={a: prev_map for a in AGENT_IDS},
+        out_path=(Path(out_dir) if out_dir else OUTPUT_DIR) / f"四体复盘日报_{prev_date}.md")
+    return {"status": "ok", "reviewed": prev_date, **out}
+
+
 def run_daily(date: Optional[str] = None, strategies: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """一个交易日的实验主流程：生成 15:30 快照 → 四体提交 → 台账落盘。
 
