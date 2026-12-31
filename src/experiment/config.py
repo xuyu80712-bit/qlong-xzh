@@ -18,15 +18,28 @@ REVIEW_ONLY_CHANNELS: Final = ("QwenGoStocks",)
 
 # 各通道提交档案路径（相对仓库根），slot -> 路径模板；YYYYMMDD 由调用方替换
 # 对齐项 1：落盘路径登记，不改其格式、不补数据
+# 每个 slot 可登记多个候选路径（按顺序取第一个存在的），对应各通道实际落盘位置。
 CHANNEL_PATHS: Final = {
-    "LocModel": {"morning": "LocModel/picks/{date}_927.json",
-                 "tail": "LocModel/tail_picks/{date}_1430.json"},
+    "LocModel": {
+        "morning": "LocModel/submissions/submission_{date}.json",
+        "tail": "LocModel/tail_picks/{date}_1430.json",
+    },
     "QwenGoStocks": {"morning": "QwenGoStocks/runs/{date}_morning.json",
                      "tail": "QwenGoStocks/runs/{date}_tail.json"},
     "RaccoonStocks": {"morning": "RaccoonStocks/runs/{date}_morning.json",
                       "tail": "RaccoonStocks/runs/{date}_tail.json"},
     "finance-select": {"morning": "finance-select/data/picks/{date}_0927.json",
-                       "tail": "finance-select/data/picks/{date}_1430.json"},
+                       "tail": "finance-select/submissions/{date}_1430.json"},
+}
+
+# 追加候选路径（按顺序回退）：同一 slot 若前者不存在，依次尝试这些
+CHANNEL_PATH_FALLBACKS: Final = {
+    "LocModel": {"morning": ["LocModel/picks/{date}_927.json"],
+                 "tail": ["LocModel/submissions/submission_{date}.json"]},
+    "QwenGoStocks": {},
+    "RaccoonStocks": {},
+    "finance-select": {"morning": ["finance-select/submissions/{date}_0927.json"],
+                       "tail": ["finance-select/data/picks/{date}_1430.json"]},
 }
 
 # 考核口径登记（对齐项 2）：各通道买点/卖点/股票池/收益计算/提交时间，只登记不强统一

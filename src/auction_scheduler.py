@@ -13,6 +13,7 @@
   15:40 30 日滚动活股池收盘终版（当日涨停/炸板归档 + 资金覆盖核对清单与板块龙头汇总）
   15:40 DEC-001 选股智能体指令发布（→ AGENT-REVIEW/decrees/，四路读取后 15:41 提交）
   15:41 四体选股实验（生成 15:30 统一快照 → A/B/C/D 独立提交 → 台账落盘）
+  15:42 提交检查（查四路是否提交，写各通道联系文件夹：缺交提醒/已交确认）
   15:42 四体复盘（用今日收盘价结算上一交易日提交，出成绩/点评/异常/一句话日报）
   15:43 四体周报/月报（周五收盘出周报；每月最后一个交易日收盘出月报归因）
 
@@ -62,6 +63,7 @@ SCHEDULE = [
     ("15:40", "active_pool_close", "active_pool"),
     ("15:40", "decree", "decree"),
     ("15:41", "experiment", "experiment"),
+    ("15:42", "check_submissions", "check_submissions"),
     ("15:42", "review", "review"),
     ("15:43", "period_report", "period_report"),
 ]
@@ -392,6 +394,18 @@ def do_experiment() -> str:
             f"{picks} → 台账已落盘（复盘见 15:42）")
 
 
+def do_check_submissions() -> str:
+    """15:42 检查四路当日是否提交，写各通道联系文件夹（缺交提醒/已交确认）。"""
+    from src.experiment.contacts import check_and_notify
+
+    today = _now().strftime("%Y-%m-%d")
+    r = check_and_notify(today, slot="morning")
+    missing = r.get("missing") or []
+    if missing:
+        return f"提交检查：{len(missing)} 路缺交 {missing} → 已写入各自联系文件夹"
+    return f"提交检查：四路均已提交 → 已写入各自联系文件夹"
+
+
 def do_review() -> str:
     from src.experiment.runner import review_previous_day
 
@@ -443,6 +457,8 @@ def run_job(kind: str) -> str:
         return do_hot_mainline()
     if kind == "decree":
         return do_decree()
+    if kind == "check_submissions":
+        return do_check_submissions()
     if kind == "experiment":
         return do_experiment()
     if kind == "review":

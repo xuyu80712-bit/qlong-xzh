@@ -13,6 +13,8 @@ var/
 output/
 # 每日 DEC-001 指令发布产物（真实源指令 LocModel/DEC-001-*.md 已入库）
 AGENT-REVIEW/decrees/
+# 每日联系文件夹自动汇报/检查产物（每天生成）
+AGENT-REVIEW/contacts/
 # 历史数据库为只读二进制数据，不入版本控制（仍保留在磁盘供 legacy_profile 查询）
 data/legacy/*.db
 # 个股利好提取器为外部工具，二进制不进入版本控制
