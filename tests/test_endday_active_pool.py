@@ -39,7 +39,7 @@ def test_pool_limits_candidates_to_pool(tmp_path):
     ]
     _write_pool(tmp_path, ["600001"])
     out = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0,
-                             client=_FakeClient(rows), use_active_pool=True,
+                             client=_FakeClient(rows),
                              pool_date="2027-01-05", pool_dir=tmp_path)
     assert out["pool_source"] == "active_stock_pool"
     assert out["pool_size"] == 1
@@ -50,7 +50,7 @@ def test_pool_limits_candidates_to_pool(tmp_path):
 def test_missing_pool_fails_closed(tmp_path):
     rows = [_row("600001", "池外", 10.0, 3.5, 2.5)]
     out = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0,
-                             client=_FakeClient(rows), use_active_pool=True,
+                             client=_FakeClient(rows),
                              pool_date="2027-01-05", pool_dir=tmp_path)
     assert out["results"] == []
     assert out["candidate_total"] == 0
@@ -58,9 +58,11 @@ def test_missing_pool_fails_closed(tmp_path):
     assert any("fail-closed" in n for n in out["notes"])
 
 
-def test_default_keeps_all_market_for_backcompat(tmp_path):
+def test_pool_limited_is_the_only_mode(tmp_path):
+    """无全市场模式：无池数据即 fail-closed，不返回全市场结果。"""
     rows = [_row("600001", "A", 10.0, 3.5, 2.5), _row("600002", "B", 8.0, 4.0, 3.0)]
     out = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0,
-                             client=_FakeClient(rows))
-    assert out["pool_source"] == "all_market"
-    assert len(out["results"]) == 2
+                             client=_FakeClient(rows),
+                             pool_date="2027-01-05", pool_dir=tmp_path)
+    assert out["pool_source"] == "active_stock_pool"
+    assert out["results"] == []

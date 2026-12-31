@@ -453,8 +453,7 @@ def screening_endday(top_n: int = 5, price_min: float = 4.0,
 
     try:
         out = pick_endday_stocks(top_n=max(1, min(top_n, 20)),
-                                 price_min=price_min, price_max=price_max,
-                                 use_active_pool=True)
+                                 price_min=price_min, price_max=price_max)
     except Exception as e:
         raise HTTPException(502, f"尾盘选股失败：{e}") from e
     for r in out["results"]:

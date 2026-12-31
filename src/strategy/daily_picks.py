@@ -198,8 +198,7 @@ def generate_daily_picks(date: Optional[str] = None, top_n: int = 3,
     smart = pick_stocks(top_n=n, price_min=price_min, price_max=price_max)
     tech = pick_technical_stocks(top_n=n, price_min=price_min, price_max=price_max)
     try:
-        endday = pick_endday_stocks(top_n=n, price_min=price_min, price_max=price_max,
-                                    use_active_pool=True)
+        endday = pick_endday_stocks(top_n=n, price_min=price_min, price_max=price_max)
     except Exception as e:
         # 尾盘选股为增量方法，失败不阻断整体每日选股
         endday = {"results": [], "errors": [f"{type(e).__name__}: {e}"],

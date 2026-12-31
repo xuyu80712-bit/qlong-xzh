@@ -37,17 +37,23 @@ def test_conditions_cover_all_seven_rules():
     assert [c["id"] for c in CONDITIONS] == list(range(1, 8))
 
 
-def test_pick_endday_filters_price_and_ranks_ma_then_volume_ratio():
+def test_pick_endday_filters_price_and_ranks_ma_then_volume_ratio(tmp_path):
     rows = [
         _row("600001", "均线+高量比", 10.0, 3.5, 2.5),
         _row("600002", "无均线高量比", 8.0, 4.0, 3.0),
         _row("600003", "超价排除", 18.0, 3.0, 2.0),
         _row("600004", "低价排除", 3.0, 3.0, 2.0),
     ]
+    # 强制池限定：把 4 只都放进活股池
+    (tmp_path / "pool_20270105.json").write_text(
+        '{"status":"ok","codes":["600001","600002","600003","600004"],"profiles":[]}',
+        encoding="utf-8")
     client = FakeClient(rows, ma={"600001"})
-    out = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0, client=client)
+    out = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0, client=client,
+                             pool_date="2027-01-05", pool_dir=tmp_path)
     assert out["hard_match_total"] == 4
     assert out["candidate_total"] == 2
+    assert out["pool_source"] == "active_stock_pool"
     assert [r["code"] for r in out["results"]] == ["600001", "600002"]
     first = out["results"][0]
     assert first["ma_bull"] is True and 3 in first["matched_ids"]
