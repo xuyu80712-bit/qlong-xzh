@@ -3,6 +3,9 @@
 复用 AGENT-REVIEW/review.py 的出票归集与 T+1 验证口径，避免另起一套。
 评分、系统对照与改进任务均由确定性规则生成；不修改系统 src/、config/ 或各通道原有规则。
 仅当部分智能体达到优秀准入门槛时才产出《系统修正提案》草案，且须人工复核与R5独立审批。
+
+GOV-006 §七 E2（已批准）：周评分与优秀门槛判定的唯一出口 = 主系统复盘智能体（src/experiment）。
+本脚本成绩判定输出已停用（`review.SCORING_OUTPUT_ENABLED = False`），运行即返回 disabled。
 """
 from __future__ import annotations
 
@@ -12,7 +15,8 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from review import (CHANNELS, ROOT, HOME, GATE_FILE, DISCLAIMER, SYSTEM_LABEL, as_day,
+from review import (CHANNELS, ROOT, HOME, GATE_FILE, DISCLAIMER, SCORING_OUTPUT_ENABLED,
+                    SCORING_DISABLED_NOTE, SYSTEM_LABEL, as_day,
                     aggregate, calendar_days, clean_pct, collect_records,
                     collect_system_picks, decorate, load_json, local_price_files)
 
@@ -535,6 +539,14 @@ def write_text(path: Path, text: str):
 
 
 def main():
+    if not SCORING_OUTPUT_ENABLED:
+        print(json.dumps({
+            "status": "disabled",
+            "scoring_output_enabled": False,
+            "reason": SCORING_DISABLED_NOTE,
+            "authority": "GOV-006 §七 E2（用户已批准停用旧链路成绩判定）",
+        }, ensure_ascii=False, indent=2))
+        return 0
     parser = argparse.ArgumentParser(description="四路独立智能体每周评分、系统对比与改进督促")
     parser.add_argument("--date", default=datetime.now().strftime("%Y%m%d"))
     parser.add_argument("--no-save", action="store_true")

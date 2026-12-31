@@ -24,6 +24,15 @@ except Exception:
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "AGENT-REVIEW" / "handover"
 
+# GOV-006 §七 E2（已批准）：四路正式成绩/排名/优秀门槛判定的唯一出口 =
+# 主系统复盘智能体（src/experiment）。本移交单的「成绩判定/优秀门槛」段落停用，
+# 只保留提交合规、重合票、结算档案状态等数据交接。改 True 即恢复，须重新报批。
+SCORING_OUTPUT_ENABLED = False
+SCORING_DISABLED_NOTE = (
+    "成绩判定与优秀门槛输出已按 GOV-006 §七 E2 停用：正式成绩与排名唯一出口为"
+    "主系统复盘智能体（`src/experiment`）。本单只做数据交接与合规留痕。"
+)
+
 
 def last_trading_day(day: str) -> str:
     cal = load_json(ROOT / "var" / "trading_calendar.json")
@@ -76,6 +85,10 @@ def render(day: str, next_day: str, archives: list[dict], overlaps: list[dict], 
         "",
         "> 只读考核移交；各通道只在本目录内自主进化，严禁修改主系统（src/、config/、var/、output/）与他路目录。参考价非实际成交价，不构成投资建议。",
         "",
+    ]
+    if not SCORING_OUTPUT_ENABLED:
+        lines += ["> " + SCORING_DISABLED_NOTE, ""]
+    lines += [
         "## 一、提交合规总览",
         "",
         "统一口径：早盘 09:32 前、尾盘 14:32 前落盘；4.00—15.00 元硬门槛；不硬凑、不补算冒充。",
@@ -103,14 +116,18 @@ def render(day: str, next_day: str, archives: list[dict], overlaps: list[dict], 
             lines.append(f"| {item['mode']} | {item['code']} | {item['name']} | {'、'.join(item['channels'])} | {prices} |")
     lines += ["", "## 三、次日 10:00 结算档案状态", ""] + settle + [
         "",
-        "## 四、15:55 复盘摘要引用",
-        "",
-    ] + review_excerpt(day) + [
-        "",
-        "## 五、逐通道自主进化要求",
+        "## 四、复盘摘要引用",
         "",
     ]
-    for ch in CHANNELS:
+    if SCORING_OUTPUT_ENABLED:
+        lines += review_excerpt(day) + [
+            "",
+            "## 五、逐通道自主进化要求",
+            "",
+        ]
+    else:
+        lines += ["- 已停用；正式成绩与排名见主系统复盘智能体（`src/experiment`）发布的复盘日报。", ""]
+    for ch in CHANNELS if SCORING_OUTPUT_ENABLED else ():
         arcs = [a for a in archives if a["channel"] == ch]
         issues = []
         for a in arcs:
@@ -127,7 +144,7 @@ def render(day: str, next_day: str, archives: list[dict], overlaps: list[dict], 
         )
         lines += [f"### {ch}", f"- 考核问题：{'无' if not issues else '；'.join(issues)}", f"- 进化动作：{action}", "- 达标后仅可产出《系统修正提案》草案，须人工复核与 R5 独立审批。", ""]
     lines += [
-        "## 六、免责声明",
+        f"## {'六' if SCORING_OUTPUT_ENABLED else '五'}、免责声明",
         "",
         "以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。",
         "",
@@ -153,6 +170,7 @@ def main() -> int:
         "archives": archives,
         "overlap_on_time": overlaps,
         "settlement": settle,
+        "scoring_output_enabled": SCORING_OUTPUT_ENABLED,
     }
     (OUT_DIR / f"{day}_handover.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (OUT_DIR / f"{day}_handover.md").write_text(render(day, next_day, archives, overlaps, settle), encoding="utf-8")

@@ -27,6 +27,16 @@ DISCLAIMER = (
     "仅当部分智能体达到成熟度优秀门槛时才可产出《系统修正提案》草案，且须人工复核与R5独立审批。"
 )
 
+# GOV-006 §七 E2（已批准）：四路正式成绩/排名/优秀门槛判定的唯一出口 =
+# 主系统复盘智能体（src/experiment）。本脚本「成绩判定/优秀门槛」输出停用，
+# 只保留出票归集与 T+1 代理明细（数据采集）。改 True 即恢复旧判定，须重新报批。
+SCORING_OUTPUT_ENABLED = False
+SCORING_DISABLED_NOTE = (
+    "成绩判定与优秀门槛输出已按 GOV-006 §七 E2 停用：正式成绩、排名与异常判定"
+    "唯一出口为主系统复盘智能体（`src/experiment`）发布的复盘日报/周报/月报。"
+    "本节保留数据采集与留痕，不再产出排名或门槛结论。"
+)
+
 
 def load_json(path: Path):
     try:
@@ -180,7 +190,8 @@ def collect_records() -> tuple[list[dict], list[str]]:
                 code = str(row.get("ts_code") or row.get("code") or "").split(".")[0]
                 add(mark_off_window(make_record(
                     "LocModel", actual_day, "morning", rank, code, row.get("name"),
-                    safe_num(row.get("now") or row.get("price")), safe_num(row.get("score")),
+                    safe_num(row.get("now") or row.get("price") or row.get("ref_price")),
+                    safe_num(row.get("score")),
                     path, generated, "9:27竞价评分TOP3（按generated_at归属运行日）",
                 ), "morning"))
 
@@ -203,7 +214,8 @@ def collect_records() -> tuple[list[dict], list[str]]:
                 code = str(row.get("ts_code") or row.get("code") or "").split(".")[0]
                 add(mark_off_window(make_record(
                     "LocModel", actual_day, "tail", rank, code, row.get("name"),
-                    safe_num(row.get("price") or row.get("now")), safe_num(row.get("score")),
+                    safe_num(row.get("price") or row.get("now") or row.get("ref_price")),
+                    safe_num(row.get("score")),
                     path, generated, "14:30正式尾盘出票TOP3",
                 ), "tail"))
 
@@ -461,6 +473,10 @@ def render_daily(day: str, out: dict) -> str:
         f"- 覆盖通道：{' / '.join(CHANNELS)}｜系统基准：{' / '.join(out['system_benchmarks_used'])}",
         f"- 当日四路出票记录：{len(out['today_records'])} 条｜历史与当日累计：{summary['selected']} 条，"
         f"可核实 T+1 代理样本 {summary['verified_proxy']} 条",
+    ]
+    if not SCORING_OUTPUT_ENABLED:
+        lines += ["", "> " + SCORING_DISABLED_NOTE]
+    lines += [
         "",
         "## 一、四路通道当日状态",
         "",
@@ -528,25 +544,28 @@ def render_daily(day: str, out: dict) -> str:
     if not verified:
         lines.append("| — | — | 暂无可核实样本 | — | — | — | — | — | — | — |")
 
-    lines += ["", "## 六、优秀准入门槛（部分智能体成绩优秀后才讨论修正系统）", "",
-              f"- 闸门版本：{mat['gate_version']}｜触发方式：{mat['trigger']}｜"
-              f"当前判定：**{'数据门槛已达优秀' if mat['ready_for_system_proposal'] else '未达优秀'}**",
-              f"- 动作：{mat['action']}",
-              f"- 优秀通道：{' / '.join(mat['excellent_channels']) if mat['excellent_channels'] else '暂无'}",
-              "", "| 通道 | 出票日 | 可核实样本 | 自然周 | 命中率 | 平均收益% | 命中率超额 | 均值超额 | 数据门槛 |",
-              "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
-    for ch in CHANNELS:
-        v = mat["per_channel"][ch]
-        lines.append(
-            f"| {ch} | {v['pick_days']} | {v['verified_samples']} | {v['iso_weeks']} | "
-            f"{pct(v['t1_close_ge_4_rate_pct'])} | {v['t1_avg_close_return_pct'] if v['t1_avg_close_return_pct'] is not None else '—'} | "
-            f"{v['excess_hit_vs_system_pct'] if v['excess_hit_vs_system_pct'] is not None else '—'} | "
-            f"{v['excess_avg_vs_system_pct'] if v['excess_avg_vs_system_pct'] is not None else '—'} | "
-            f"{'通过' if v['data_excellent'] else '未通过'} |"
-        )
-    lines += ["", "门槛细则：可核实样本 ≥10、独立出票日 ≥5、跨 ≥2 自然周、收盘≥4% 命中率 ≥35%、"
-              "平均收盘相对参考 ≥1.0%、收盘为正率 ≥55%、命中率与平均收益分别优于系统基准 ≥5pct 与 ≥1.0pct；"
-              "周评分过程分 ≥80 由 `weekly_score.py` 复核。达标也仅产出提案草案，须人工复核与 R5 独立审批。"]
+    lines += ["", "## 六、优秀准入门槛（部分智能体成绩优秀后才讨论修正系统）", ""]
+    if not SCORING_OUTPUT_ENABLED:
+        lines += ["- 已停用；正式成绩、排名与异常判定见主系统复盘智能体（`src/experiment`）发布的复盘日报。", ""]
+    else:
+        lines += [f"- 闸门版本：{mat['gate_version']}｜触发方式：{mat['trigger']}｜"
+                  f"当前判定：**{'数据门槛已达优秀' if mat['ready_for_system_proposal'] else '未达优秀'}**",
+                  f"- 动作：{mat['action']}",
+                  f"- 优秀通道：{' / '.join(mat['excellent_channels']) if mat['excellent_channels'] else '暂无'}",
+                  "", "| 通道 | 出票日 | 可核实样本 | 自然周 | 命中率 | 平均收益% | 命中率超额 | 均值超额 | 数据门槛 |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+        for ch in CHANNELS:
+            v = mat["per_channel"][ch]
+            lines.append(
+                f"| {ch} | {v['pick_days']} | {v['verified_samples']} | {v['iso_weeks']} | "
+                f"{pct(v['t1_close_ge_4_rate_pct'])} | {v['t1_avg_close_return_pct'] if v['t1_avg_close_return_pct'] is not None else '—'} | "
+                f"{v['excess_hit_vs_system_pct'] if v['excess_hit_vs_system_pct'] is not None else '—'} | "
+                f"{v['excess_avg_vs_system_pct'] if v['excess_avg_vs_system_pct'] is not None else '—'} | "
+                f"{'通过' if v['data_excellent'] else '未通过'} |"
+            )
+        lines += ["", "门槛细则：可核实样本 ≥10、独立出票日 ≥5、跨 ≥2 自然周、收盘≥4% 命中率 ≥35%、"
+                  "平均收盘相对参考 ≥1.0%、收盘为正率 ≥55%、命中率与平均收益分别优于系统基准 ≥5pct 与 ≥1.0pct；"
+                  "周评分过程分 ≥80 由 `weekly_score.py` 复核。达标也仅产出提案草案，须人工复核与 R5 独立审批。"]
 
     lines += ["", "## 七、口径与数据缺口", "",
               "- 四路出票价为各自盘中快照价、竞价价或开盘价，系统 `gain4` 参考价为 T 日收盘价，"
@@ -657,8 +676,10 @@ def main():
         "today_system_records": len(out["today_system_records"]),
         "summary": out["summary"],
         "system_summary": out["system_summary"],
-        "excellent_channels": out["maturity"]["excellent_channels"],
-        "ready_for_system_proposal": out["maturity"]["ready_for_system_proposal"],
+        # GOV-006 §七 E2：成绩判定已停用，不再对外给出门槛结论
+        "scoring_output_enabled": SCORING_OUTPUT_ENABLED,
+        "excellent_channels": out["maturity"]["excellent_channels"] if SCORING_OUTPUT_ENABLED else [],
+        "ready_for_system_proposal": out["maturity"]["ready_for_system_proposal"] if SCORING_OUTPUT_ENABLED else False,
         "report": str((HOME / "daily" / f"{args.date}.md").relative_to(ROOT)).replace("\\", "/"),
     }, ensure_ascii=False, indent=2))
 
