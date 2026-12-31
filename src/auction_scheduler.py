@@ -288,7 +288,8 @@ def do_auction() -> str:
 
 def do_endday() -> str:
     from src.strategy.endday_picker import pick_endday_stocks
-    r = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0)
+    r = pick_endday_stocks(top_n=5, price_min=4.0, price_max=15.0,
+                           use_active_pool=True)
     d = _now().strftime("%Y-%m-%d")
     # 顺带为当日尾盘候选建立个股档案
     from src.data.stock_profile import build_profiles_batch

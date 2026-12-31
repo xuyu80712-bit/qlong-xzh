@@ -43,11 +43,38 @@ def _shape_codes(rows: List[Dict[str, Any]], key: str) -> set:
 
 
 def pick_endday_stocks(top_n: int = 5, price_min: float = 4.0, price_max: float = 15.0,
-                       client: Optional[Any] = None) -> Dict[str, Any]:
-    """按尾盘 7 条件执行全市场选股，返回按「均线命中 + 量比」降序的前 top_n 只。"""
+                       client: Optional[Any] = None,
+                       use_active_pool: bool = False,
+                       pool_date: Optional[str] = None,
+                       pool_dir: Optional[Any] = None) -> Dict[str, Any]:
+    """按尾盘 7 条件选股，返回按「均线命中 + 量比」降序的前 top_n 只。
+
+    use_active_pool=True 时，只保留 30 日滚动活股池（当日池，T-1 回退）内的标的——
+    即老板口径「14:30 以 30 日滚动活股池作为选股范围」。池缺失时 fail-closed 不出票。
+    use_active_pool=False（默认）保持全市场口径，向后兼容。
+    """
     if client is None:
         from src.data.tdx_client import TDXClient
         client = TDXClient()
+
+    pool_codes: Optional[set] = None
+    if use_active_pool:
+        from src.strategy import active_stock_pool as asp
+
+        pool = asp.load_pool(pool_date, pool_dir=pool_dir)
+        if not pool or pool.get("status") == "missing" or not pool.get("codes"):
+            return {
+                "rule_name": "尾盘选股（14:30 活股池）",
+                "price_range": [price_min, price_max],
+                "as_of": pool_date,
+                "provider": None,
+                "results": [], "hard_match_total": 0, "ma_match_total": 0,
+                "candidate_total": 0, "degraded": False, "degrade_reason": None,
+                "quote_time": None, "coverage_note": None,
+                "pool_size": 0, "pool_source": "active_stock_pool",
+                "notes": ["30 日滚动活股池缺失或为空 → fail-closed 不出票（池外一律不选）"],
+            }
+        pool_codes = {str(c) for c in pool["codes"]}
 
     main = client.screen_stocks_raw(HARD_CLAUSE, page_size=60, exclude_cold=True)
     base_rows = main["rows"]
@@ -60,6 +87,8 @@ def pick_endday_stocks(top_n: int = 5, price_min: float = 4.0, price_max: float 
     scanned: List[Dict[str, Any]] = []
     for r in base_rows:
         code = str(r.get("code"))
+        if pool_codes is not None and code not in pool_codes:
+            continue
         price = r.get("price")
         if price is not None and price_min and price < price_min:
             continue
@@ -95,9 +124,12 @@ def pick_endday_stocks(top_n: int = 5, price_min: float = 4.0, price_max: float 
     if degraded:
         notes += main.get("notes", [])
         notes.append("⚠ 降级口径：妙想不提供均线多头标签，条件 3 无法判定")
+    if pool_codes is not None:
+        notes.append(f"选股范围限定为 30 日滚动活股池（{len(pool_codes)} 只），池外标的不选")
 
     return {
-        "rule_name": "尾盘选股（14:30 全市场）",
+        "rule_name": "尾盘选股（14:30 活股池）" if pool_codes is not None
+                     else "尾盘选股（14:30 全市场）",
         "provider": main.get("provider", "tdx"),
         "degraded": degraded,
         "degrade_reason": main.get("degrade_reason"),
@@ -107,6 +139,8 @@ def pick_endday_stocks(top_n: int = 5, price_min: float = 4.0, price_max: float 
         "price_range": [price_min, price_max],
         "exclude_cold": True,
         "exclude_description": EXCLUDE_DESCRIPTION,
+        "pool_size": len(pool_codes) if pool_codes is not None else 0,
+        "pool_source": "active_stock_pool" if pool_codes is not None else "all_market",
         "hard_match_total": main["total"],
         "ma_match_total": len(ma_codes),
         "candidate_total": len(ranked),
